@@ -54,10 +54,13 @@ for f in ["skillbook.lua", "skillbook.xml", "skillbookgm.lua", "skillbookgm.xml"
 s = build("ROM-Server-Patch-" + VER, sv, [("README.md", read_text("plantillas/SERVER-README.md")), ("NOTICE.md", read_text("plantillas/NOTICE.md"))])
 
 # ---- 3. clean database -------------------------------------------------------------------------------
-db = [(p, "databases\\" + os.path.basename(p)) for p in glob.glob(ROM + r"\Original\SQL\databases\*.bak")]
+db = [(p, "databases\\" + os.path.basename(p)) for p in glob.glob(ROM + r"\Original\SQL\databases\*.bak") if not p.endswith("ObjectEdit.bak")]
 db += [(p, "scripts\\" + os.path.basename(p)) for p in glob.glob(ROM + r"\Original\SQL\scripts\*.sql")]
 d = build("ROM-Database-" + VER, db, [("README.md", read_text("plantillas/DATABASE-README.md"))])
 
+o = build("ROM-Database-ObjectData-" + VER, [(ROM + r"\Original\SQL\databases\ObjectEdit.bak", "databases\\ObjectEdit.bak")],
+          [("README.md", read_text("plantillas/OBJECTDATA-README.md"))])
+
 with open(os.path.join(OUT, "SHA256SUMS.txt"), "w") as f:
-    for z in (c, s, d): f.write(f"{sha(z)}  {os.path.basename(z)}\n")
+    for z in (c, s, d, o): f.write(f"{sha(z)}  {os.path.basename(z)}\n")
 print(open(os.path.join(OUT, "SHA256SUMS.txt")).read())

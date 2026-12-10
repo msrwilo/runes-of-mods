@@ -1,0 +1,61 @@
+--- a/Client/Ispania_English/Interface/WorldFrames/GameControl.cpp
++++ b/Client/Ispania_English/Interface/WorldFrames/GameControl.cpp
+@@ -19,10 +19,12 @@
+ #include "../Houses/HousesFrame.h"
+ #include "TutorialFrame.h"
+ #include "SuitSkillFrame.h"
++#include "RomGamePad.h"
+ #define MAX_MULTI_RIDE_RANGE			50.0f
+ 
+ 
+ CGameControl*			g_pGameControl = NULL;
++static CRomGamePad		g_romGamePad;			// Mando nativo (XInput)
+ 
+ int LuaFunc_GetLanguage					(lua_State* L);
+ int LuaFunc_GetLocation					(lua_State* L);
+@@ -124,6 +126,7 @@
+ int LuaFunc_GetCameraPosition			(lua_State* L);			// ���Y���ʳѩ�ɶ�
+ int LuaFunc_GetTargetCamera				(lua_State* L);			// ���Y���ʳѩ�ɶ�
+ int LuaFunc_GetCameraUpVector			(lua_State* L);			// ���Y���ʳѩ�ɶ�
++int LuaFunc_ROM_CamaraGira(lua_State* L);
+ int LuaFunc_RotateCamera				(lua_State* L);			// ���Y���ʳѩ�ɶ�
+ 
+ // Reset UI
+@@ -387,6 +390,7 @@
+ 		lua_register(L, "GetTargetCamera",				LuaFunc_GetTargetCamera);
+ 		lua_register(L, "GetCameraUpVector",			LuaFunc_GetCameraUpVector);
+ 		lua_register(L, "RotateCamera",					LuaFunc_RotateCamera);
++		lua_register(L, "ROM_CamaraGira",				LuaFunc_ROM_CamaraGira);
+ 
+ 		lua_register(L, "ResetUI",						LuaFunc_ResetUI);
+ 		lua_register(L, "PasswordConfirm",				LuaFunc_PasswordConfirm);
+@@ -506,11 +510,15 @@
+ 		m_mouseOffsetX			= 0.0f;
+ 		m_mouseOffsetY			= 0.0f;
+ 		m_buttonDownTime		= 0.0f;
++		g_romGamePad.Release();
+ 		return;
+ 	}
+ 	else
+ 	{
+ 		CUiInput* input = m_interface->GetUiInput();
++
++		// Mando nativo (XInput)
++		g_romGamePad.Update(elapsedTime, m_interface->GetUiWorld());
+ 
+ 		m_duel.time += elapsedTime;
+ 		switch (m_duel.step)
+@@ -2329,6 +2337,13 @@
+ 	return 0;
+ }
+ 
++// Runes Of Mods: ROM_CamaraGira(giro, inclinacion) gira la camara del mundo (para los guiones de prueba)
++int LuaFunc_ROM_CamaraGira(lua_State* L)
++{
++	g_pGameMain->RotateCamera((lua_isnumber(L, 1)) ? (float)lua_tonumber(L, 1) : 0.0f, (lua_isnumber(L, 2)) ? (float)lua_tonumber(L, 2) : 0.0f, false);
++	return 0;
++}
++
+ int LuaFunc_RotateCamera(lua_State* L)
+ {
+ 	CRuCamera* camera = g_pGameMain->GetCamera();

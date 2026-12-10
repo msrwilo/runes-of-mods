@@ -10,31 +10,23 @@
 - `Libraries\Rune Engine\Rune\Renderer\RendererNode\RomSombra.h`
 
 ## Changed files (unified diff against the original release)
-- `Client\Ispania_English\Interface\System\SYS_DisplaySettings.cpp`
-- `Client\Ispania_English\mainproc\RuneDev.cpp`
-- `Client\Ispania_English\mainproc\RuneDev.h`
-- `Client\Ispania_English\tools\Cini\SimpleIni.h`
-- `Libraries\Rune Engine\Rune\Scene\Terrain\RuEntityOptimalTerrain.cpp`
-- `Libraries\Union\AllOnlinePlayerInfo\AllOnlinePlayerInfo.h`
-- `Server\NetGameServer\MainProc\Global.cpp`
-- `Server\NetGameServer\NetWalker_Member\Net_Move\NetSrv_MoveChild.cpp`
-- `Server\NetGameServer\NetWalker_Member\Net_PartitionBase\NetSrv_PartBaseChild.cpp`
-
-## Changed but NO pristine backup found (not published; ask the author)
 - `Client\Ispania_English\Interface\SkillBook\UI_SkillBook.cpp`
 - `Client\Ispania_English\Interface\SkillBook\UI_SkillBook.h`
+- `Client\Ispania_English\Interface\System\SYS_DisplaySettings.cpp`
 - `Client\Ispania_English\Interface\WorldFrames\ChatEdit.cpp`
 - `Client\Ispania_English\Interface\WorldFrames\GameControl.cpp`
 - `Client\Ispania_English\Interface\WorldFrames\KeyBinding.cpp`
 - `Client\Ispania_English\Interface\WorldFrames\KeyBinding.h`
 - `Client\Ispania_English\mainproc\GameMain.cpp`
 - `Client\Ispania_English\mainproc\GameMain.h`
+- `Client\Ispania_English\mainproc\RuneDev.cpp`
+- `Client\Ispania_English\mainproc\RuneDev.h`
 - `Client\Ispania_English\netwaker_member\net_rolevalue\NetCli_RoleValueChild.cpp`
 - `Client\Ispania_English\sprite\rolesprite.cpp`
+- `Client\Ispania_English\tools\Cini\SimpleIni.h`
 - `Libraries\Rune Engine\Rune Engine D3D.vcxproj`
 - `Libraries\Rune Engine\Rune Engine.vcxproj`
 - `Libraries\Rune Engine\Rune\Direct3D\Engine\RuEngineD3D.cpp`
-- `Libraries\Rune Engine\Rune\Direct3D\Shader\SM20EZ\RuShader_SM20EZ_Doodad.cpp`
 - `Libraries\Rune Engine\Rune\Direct3D\Shader\SM20EZ\RuShader_SM20EZ_Paperdoll.cpp`
 - `Libraries\Rune Engine\Rune\Direct3D\Shader\SM20EZ\RuShader_SM20EZ_Skin_Standard.cpp`
 - `Libraries\Rune Engine\Rune\Direct3D\Shader\SM20EZ\RuShader_SM20EZ_Standard.cpp`
@@ -49,11 +41,19 @@
 - `Libraries\Rune Engine\Rune\Renderer\Type\RuRenderer_Type.cpp`
 - `Libraries\Rune Engine\Rune\Scene\FX\RuEntity_DecalShadow.cpp`
 - `Libraries\Rune Engine\Rune\Scene\Particle\RuEntity_Particle_Visualizer_Sprite.cpp`
+- `Libraries\Rune Engine\Rune\Scene\Terrain\RuEntityOptimalTerrain.cpp`
 - `Libraries\Rune Engine\Rune\Scene\Terrain\RuEntity_Environment.cpp`
 - `Libraries\Rune Engine\Rune\Scene\Terrain\RuWorld_EntitySystem.cpp`
 - `Libraries\Rune Engine\Rune\Symphony\RuSymphony_Base.cpp`
 - `Libraries\Rune Engine\Tools\filepackage\cFilePackage.cpp`
+- `Libraries\Union\AllOnlinePlayerInfo\AllOnlinePlayerInfo.h`
 - `Libraries\Union\RoleData\RoleBaseDef.h`
+- `Server\NetGameServer\MainProc\Global.cpp`
+- `Server\NetGameServer\NetWalker_Member\Net_Magic\NetSrv_MagicChild.cpp`
+- `Server\NetGameServer\NetWalker_Member\Net_Move\NetSrv_MoveChild.cpp`
+- `Server\NetGameServer\NetWalker_Member\Net_PartitionBase\NetSrv_PartBaseChild.cpp`
+
+## Not published (NVIDIA NGX SDK files: get them from NVIDIA)
 - `SDK\nvngx\LICENSE.txt`
 - `SDK\nvngx\include\nvsdk_ngx.h`
 - `SDK\nvngx\include\nvsdk_ngx_defs.h`
@@ -78,4 +78,3 @@
 - `SDK\nvngx\include\nvsdk_ngx_standalone_common.h`
 - `SDK\nvngx\include\nvsdk_ngx_standalone_cuda.h`
 - `SDK\nvngx\include\nvsdk_ngx_vk.h`
-- `Server\NetGameServer\NetWalker_Member\Net_Magic\NetSrv_MagicChild.cpp`

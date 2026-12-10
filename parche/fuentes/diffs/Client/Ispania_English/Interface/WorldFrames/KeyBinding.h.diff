@@ -1,0 +1,10 @@
+--- a/Client/Ispania_English/Interface/WorldFrames/KeyBinding.h
++++ b/Client/Ispania_English/Interface/WorldFrames/KeyBinding.h
+@@ -75,6 +75,7 @@
+ 	virtual	void					SetBindingKey(const char* name, int key1, int key2=0);
+ 	virtual	void					RunBinding(int key, bool keyUp);
+ 	virtual	void					RunBinding(BindingItem* binding);
++	void							RunBindingByName(const char* name, bool keyUp);		// Mando nativo (RomGamePad.h)
+ 	virtual	int						GetNumBindings()							{ return (int)m_bindings.size(); }
+ 
+ 	virtual	const char*				GetBindingKeyText(int key);

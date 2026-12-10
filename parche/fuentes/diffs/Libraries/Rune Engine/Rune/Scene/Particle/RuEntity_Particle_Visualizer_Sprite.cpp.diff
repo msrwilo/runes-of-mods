@@ -1,0 +1,69 @@
+--- a/Libraries/Rune Engine/Rune/Scene/Particle/RuEntity_Particle_Visualizer_Sprite.cpp
++++ b/Libraries/Rune Engine/Rune/Scene/Particle/RuEntity_Particle_Visualizer_Sprite.cpp
+@@ -5,6 +5,7 @@
+ */
+ 
+ #include "../../Scene/Particle/RuEntity_Particle_Visualizer_Sprite.h"
++#include "../../Renderer/RendererNode/RomSombra.h"	// Runes Of Mods S3
+ 
+ #pragma managed(push, off)
+ 
+@@ -1251,6 +1252,58 @@
+ 		m_model->GetParameterBlock()->SetParameter(ruPARAMTYPE_DWORD_1, static_cast<UINT64>(m_billboardAxis));
+ 	}
+ 
++	// Runes Of Mods S3: un efecto con particulas vivas alumbra lo que tiene cerca (lo decide RomLuces_Agrega)
++	if(m_batches.Count() > 0)
++	{
++		// L1: tambien los efectos de mezcla normal que son de hechizo (carpeta fx) y no son humo, polvo ni sombra
++		BOOL romFx = FALSE;
++		if(m_blendType == ruALPHAMODE_NORMAL && m_spriteTextureName)
++		{
++			char romN2[160]; int romK = 0;
++			for(; m_spriteTextureName[romK] && romK < 159; ++romK) romN2[romK] = (char) tolower((unsigned char) m_spriteTextureName[romK]);
++			romN2[romK] = 0;
++			romFx = strstr(romN2, "\\fx\\") != NULL && strstr(romN2, "dark") == NULL && strstr(romN2, "smoke") == NULL && strstr(romN2, "dust") == NULL && strstr(romN2, "fog") == NULL && strstr(romN2, "cloud") == NULL && strstr(romN2, "ash") == NULL;
++		}
++		if((m_blendType == ruALPHAMODE_ADD || m_blendType == ruALPHAMODE_PREMULTIPLIED_ADD || romFx) && g_romLuces.pedidas)
++		{
++			CRuColor4 romColor(0.0f, 0.0f, 0.0f, 0.0f), romClave;
++			REAL romAlfa = 0.0f, romA;
++			INT32 romN = m_track_Color.GetNumKeys();
++			for(INT32 i = 0; i < romN; ++i)
++			{
++				if(m_track_Color.GetKeyByIndex(i, &romClave)) { romColor.m_r += romClave.m_r; romColor.m_g += romClave.m_g; romColor.m_b += romClave.m_b; }
++			}
++			INT32 romM = m_track_Alpha.GetNumKeys();
++			for(INT32 i = 0; i < romM; ++i)
++			{
++				if(m_track_Alpha.GetKeyByIndex(i, &romA)) romAlfa += romA;
++			}
++			if(romN > 0 && romM > 0)
++			{
++				REAL k = (romAlfa / romM) / romN * (romFx ? 0.6f : 1.0f);
++				const CRuSphere &romB = this->GetWorldBounds();
++				RomLuces_Agrega(this, m_spriteTextureName, romB.Center().m_x, romB.Center().m_y, romB.Center().m_z, romB.Radius(), romColor.m_r * k, romColor.m_g * k, romColor.m_b * k);
++			}
++		}
++		else if(g_romLuces.pedidas)
++		{
++			static int s_romNoLuz = 0;
++			static const void *s_romNoLuzVistos[40];
++			BOOL visto = FALSE;
++			for(int i = 0; i < s_romNoLuz && i < 40; ++i) if(s_romNoLuzVistos[i] == this) visto = TRUE;
++			if(visto == FALSE && s_romNoLuz < 40)
++			{
++				s_romNoLuzVistos[s_romNoLuz++] = this;
++				char linea[300];
++				const CRuSphere &romB = this->GetWorldBounds();
++				_snprintf(linea, sizeof(linea) - 1, "particulas sin luz: %s mezcla %d en (%.0f, %.0f, %.0f) radio %.1f", m_spriteTextureName ? m_spriteTextureName : "?", (int) m_blendType, romB.Center().m_x, romB.Center().m_y, romB.Center().m_z, romB.Radius());
++				linea[sizeof(linea) - 1] = 0;
++				RomSombra_Log(linea);
++			}
++		}
++
++	}
++
+ 	const CRuSphere &emitterBounds = m_emitter->GetLocalEntityBounds();
+ 	const CRuSphere &localBounds = this->GetLocalEntityBounds();
+ 

@@ -1,0 +1,19 @@
+--- a/Libraries/Rune Engine/Rune/Scene/Terrain/RuWorld_EntitySystem.cpp
++++ b/Libraries/Rune Engine/Rune/Scene/Terrain/RuWorld_EntitySystem.cpp
+@@ -2067,6 +2067,7 @@
+ 	// Step through all enumerated entities
+ 	m_cameraPositionIsIndoor = FALSE;
+ 	m_descriptorHash->ForAllElements(boost::bind(&CRuWorld_ObjectManager::EnumerateVisibleEntities, this, _1, _2));
++	{ extern int g_romInterior; g_romInterior = 0; }		// Runes Of Mods C2: m_cameraPositionIsIndoor no sirve para saber si hay techo (la plaza de Varanas da TRUE); se deja en 0
+ 
+ 	// Remote deleted entities
+ 	for(INT32 i = 0; i < m_deletedDescriptorGUIDs.Count(); ++i)
+@@ -2385,6 +2386,8 @@
+ 			this->AddChild(entityDescriptor->m_entity);
+ 		}
+ 
++		{ extern void RomLuces_Objeto(CRuEntity *e); RomLuces_Objeto(entityDescriptor->m_entity); }	// Runes Of Mods C2: lamparas y faroles del escenario
++
+ 		// If the entity state is inconsistent with current setting, apply now
+ 		if(entityDescriptor->m_objectState != ruOBJMOTION_IDLE)
+ 		{

@@ -1,0 +1,149 @@
+--- a/Client/Ispania_English/Interface/SkillBook/UI_SkillBook.cpp
++++ b/Client/Ispania_English/Interface/SkillBook/UI_SkillBook.cpp
+@@ -21,6 +21,9 @@
+ //-------------------------------------------------------------------
+ //int			LuaFunc_GetNumSkill_SkillBook				( lua_State *L );
+ int	LuaFunc_GetNumSkill							( lua_State *L );
++int	LuaFunc_GMTab_Info							( lua_State *L );	// GMTAB-proto
++int	LuaFunc_GMTab_Casillero						( lua_State *L );
++int	LuaFunc_GMTab_Valor							( lua_State *L );
+ int	LuaFunc_GetSkillDetail						( lua_State *L );
+ int	LuaFunc_GetSkillTotalPointToLV              ( lua_State *L );
+ int	LuaFunc_DragSkillButton						( lua_State *L );
+@@ -62,6 +65,7 @@
+ 	m_bSpellInfoDirty[2] = true;
+ 	m_bSpellInfoDirty[3] = true;
+ 	m_bSpellInfoDirty[4] = true;
++	m_bSpellInfoDirty[ST_GM] = true;	// GMTAB-sucia (al iniciar)
+ }
+ // --------------------------------------------------------------------------------------
+ CUI_SkillBook::~CUI_SkillBook(void)
+@@ -75,6 +79,9 @@
+ 	if (l)
+ 	{
+ 		lua_register( l, "GetNumSkill",						LuaFunc_GetNumSkill					);
++		lua_register( l, "GMTab_Info",						LuaFunc_GMTab_Info			);	// GMTAB-registro
++		lua_register( l, "GMTab_Casillero",					LuaFunc_GMTab_Casillero		);
++		lua_register( l, "GMTab_Valor",						LuaFunc_GMTab_Valor			);	// GMTAB-valor2
+ 		lua_register( l, "GetSkillDetail",					LuaFunc_GetSkillDetail				);
+ 		lua_register( l, "GetSkillTotalPointToLV",			LuaFunc_GetSkillTotalPointToLV		);
+ 		lua_register( l, "DragSkillButton",					LuaFunc_DragSkillButton				);
+@@ -116,6 +123,7 @@
+ 		m_bSpellInfoDirty[2] = true;
+ 		m_bSpellInfoDirty[3] = true;
+ 		m_bSpellInfoDirty[4] = true;
++		m_bSpellInfoDirty[ST_GM] = true;	// GMTAB-sucia: sin esto la pestana Game Master nunca se rehace
+ 	}
+ 	else
+ 	{
+@@ -217,6 +225,44 @@
+ 	float*			pPowerInfo	= NULL;
+ 
+ 	CUI_SkillBook::m_vecSkill[ iType ].clear();		
++
++	// GMTAB-lista: pestana Game Master: las habilidades que el GM se agrego (Skill.LuaSkill) con su nivel guardado.
++	if( iType == ST_GM )
++	{
++		if( GMTAB_ACTIVO( pRole ) )
++		{
++			for( int k = 0 ; k < GMTAB_SLOTS ; k++ )
++			{
++				int GMSkillID = pRole->PlayerTempData->Skill.LuaSkill[ k ];
++				GameObjDbStructEx* GMSkillObj = ( GMSkillID != 0 ) ? g_ObjectData->GetObj( GMSkillID ) : NULL;
++				if( GMSkillObj == NULL )
++					continue;
++				CUI_SkillBook::SpellInfo GMInfo;
++				GMInfo.Reset();
++				float GMPower = GMTAB_VALOR( pRole , GMTAB_LV( k ) );
++				GMInfo.iGUID    = GMSkillID;
++				GMInfo.iPowerLV = (int)GMPower;
++				int GMExp = int( GMInfo.iPowerLV + GMSkillObj->MagicCol.ExpTableRate - 1 );
++				if( GMExp >= (int)pRole->JobSkillExpTable.size() )
++					GMExp = (int)pRole->JobSkillExpTable.size() - 1;
++				if( GMExp < 0 )
++					GMExp = 0;
++				if( pRole->JobSkillExpTable.size() > 0 )
++					GMInfo.iPowerPointToLV = pRole->JobSkillExpTable[ GMExp ];
++				if( GMInfo.iPowerPointToLV > 0 )
++					GMInfo.iPowerPoint = (int)( ( GMPower - ((int)GMPower) ) * GMInfo.iPowerPointToLV + ( ((float)1 / (float)GMInfo.iPowerPointToLV) / 2 ) );
++				GMInfo.bLearned    = true;
++				GMInfo.BaseLearnLV = 1;
++				GMInfo.LearnLV     = 1;
++				GMInfo.Name        = GMSkillObj->GetName();
++				GMInfo.NeedMagicID[0] = GMInfo.NeedMagicID[1] = 0;
++				GMInfo.NeedMagicLv[0] = GMInfo.NeedMagicLv[1] = 0;
++				CUI_SkillBook::m_vecSkill[ iType ].push_back( GMInfo );
++			}
++		}
++		m_bSpellInfoDirty[iType] = false;
++		return &m_vecSkill[iType];
++	}
+ 
+ 	switch( iType )
+ 	{
+@@ -1153,6 +1199,15 @@
+ 			return 0;
+ 		}
+ 	}
++	// GMTAB-subir: habilidades de la pestana Game Master
++	for( int k = 0 ; k < GMTAB_SLOTS ; k++ )
++	{
++		if( iSkillID != 0 && pRole->PlayerTempData->Skill.LuaSkill[ k ] == iSkillID )
++		{
++			NetCli_Magic::SetMagicPoint( iSkillID , GMTAB_POS + k );
++			return 0;
++		}
++	}
+ 
+     return 0; // add by slime 2010/08/03
+ }
+@@ -1293,4 +1348,49 @@
+ 	}
+ 	lua_pushstring(L, link.c_str() );
+ 	return 1;
+-}+}
++
++// --------------------------------------------------------------------------------------
++// GMTAB-funcs (Claude, 6 dic 2026): datos de la pestana Game Master para el Lua del libro.
++// GMTab_Info() -> activa, casilleros usados, casilleros totales, velocidad del gatito, tamano del gatito
++int LuaFunc_GMTab_Info( lua_State *L )
++{
++	RoleDataEx* pRole = CNetGlobal::RoleData();
++	if( pRole == NULL || pRole->PlayerBaseData == NULL )
++		return 0;
++	int usados = 0;
++	for( int k = 0 ; k < GMTAB_SLOTS ; k++ )
++	{
++		if( GMTAB_VALOR( pRole , k ) > 0 )
++			usados++;
++	}
++	lua_pushboolean( L, GMTAB_ACTIVO( pRole ) );
++	lua_pushnumber( L, usados );
++	lua_pushnumber( L, GMTAB_SLOTS );
++	lua_pushnumber( L, GMTAB_VALOR( pRole , GMTAB_GATO_VEL ) );
++	lua_pushnumber( L, GMTAB_VALOR( pRole , GMTAB_GATO_TAM ) );
++	// GMTAB-velreal: velocidad real de la figura del jugador (para probar el gatito)
++	lua_pushnumber( L, ( g_pGameMain && g_pGameMain->GetPlayer() ) ? g_pGameMain->GetPlayer()->GetMoveSpeed() : 0 );
++	return 6;
++}
++// GMTab_Casillero( k ) con k de 1 a 20 -> habilidad guardada, nivel guardado
++int LuaFunc_GMTab_Casillero( lua_State *L )
++{
++	int k = luaL_checkint( L, 1 ) - 1;
++	RoleDataEx* pRole = CNetGlobal::RoleData();
++	if( pRole == NULL || pRole->PlayerBaseData == NULL || k < 0 || k >= GMTAB_SLOTS )
++		return 0;
++	lua_pushnumber( L, (int)GMTAB_VALOR( pRole , k ) );
++	lua_pushnumber( L, GMTAB_VALOR( pRole , GMTAB_LV( k ) ) );
++	return 2;
++}
++// GMTab_Valor( i ) con i de 0 a 199 -> valor guardado de la pestana GM (190 = velocidad del gatito, 191 a 193 = tamanos)
++int LuaFunc_GMTab_Valor( lua_State *L )
++{
++	int i = luaL_checkint( L, 1 );
++	RoleDataEx* pRole = CNetGlobal::RoleData();
++	if( pRole == NULL || pRole->PlayerBaseData == NULL || i < 0 || i >= _MAX_SPSkill_COUNT_ )
++		return 0;
++	lua_pushnumber( L, GMTAB_VALOR( pRole , i ) );
++	return 1;
++}

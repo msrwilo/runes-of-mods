@@ -1,0 +1,226 @@
+--- a/Libraries/Rune Engine/Rune/Direct3D/Shader/SM20EZ/RuShader_SM20EZ_Terrain.cpp
++++ b/Libraries/Rune Engine/Rune/Direct3D/Shader/SM20EZ/RuShader_SM20EZ_Terrain.cpp
+@@ -1,6 +1,12 @@
+ #include "../../../Direct3D/Shader/SM20EZ/RuShader_SM20EZ_Terrain.h"
++#include "../../../Direct3D/Shader/SM20EZ/RomLuz.h"
+ 
+ #pragma managed(push, off)
++
++// Runes Of Mods S2: sombreadores de modelo 3 del terreno que reciben la sombra del sol (ver RomLuz.h)
++static IDirect3DVertexShader9 *s_romTerVS = NULL;
++static IDirect3DPixelShader9 *s_romTerPS1 = NULL;
++static IDirect3DPixelShader9 *s_romTerPS2 = NULL;
+ 
+ // ************************************************************************************************************************************************************
+ 
+@@ -515,7 +521,11 @@
+ 		float2			uv_layer3				: TEXCOORD4;														\n\
+ 		float2			uv_layer4				: TEXCOORD5;														\n\
+ 		float2			uv_layer5				: TEXCOORD6;														\n\
+-		float1			fog						: TEXCOORD7;														\n\
++	#ifdef ROM_PIXEL				\n\
++		float4			fog						: TEXCOORD7;	// x = niebla, yzw = posicion en el mundo				\n\
++	#else				\n\
++		float1			fog						: TEXCOORD7;				\n\
++	#endif				\n\
+ 	};																												\n\
+ 																													\n\
+ 	VS_OUTPUT main(const VS_INPUT v)																				\n\
+@@ -604,6 +614,14 @@
+ 		output.uv_layer4 = normPos_XZ * g_uvStretchModifiers[4].xy;													\n\
+ 		output.uv_layer5 = normPos_XZ * g_uvStretchModifiers[5].xy;													\n\
+ 																													\n\
++	#ifdef ROM_PIXEL				\n\
++		// Runes Of Mods S2: posicion en el mundo y cara al sol, para la sombra del sol				\n\
++		output.fog.yzw = worldPos.xyz;				\n\
++		output.specular.w = dot(normalize(mul(normal, (float3x3) g_worldTransform)), g_romSolMundo.xyz) * 0.5f + 0.5f;				\n\
++		// L2: que tan llano es el suelo, con la normal suavizada del vertice (con la del triangulo la nieve salia en triangulos)				\n\
++		output.diffuse.w = saturate(normalize(mul(normal, (float3x3) g_worldTransform)).y);				\n\
++	#endif				\n\
++					\n\
+ 		return output;																								\n\
+ 	}																												\n\
+ 	";
+@@ -634,7 +652,11 @@
+ 		float2			uv_layer3				: TEXCOORD4;														\n\
+ 		float2			uv_layer4				: TEXCOORD5;														\n\
+ 		float2			uv_layer5				: TEXCOORD6;														\n\
+-		float1			fog						: TEXCOORD7;														\n\
++	#ifdef ROM_PIXEL				\n\
++		float4			fog						: TEXCOORD7;	// x = niebla, yzw = posicion en el mundo				\n\
++	#else				\n\
++		float1			fog						: TEXCOORD7;				\n\
++	#endif				\n\
+ 	};																												\n\
+ 																													\n\
+ 	struct PS_OUTPUT																								\n\
+@@ -673,9 +695,57 @@
+ 		albedo += layer4 * weight1.yyyy;																			\n\
+ 		albedo += layer5 * weight1.zzzz;																			\n\
+ 																													\n\
++	#ifdef ROM_PIXEL				\n\
++		// Runes Of Mods M5: suelo sin repeticion a la vista. Segunda lectura de cada capa, girada y mas grande,				\n\
++		// mezclada por manchas; de lejos pesa mas la grande. Y una variacion suave de tono.				\n\
++		float romNy = v.diffuse.w;	// L2: el alfa del suelo no se usa (S2 ya ocupaba specular.w)				\n\
++		float2 romXZ = v.fog.yw;				\n\
++		float romMancha = RomRuido(romXZ / 37.0f) * 0.65f + RomRuido(romXZ / 11.0f + 5.0f) * 0.35f;				\n\
++		float romLejos = saturate(length(g_romCam.xyz - v.fog.yzw) / 350.0f);				\n\
++		float romK = saturate((romMancha - 0.30f) * 2.5f + romLejos * 0.5f) * lerp(0.45f, 0.85f, romLejos) * saturate(g_romDep.z);				\n\
++	#define ROM_G(uv) (float2(uv.x * 0.36f - uv.y * 0.235f, uv.x * 0.235f + uv.y * 0.36f) + 0.37f)				\n\
++		float4 romAlb2 = tex2D(texLayer0, ROM_G(v.uv_layer0)) * weight0.xxxx;				\n\
++		romAlb2 += tex2D(texLayer1, ROM_G(v.uv_layer1)) * weight0.yyyy;				\n\
++		romAlb2 += tex2D(texLayer2, ROM_G(v.uv_layer2)) * weight0.zzzz;				\n\
++		romAlb2 += tex2D(texLayer3, ROM_G(v.uv_layer3)) * weight1.xxxx;				\n\
++		romAlb2 += tex2D(texLayer4, ROM_G(v.uv_layer4)) * weight1.yyyy;				\n\
++		romAlb2 += tex2D(texLayer5, ROM_G(v.uv_layer5)) * weight1.zzzz;				\n\
++		albedo = lerp(albedo, romAlb2, romK);				\n\
++		albedo.xyz *= 1.0f + (RomRuido(romXZ / 140.0f + 13.0f) - 0.5f) * 0.30f * g_romDep.z;				\n\
++	#endif				\n\
++					\n\
+ 		// Calculate output color																					\n\
+ 		output.color = albedo * v.diffuse;																			\n\
+ 																													\n\
++	#ifdef ROM_PIXEL				\n\
++		// Runes Of Mods S2: sombra del sol				\n\
++		float romSol = RomSombra(v.fog.yzw, v.specular.w * 2.0f - 1.0f);				\n\
++		output.color.xyz *= romSol * g_romNoche.xyz;	// C2: noche y nublado tambien en el suelo				\n\
++		// S4: relieve sacado del claro-oscuro del suelo (el suelo se toma como horizontal)				\n\
++		float romAlto = dot(albedo.xyz, float3(0.30f, 0.59f, 0.11f));				\n\
++		float3 romN = RomRelieve(float3(0.0f, 1.0f, 0.0f), v.fog.yzw, float2(ddx(romAlto), ddy(romAlto)));				\n\
++		output.color.xyz *= saturate(1.0f + (dot(romN, g_romSolPx.xyz) - g_romSolPx.y) * 1.5f * g_romSolPx.w);				\n\
++		// S3: fuentes de luz				\n\
++		float3 romPuntuales = RomLucesSuelo(v.fog.yzw, romN);				\n\
++		output.color.xyz += albedo.xyz * romPuntuales;				\n\
++		// S6: suelo mojado (mas oscuro, con el reflejo del sol y un brillo rasante) y nieve en lo que no es ladera				\n\
++		float romLlano = romNy;	// L2: antes la normal del triangulo (cross de ddx y ddy)				\n\
++		float3 romV = normalize(g_romCam.xyz - v.fog.yzw);				\n\
++		float3 romHs = normalize(romV + g_romSolPx.xyz);				\n\
++		output.color.xyz *= 1.0f - 0.35f * g_romClima.y;				\n\
++		output.color.xyz += pow(saturate(dot(romN, romHs)), 40.0f) * (g_romClima.y * romSol * g_romSolPx.w * 0.5f);				\n\
++		output.color.xyz += g_fogColor.xyz * (pow(1.0f - saturate(romV.y), 5.0f) * g_romClima.y * 0.35f);				\n\
++		float romNieve = saturate(romLlano * 3.0f - 1.95f + (RomRuido(v.fog.yw * 0.06f) - 0.5f) * 0.25f) * saturate(g_romClima.x * 2.0f - romAlto);				\n\
++		// C2: charcos en lo llano, por manchas que crecen mientras mas mojado esta; reflejan el cielo y el sol				\n\
++		float romCharco = saturate((RomRuido(v.fog.yw * 0.035f) * 0.65f + RomRuido(v.fog.yw * 0.11f + 3.0f) * 0.35f - (0.80f - 0.40f * g_romClima.y)) * 9.0f) * saturate(romLlano * 14.0f - 13.0f) * saturate(g_romClima.y * 4.0f) * (1.0f - romNieve);				\n\
++		float3 romAgua = output.color.xyz * 0.45f + g_fogColor.xyz * (0.10f + 0.55f * pow(1.0f - saturate(romV.y), 3.0f)) + pow(saturate(romHs.y), 120.0f) * (romSol * g_romSolPx.w * 0.9f);				\n\
++		output.color.xyz = lerp(output.color.xyz, romAgua, romCharco);				\n\
++		float3 romLuzNieve = saturate(v.diffuse.xyz) * g_romNoche.xyz * (romSol * saturate(1.0f + (dot(romN, g_romSolPx.xyz) - g_romSolPx.y) * 0.8f * g_romSolPx.w)) + romPuntuales;				\n\
++		output.color.xyz = lerp(output.color.xyz, float3(0.86f, 0.90f, 1.0f) * saturate(romLuzNieve), romNieve);				\n\
++		if(g_romDep.x > 5.5f) output.color.xyz = romPuntuales;				\n\
++		else if(g_romDep.x > 1.5f) output.color.xyz = romSol;				\n\
++	#endif				\n\
++					\n\
+ 		// Lerp between output color and fog																		\n\
+ 		output.color = lerp(g_fogColor.xyzw, output.color, v.fog.xxxx);												\n\
+ 																													\n\
+@@ -712,7 +782,11 @@
+ 		float2			uv_layer3				: TEXCOORD4;														\n\
+ 		float2			uv_layer4				: TEXCOORD5;														\n\
+ 		float2			uv_layer5				: TEXCOORD6;														\n\
+-		float1			fog						: TEXCOORD7;														\n\
++	#ifdef ROM_PIXEL				\n\
++		float4			fog						: TEXCOORD7;	// x = niebla, yzw = posicion en el mundo				\n\
++	#else				\n\
++		float1			fog						: TEXCOORD7;				\n\
++	#endif				\n\
+ 	};																												\n\
+ 																													\n\
+ 	struct PS_OUTPUT																								\n\
+@@ -755,9 +829,57 @@
+ 		albedo += layer4 * weight1.yyyy;																			\n\
+ 		albedo += layer5 * weight1.zzzz;																			\n\
+ 																													\n\
++	#ifdef ROM_PIXEL				\n\
++		// Runes Of Mods M5: suelo sin repeticion a la vista. Segunda lectura de cada capa, girada y mas grande,				\n\
++		// mezclada por manchas; de lejos pesa mas la grande. Y una variacion suave de tono.				\n\
++		float romNy = v.diffuse.w;	// L2: el alfa del suelo no se usa (S2 ya ocupaba specular.w)				\n\
++		float2 romXZ = v.fog.yw;				\n\
++		float romMancha = RomRuido(romXZ / 37.0f) * 0.65f + RomRuido(romXZ / 11.0f + 5.0f) * 0.35f;				\n\
++		float romLejos = saturate(length(g_romCam.xyz - v.fog.yzw) / 350.0f);				\n\
++		float romK = saturate((romMancha - 0.30f) * 2.5f + romLejos * 0.5f) * lerp(0.45f, 0.85f, romLejos) * saturate(g_romDep.z);				\n\
++	#define ROM_G(uv) (float2(uv.x * 0.36f - uv.y * 0.235f, uv.x * 0.235f + uv.y * 0.36f) + 0.37f)				\n\
++		float4 romAlb2 = tex2D(texLayer0, ROM_G(v.uv_layer0)) * weight0.xxxx;				\n\
++		romAlb2 += tex2D(texLayer1, ROM_G(v.uv_layer1)) * weight0.yyyy;				\n\
++		romAlb2 += tex2D(texLayer2, ROM_G(v.uv_layer2)) * weight0.zzzz;				\n\
++		romAlb2 += tex2D(texLayer3, ROM_G(v.uv_layer3)) * weight1.xxxx;				\n\
++		romAlb2 += tex2D(texLayer4, ROM_G(v.uv_layer4)) * weight1.yyyy;				\n\
++		romAlb2 += tex2D(texLayer5, ROM_G(v.uv_layer5)) * weight1.zzzz;				\n\
++		albedo = lerp(albedo, romAlb2, romK);				\n\
++		albedo.xyz *= 1.0f + (RomRuido(romXZ / 140.0f + 13.0f) - 0.5f) * 0.30f * g_romDep.z;				\n\
++	#endif				\n\
++					\n\
+ 		// Calculate output color																					\n\
+ 		output.color = (albedo * v.diffuse + v.specular * albedo.wwww) * clamp(lightMap + (float4) 0.75f, 0.0f, 1.0f);	\n\
+ 																													\n\
++	#ifdef ROM_PIXEL				\n\
++		// Runes Of Mods S2: sombra del sol				\n\
++		float romSol = RomSombra(v.fog.yzw, v.specular.w * 2.0f - 1.0f);				\n\
++		output.color.xyz *= romSol * g_romNoche.xyz;	// C2: noche y nublado tambien en el suelo				\n\
++		// S4: relieve sacado del claro-oscuro del suelo (el suelo se toma como horizontal)				\n\
++		float romAlto = dot(albedo.xyz, float3(0.30f, 0.59f, 0.11f));				\n\
++		float3 romN = RomRelieve(float3(0.0f, 1.0f, 0.0f), v.fog.yzw, float2(ddx(romAlto), ddy(romAlto)));				\n\
++		output.color.xyz *= saturate(1.0f + (dot(romN, g_romSolPx.xyz) - g_romSolPx.y) * 1.5f * g_romSolPx.w);				\n\
++		// S3: fuentes de luz				\n\
++		float3 romPuntuales = RomLucesSuelo(v.fog.yzw, romN);				\n\
++		output.color.xyz += albedo.xyz * romPuntuales;				\n\
++		// S6: suelo mojado (mas oscuro, con el reflejo del sol y un brillo rasante) y nieve en lo que no es ladera				\n\
++		float romLlano = romNy;	// L2: antes la normal del triangulo (cross de ddx y ddy)				\n\
++		float3 romV = normalize(g_romCam.xyz - v.fog.yzw);				\n\
++		float3 romHs = normalize(romV + g_romSolPx.xyz);				\n\
++		output.color.xyz *= 1.0f - 0.35f * g_romClima.y;				\n\
++		output.color.xyz += pow(saturate(dot(romN, romHs)), 40.0f) * (g_romClima.y * romSol * g_romSolPx.w * 0.5f);				\n\
++		output.color.xyz += g_fogColor.xyz * (pow(1.0f - saturate(romV.y), 5.0f) * g_romClima.y * 0.35f);				\n\
++		float romNieve = saturate(romLlano * 3.0f - 1.95f + (RomRuido(v.fog.yw * 0.06f) - 0.5f) * 0.25f) * saturate(g_romClima.x * 2.0f - romAlto);				\n\
++		// C2: charcos en lo llano, por manchas que crecen mientras mas mojado esta; reflejan el cielo y el sol				\n\
++		float romCharco = saturate((RomRuido(v.fog.yw * 0.035f) * 0.65f + RomRuido(v.fog.yw * 0.11f + 3.0f) * 0.35f - (0.80f - 0.40f * g_romClima.y)) * 9.0f) * saturate(romLlano * 14.0f - 13.0f) * saturate(g_romClima.y * 4.0f) * (1.0f - romNieve);				\n\
++		float3 romAgua = output.color.xyz * 0.45f + g_fogColor.xyz * (0.10f + 0.55f * pow(1.0f - saturate(romV.y), 3.0f)) + pow(saturate(romHs.y), 120.0f) * (romSol * g_romSolPx.w * 0.9f);				\n\
++		output.color.xyz = lerp(output.color.xyz, romAgua, romCharco);				\n\
++		float3 romLuzNieve = saturate(v.diffuse.xyz) * g_romNoche.xyz * (romSol * saturate(1.0f + (dot(romN, g_romSolPx.xyz) - g_romSolPx.y) * 0.8f * g_romSolPx.w)) + romPuntuales;				\n\
++		output.color.xyz = lerp(output.color.xyz, float3(0.86f, 0.90f, 1.0f) * saturate(romLuzNieve), romNieve);				\n\
++		if(g_romDep.x > 5.5f) output.color.xyz = romPuntuales;				\n\
++		else if(g_romDep.x > 1.5f) output.color.xyz = romSol;				\n\
++	#endif				\n\
++					\n\
+ 		// Lerp between output color and fog																		\n\
+ 		output.color = lerp(g_fogColor.xyzw, output.color, v.fog.xxxx);												\n\
+ 																													\n\
+@@ -777,6 +899,9 @@
+ 
+ 	// Compile pixel shader
+ 	m_pixelShader_SM2_D2 = RuD3DCompilePixelShader(psSource_SM2_D2, "main", "ps_2_0", NULL);
++
++	// Runes Of Mods S2
++	RomLuz_CompilarTerreno(vsSource, psSource_SM2_D1, psSource_SM2_D2, &s_romTerVS, &s_romTerPS1, &s_romTerPS2);
+ }
+ 
+ CRuShader_SM20EZ_Terrain_Packed::~CRuShader_SM20EZ_Terrain_Packed()
+@@ -812,6 +937,8 @@
+ 		m_engine->SetVertexShader(m_vertexShaders[1]);
+ 	}
+ 
++	IDirect3DPixelShader9 *romPS = NULL;	// Runes Of Mods S2
++
+ 	if(m_maxLayersPerPass == 6)
+ 	{
+ 		RuPropertyType propertyValue;
+@@ -821,16 +948,21 @@
+ 		if(shaderLevel < 2)
+ 		{
+ 			m_engine->SetPixelShader(m_pixelShader_SM2_D1);
++			romPS = s_romTerPS1;
+ 		}
+ 		else
+ 		{
+ 			m_engine->SetPixelShader(m_pixelShader_SM2_D2);
++			romPS = s_romTerPS2;
+ 		}
+ 	}
+ 
+ 	// Set shader constants
+ 	m_engine->SetVertexShaderConstants(0, m_shaderConstants, m_numBaseConstants);
+ 	m_engine->SetPixelShaderConstants(0, m_pixelShaderConstants, m_numBasePixelShaderConstants);
++
++	// Runes Of Mods S2: con mapa de sombras del sol, el terreno usa la pareja de modelo 3 que lo consulta
++	RomLuz_UsarTerreno(m_engine, (m_numTextureLayers == 0) ? NULL : s_romTerVS, romPS, m_shaderConstants);
+ 
+ 	for(INT32 i = 2; i <= 4; ++i)
+ 	{

@@ -1,0 +1,20 @@
+--- a/Libraries/Rune Engine/Rune Engine D3D.vcxproj
++++ b/Libraries/Rune Engine/Rune Engine D3D.vcxproj
+@@ -99,6 +99,9 @@
+   <ItemGroup>
+     <ClCompile Include="Rune\Direct3D\Engine\RuD3DTextureUtility.cpp" />
+     <ClCompile Include="Rune\Direct3D\Engine\RuEngineD3D.cpp" />
++    <ClCompile Include="Rune\Direct3D\Engine\RomDLSS.cpp">
++      <AdditionalIncludeDirectories>..\..\SDK\nvngx\include</AdditionalIncludeDirectories>
++    </ClCompile>
+     <ClCompile Include="Rune\Direct3D\Shader\SM20EZ\RuShader_SM20EZ_Base.cpp" />
+     <ClCompile Include="Rune\Direct3D\Shader\SM20EZ\RuShader_SM20EZ_Doodad.cpp" />
+     <ClCompile Include="Rune\Direct3D\Shader\SM20EZ\RuShader_SM20EZ_Paperdoll.cpp" />
+@@ -120,6 +123,7 @@
+   <ItemGroup>
+     <ClInclude Include="Rune\Direct3D\Engine\RuD3DTextureUtility.h" />
+     <ClInclude Include="Rune\Direct3D\Engine\RuEngineD3D.h" />
++    <ClInclude Include="Rune\Direct3D\Engine\RomDLSS.h" />
+     <ClInclude Include="Rune\Direct3D\Shader\SM20EZ\RuShader_SM20EZ_Base.h" />
+     <ClInclude Include="Rune\Direct3D\Shader\SM20EZ\RuShader_SM20EZ_Doodad.h" />
+     <ClInclude Include="Rune\Direct3D\Shader\SM20EZ\RuShader_SM20EZ_Paperdoll.h" />

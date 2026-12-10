@@ -1,0 +1,26 @@
+--- a/Client/Ispania_English/Interface/WorldFrames/KeyBinding.cpp
++++ b/Client/Ispania_English/Interface/WorldFrames/KeyBinding.cpp
+@@ -564,6 +564,23 @@
+ }
+ 
+ // ----------------------------------------------------------------------------------
++// Mando nativo: corre una accion por su nombre, tenga o no tecla asignada
++void CKeyBinding::RunBindingByName(const char* name, bool keyUp)
++{
++	BindingItem* binding = FindBinding(name);
++	if ( binding && (!keyUp || binding->runOnUp) )
++	{
++		lua_State* L = GetLuaState();
++		if ( L )
++		{
++			lua_pushstring(L, keyUp ? "up" : "down");
++			lua_setglobal(L, "keystate");
++		}
++		RunBinding(binding);
++	}
++}
++
++// ----------------------------------------------------------------------------------
+ void CKeyBinding::RunBinding(BindingItem* binding)
+ {
+ 	lua_State* L = GetLuaState();

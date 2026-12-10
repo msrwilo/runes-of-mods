@@ -1,0 +1,1679 @@
+--- a/Libraries/Rune Engine/Rune/Renderer/RendererNode/RuRendererNode_RenderContext.cpp
++++ b/Libraries/Rune Engine/Rune/Renderer/RendererNode/RuRendererNode_RenderContext.cpp
+@@ -5,6 +5,10 @@
+ */
+ 
+ #include "../../Renderer/RendererNode/RuRendererNode_RenderContext.h"
++#include "../../Engine/Manager/RomPerf.h"	// Runes Of Mods B3-2
++#include "../../Direct3D/Engine/RomDLSS.h"	// Runes Of Mods B4
++#include "../../Renderer/RendererNode/RomSombra.h"	// Runes Of Mods S2
++#include "../../Engine/Base/RuEngine_Settings.h"
+ 
+ #pragma managed(push, off)
+ 
+@@ -333,6 +337,10 @@
+ 	// Shortcut to camera
+ 	CRuCamera* camera = m_cameraStack.Peek();
+ 
++	// Runes Of Mods S2: lo que va al mundo tambien es candidato a dar sombra
++	if (this == g_ruDefaultRenderContext) RomSombra_Candidato(sceneRoot, camera);
++	BOOL romSombraAqui = RomSombra_EsContexto(this) ? TRUE : FALSE;
++
+ 	// Clear entity stack and then push scene root onto entity stack
+ 	m_entityStack.Clear();
+ 	m_entityStack.Push(sceneRoot);
+@@ -458,7 +466,7 @@
+ 		}
+ 
+ 		// If the entity is a subclass of the type portal, set its view camera (TODO: Move this code somewhere else)
+-		if (curEntity->GetType().IsSubClassOf(CRuContainer_Portal::Type()))
++		if (romSombraAqui == FALSE && curEntity->GetType().IsSubClassOf(CRuContainer_Portal::Type()))
+ 		{
+ 			static_cast<CRuContainer_Portal*>(curEntity)->SetCamera(camera);
+ 		}
+@@ -631,15 +639,29 @@
+ 	g_ruProfiler->AccumulateProbeValue(m_probe_3D_BatchCount, static_cast<REAL>(m_numBatchesIssued));
+ }
+ 
++CRuRendererNode_RenderContext *g_romMundoExtra[2] = { NULL, NULL };	// Runes Of Mods: contextos del agua (los pone AquaFX)
++static INT32 s_romMundoPend = 0;										// cuantos de ellos faltan por dibujarse en este cuadro
++
+ void CRuRendererNode_RenderContext::Execute(CRuKeyHash<PTRVALUE>& executionMap)
+ {
++	// Runes Of Mods S2: antes de ejecutar los hijos, el contexto principal arma el mapa de sombras como hijo suyo
++	if (this == g_ruDefaultRenderContext)
++	{
++		RomPerfScope romPerf("sombra: preparar", "");
++		RomSombra_Preparar();
++	}
++	BOOL romEsSombra = RomSombra_EsContexto(this) ? TRUE : FALSE;
++
+ 	// Chain execute call to base class
+ 	CRuRendererNode::Execute(executionMap);
+ 
+ 	UINT64 param;
+ 
+ 	if (m_renderQueue.Count() == 0)
++	{
++		if (romEsSombra) g_romSombra.lista = 0;	// nada que proyecte: el mapa viejo no vale
+ 		return;
++	}
+ 
+ 	// Error check
+ 	if (!g_ruInstanceManager)
+@@ -649,19 +671,19 @@
+ 	RUPROFILE_SAMPLE_BEGIN(m_probe_3D_Flush, 0);
+ 
+ 	// Build lighting info
+-	BuildAllLightingInfo();
++	{ RomPerfScope romPerf("luces", ""); BuildAllLightingInfo(); }
+ 
+ 	// Setup transforms
+-	SetupAllTransforms();
++	{ RomPerfScope romPerf("transformaciones", ""); SetupAllTransforms(); }
+ 
+ 	// Instance geometry objects
+-	InstanceAllGeometries();
++	{ RomPerfScope romPerf("geometria a la tarjeta", ""); InstanceAllGeometries(); }
+ 
+ 	// Instance textures
+-	InstanceAllTextures();
++	{ RomPerfScope romPerf("texturas a la tarjeta", ""); InstanceAllTextures(); }
+ 
+ 	// Setup render target
+-	SelectRenderTarget();
++	{ RomPerfScope romPerf("destino", ""); SelectRenderTarget(); }
+ 
+ 	// Set scissor rect
+ 	if ((m_scissorRect.m_right - m_scissorRect.m_left) > 0.0f && (m_scissorRect.m_bottom - m_scissorRect.m_top) > 0.0f)
+@@ -706,6 +728,8 @@
+ 	{
+ 		//OutputDebugString("------------------------\n");
+ 	}
++
++	if (romEsSombra) g_romSombra.enPasada = 1;	// Runes Of Mods S2
+ 
+ 	for (INT32 i = 0, numRQEntries = m_renderQueue.Count(); i < numRQEntries; ++i)
+ 	{
+@@ -767,6 +791,13 @@
+ 
+ 			RUPROFILE_SAMPLE_END(m_probe_3D_ParameterSetup, 2);
+ 
++			// Runes Of Mods, luces paso 5: las luces y los avisos de este objeto (no los del ultimo que se encolo)
++			if (RomSombra_EsContexto(this) == 0)
++			{
++				extern void RomLuces_ParaObjeto(IRuMesh *mesh, IRuMaterial *mat, const CRuMatrix4x4 *wt, CRuCamera *cam);
++				RomLuces_ParaObjeto(curEntry.m_mesh, curEntry.m_material, curEntry.m_worldTransform, curEntry.m_camera);
++			}
++
+ 			RUPROFILE_SAMPLE_BEGIN(m_probe_3D_RenderAllPasses, 4);
+ 
+ 			// Iterate through all passes of the shader
+@@ -831,7 +862,15 @@
+ 					{
+ 						curEntry.m_vertexAssembly->Select();
+ 						curEntry.m_instancedIB->Select();
++						long long romT0 = RomPerf_On() ? RomPerf_Ticks() : 0;
+ 						g_ruEngine->Render(curEntry.m_mesh->GetNumVertices(), batchNumPrimitives, batchOffset, curEntry.m_mesh->GetPrimitiveType());
++						if(romT0 && RomPerf_Over(romT0, 2.0f))
++						{
++							char romN[120];
++							_snprintf(romN, sizeof(romN) - 1, "%s | %s", shader->GetShaderName(), (curEntry.m_entity && curEntry.m_entity->GetResourceName()) ? curEntry.m_entity->GetResourceName() : "");
++							romN[sizeof(romN) - 1] = 0;
++							RomPerf_Since("dibujar", romN, romT0);
++						}
+ 					}
+ 
+ 					RUPROFILE_SAMPLE_END(m_probe_3D_RenderD3D, 5);
+@@ -855,6 +894,33 @@
+ 		ruSAFE_RELEASE(curEntry.m_material);
+ 	}
+ 
++	if (romEsSombra) g_romSombra.enPasada = 0;	// Runes Of Mods S2
++
++	// Runes Of Mods B4: DLAA sobre el mundo ya dibujado y antes de la interfaz
++	// Runes Of Mods (4 dic 2026): si el agua trae sus contextos (agua, y pasto y particulas que se redibujan despues de ella), DLAA espera al ultimo.
++	// Antes corria aqui y esos se pintaban encima, crudos y sin vibracion: el pasto parpadeaba y salia con dientes de sierra.
++	BOOL romCierra = FALSE;
++	if (this == g_ruDefaultRenderContext)
++	{
++		s_romMundoPend = 0;
++		for (INT32 romI = 0; romI < 2; ++romI)
++		{
++			if (g_romMundoExtra[romI] && g_romMundoExtra[romI]->m_parent != NULL && g_romMundoExtra[romI]->m_renderQueue.Count() > 0) ++s_romMundoPend;
++		}
++		romCierra = (s_romMundoPend == 0);
++	}
++	else if ((this == g_romMundoExtra[0] || this == g_romMundoExtra[1]) && s_romMundoPend > 0)
++	{
++		romCierra = (--s_romMundoPend == 0);
++	}
++	if (romCierra)
++	{
++		if (g_romAO.lejos > 0.0f) RomAO_Dibuja();		// Runes Of Mods S7: oclusion ambiental, antes de DLAA
++		RomPerfScope romPerf("dlaa", "");
++		RomDLSS_EndWorld();
++		RomClima_Dibuja();		// Runes Of Mods S6: lluvia y nieve, despues de DLAA y antes de la interfaz
++	}
++
+ 	// Clear the render queue
+ 	m_renderQueue.Clear();
+ 
+@@ -927,12 +993,30 @@
+ 		return;
+ 	}
+ 
++	// Runes Of Mods S2: al mapa de sombras solo entra lo que sabe escribir profundidad, y sin avisos de transformacion
++	if (RomSombra_EsContexto(this))
++	{
++		if (RomSombra_Proyecta(rqEntry.m_shader) == 0)
++		{
++			UndoAllocateRenderQueueEntry();
++			return;
++		}
++		rqEntry.m_isRootEntity = FALSE;
++	}
++
+ 	// Increment reference on mesh & material
+ 	rqEntry.m_mesh->AddRef();
+ 	rqEntry.m_material->AddRef();
+ 
+ 	// debugging
+ 	rqEntry.m_entity = sceneRoot;
++
++	// Runes Of Mods L1: lo que se dibuja con material luminoso emite luz
++	if (RomSombra_EsContexto(this) == 0)
++	{
++		extern void RomLuces_Material(IRuMesh *mesh, IRuMaterial *mat, IRuShader *sh, const CRuMatrix4x4 *wt, CRuCamera *cam, CRuEntity *ent);
++		RomLuces_Material(rqEntry.m_mesh, rqEntry.m_material, rqEntry.m_shader, rqEntry.m_worldTransform, rqEntry.m_camera, sceneRoot);
++	}
+ 
+ 	// Clear parameter block queue
+ 	m_parameterBlocks.Clear();
+@@ -1217,12 +1301,54 @@
+ {
+ 	RUPROFILE_SAMPLE_BEGIN(m_probe_3D_TransformSetup, 0);
+ 
++	// Runes Of Mods B4: vibracion de camara para DLAA. Solo en el mundo (contexto principal): la
++	// proyeccion de cada camara se copia corrida una fraccion de pixel; la camara no se toca.
++	BOOL romJitter = FALSE;
++	float romNdcX = 0.0f, romNdcY = 0.0f;
++	CRuCamera *romCamera = NULL;
++	CRuMatrix4x4 *romProjection = NULL, *romBackdrop = NULL;
++	if (this == g_ruDefaultRenderContext && RomDLSS_Wanted())
++	{
++		for (INT32 i = 0; i < m_renderQueue.Count(); ++i)
++		{
++			RuRenderQueueEntry& rqEntry = m_renderQueue[i];
++			if (rqEntry.m_isBackdrop == FALSE && rqEntry.m_camera)
++			{
++				romJitter = RomDLSS_BeginWorld(&rqEntry.m_camera->GetCameraTransform()._11, &rqEntry.m_camera->GetExtendedProjectionTransform()._11, &romNdcX, &romNdcY) ? TRUE : FALSE;
++				break;
++			}
++		}
++	}
++	else if ((this == g_romMundoExtra[0] || this == g_romMundoExtra[1]) && RomDLSS_Wanted())
++	{
++		romJitter = RomDLSS_FrameJitter(&romNdcX, &romNdcY) ? TRUE : FALSE;		// agua y lo que va despues de ella: misma vibracion del cuadro
++	}
++
+ 	for (INT32 i = 0; i < m_renderQueue.Count(); ++i)
+ 	{
+ 		RuRenderQueueEntry& rqEntry = m_renderQueue[i];
+ 
+ 		// Cache projection transform
+-		if (rqEntry.m_isBackdrop)
++		if (romJitter && rqEntry.m_camera)
++		{
++			if (rqEntry.m_camera != romCamera)
++			{
++				romCamera = rqEntry.m_camera;
++				romProjection = CreateMatrix();
++				romBackdrop = CreateMatrix();
++				*romProjection = romCamera->GetExtendedProjectionTransform();
++				*romBackdrop = romCamera->GetBackdropProjectionTransform();
++				for (INT32 romRow = 0; romRow < 4; ++romRow)
++				{
++					romProjection->m_elements[romRow][0] += romNdcX * romProjection->m_elements[romRow][3];
++					romProjection->m_elements[romRow][1] += romNdcY * romProjection->m_elements[romRow][3];
++					romBackdrop->m_elements[romRow][0] += romNdcX * romBackdrop->m_elements[romRow][3];
++					romBackdrop->m_elements[romRow][1] += romNdcY * romBackdrop->m_elements[romRow][3];
++				}
++			}
++			rqEntry.m_paramCache->CacheParameter(ruPARAMTYPE_TRANSFORM_PROJECTION, (UINT64)(rqEntry.m_isBackdrop ? romBackdrop : romProjection));
++		}
++		else if (rqEntry.m_isBackdrop)
+ 		{
+ 			rqEntry.m_paramCache->CacheParameter(ruPARAMTYPE_TRANSFORM_PROJECTION, (UINT64)&rqEntry.m_camera->GetBackdropProjectionTransform());
+ 		}
+@@ -1417,6 +1543,9 @@
+ 		break;
+ 		}
+ 	}
++
++	// Runes Of Mods S3: ya avisaron todos los efectos de particulas de este contexto; se eligen las luces del cuadro
++	if (this == g_ruDefaultRenderContext) RomLuces_Elige();
+ 
+ 	RUPROFILE_SAMPLE_END(m_probe_3D_TransformSetup, 0);
+ }
+@@ -1724,4 +1853,1420 @@
+ 
+ // ************************************************************************************************************************************************************
+ 
++// ************************************************************************************************************************************************************
++// Runes Of Mods S2 (3 dic 2026): mapa de sombras del sol. Ver RomSombra.h.
++
++RomSombraEstado g_romSombra = { 0 };
++static int RomSombra_Ajuste(const char *nombre, int omision);
++
++static CRuArrayList<CRuEntity *>		s_romCandidatos;
++static CRuCamera*						s_romCamaraMundo = NULL;
++static CRuCamera*						s_romCamaraLuz = NULL;
++static CRuRendererNode_RenderContext*	s_romContexto = NULL;
++static IRuSurface*						s_romProfundidad = NULL;
++static float							s_romSolNuevo[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
++static float							s_romSolNuevoBrillo = 0.0f;
++
++void RomSombra_Log(const char *texto)
++{
++	FILE *f = fopen("rom_luz.log", "a");
++	if (f)
++	{
++		fprintf(f, "sombra: %s\n", texto);
++		fclose(f);
++	}
++}
++
++// ---------------------------------------------------------------------------------------------------------
++// Runes Of Mods, luces paso 1 (6 dic 2026): modo auditoria. Con el ajuste "debug:auditoria" en 1 se anota en
++// rom_auditoria.csv, una sola vez, cada material (M), efecto de particulas luminoso (P) y objeto fijo (O)
++// que se dibuja, con su zona. De ahi sale luces.csv (herramientas\luces-clasificar.py). Apagado no cuesta nada.
++static int s_romZona = 0;
++static int s_romAudOn = 0;
++static FILE *s_romAudF = NULL;
++static unsigned int *s_romAudVistos = NULL;
++static DWORD s_romAudLeido = 0, s_romAudVaciado = 0;
++static BOOL RomLuces_ColorTextura(IRuBaseTexture *bt, float *rgb);
++
++static BOOL RomAud_Activa()
++{
++	DWORD ahora = GetTickCount();
++	if (s_romAudLeido == 0 || ahora - s_romAudLeido > 500)
++	{
++		s_romAudLeido = ahora ? ahora : 1;
++		s_romAudOn = RomSombra_Ajuste("debug:auditoria", 0);
++		if (s_romAudOn == 0 && s_romAudF) { fclose(s_romAudF); s_romAudF = NULL; }
++		else if (s_romAudF && ahora - s_romAudVaciado > 1000) { fflush(s_romAudF); s_romAudVaciado = ahora; }
++	}
++	return s_romAudOn != 0;
++}
++
++static unsigned int RomAud_Hash(unsigned int h, const char *s)
++{
++	for (; s && *s; ++s) { unsigned char c = (unsigned char) *s; if (c >= 'A' && c <= 'Z') c += 32; h = (h ^ c) * 16777619u; }
++	return (h ^ 0x7Cu) * 16777619u;
++}
++
++static BOOL RomAud_Nuevo(unsigned int h)
++{
++	if (s_romAudVistos == NULL) { s_romAudVistos = (unsigned int *) calloc(65536, sizeof(unsigned int)); if (s_romAudVistos == NULL) return FALSE; }
++	if (h == 0) h = 1;
++	unsigned int i = h & 65535;
++	for (int k = 0; k < 64; ++k, i = (i + 1) & 65535)
++	{
++		if (s_romAudVistos[i] == h) return FALSE;
++		if (s_romAudVistos[i] == 0) { s_romAudVistos[i] = h; return TRUE; }
++	}
++	return FALSE;
++}
++
++static void RomAud_Escribe(const char *linea)
++{
++	if (s_romAudF == NULL)
++	{
++		s_romAudF = fopen("rom_auditoria.csv", "a");
++		if (s_romAudF == NULL) return;
++		fseek(s_romAudF, 0, SEEK_END);
++		if (ftell(s_romAudF) == 0) fputs("tipo;zona;sombreador;modo;luzpropia;difuso;textura;glow;glow_leido;gr;gg;gb;tex_leida;tr;tg;tb;modelo;radio;lx;ly;lz;x;y;z\n", s_romAudF);
++	}
++	fputs(linea, s_romAudF);
++}
++
++static void RomAud_Material(IRuMesh *mesh, IRuMaterial *mat, IRuShader *sh, const CRuMatrix4x4 *wt, CRuEntity *ent)
++{
++	const char *sn = sh->GetShaderName(); if (sn == NULL) sn = "?";
++	IRuBaseTexture *td = mat->GetTexture(ruTEXCHANNEL_DIFFUSEMAP), *tg = mat->GetTexture(ruTEXCHANNEL_GLOWMAP);
++	const char *nd = (td && td->GetTextureName()) ? td->GetTextureName() : "";
++	const char *ng = (tg && tg->GetTextureName()) ? tg->GetTextureName() : "";
++	const char *modelo = "";
++	for (CRuEntity *p = ent; p != NULL; p = p->GetParent()) { const char *r = p->GetResourceName(); if (r && r[0]) { modelo = r; break; } }
++	int modo = 0; float si = 0.0f; DWORD difuso = 0xFFFFFFFF; UINT64 v;
++	const CRuParameterBlock *pb = mat->GetParameterBlock();
++	if (pb)
++	{
++		if (pb->GetParameter(ruPARAMTYPE_MATERIAL_ALPHAMODE, v)) modo = (int) v;
++		if (pb->GetParameter(ruPARAMTYPE_MATERIAL_SELFILLUMINATION, v)) si = RuCastINT64ToFloat(v);
++		if (pb->GetParameter(ruPARAMTYPE_MATERIAL_DIFFUSE, v)) difuso = (DWORD) v;
++	}
++	unsigned int h = 2166136261u ^ (unsigned int) (s_romZona * 2654435761u) ^ (unsigned int) (modo * 97);
++	h = RomAud_Hash(h, sn); h = RomAud_Hash(h, nd); h = RomAud_Hash(h, ng); h = RomAud_Hash(h, modelo);
++	if (RomAud_Nuevo(h) == FALSE) return;
++
++	float cg[3] = { 0.0f, 0.0f, 0.0f }, ct[3] = { 0.0f, 0.0f, 0.0f };
++	int gl = (tg && RomLuces_ColorTextura(tg, cg)) ? 1 : 0;
++	int tl = (td && RomLuces_ColorTextura(td, ct)) ? 1 : 0;
++
++	// caja de la malla en su propio espacio (para reconocer los haces: mallas alargadas), ya con la escala del mundo
++	float lx = 0.0f, ly = 0.0f, lz = 0.0f;
++	INT32 nv = mesh->GetNumVertices();
++	IRuMorphTarget *mt = (nv > 0 && nv <= 200000) ? mesh->GetMorphTarget(0) : NULL;
++	const CRuVector3 *vp = mt ? mt->GetPosition() : NULL;
++	const float (*m)[4] = wt->m_elements;
++	float escala = sqrtf(m[0][0] * m[0][0] + m[0][1] * m[0][1] + m[0][2] * m[0][2]);
++	if (vp)
++	{
++		float mn[3] = { 1.0e30f, 1.0e30f, 1.0e30f }, mx[3] = { -1.0e30f, -1.0e30f, -1.0e30f };
++		INT32 paso = nv > 4000 ? nv / 4000 : 1;
++		for (INT32 i = 0; i < nv; i += paso)
++		{
++			float p[3] = { vp[i].m_x, vp[i].m_y, vp[i].m_z };
++			for (int k = 0; k < 3; ++k) { if (p[k] < mn[k]) mn[k] = p[k]; if (p[k] > mx[k]) mx[k] = p[k]; }
++		}
++		lx = (mx[0] - mn[0]) * escala; ly = (mx[1] - mn[1]) * escala; lz = (mx[2] - mn[2]) * escala;
++	}
++	const CRuSphere &b = mesh->GetBounds();
++	float cx = b.Center().m_x, cy = b.Center().m_y, cz = b.Center().m_z;
++	float x = cx * m[0][0] + cy * m[1][0] + cz * m[2][0] + m[3][0];
++	float y = cx * m[0][1] + cy * m[1][1] + cz * m[2][1] + m[3][1];
++	float z = cx * m[0][2] + cy * m[1][2] + cz * m[2][2] + m[3][2];
++	char l[900];
++	_snprintf(l, sizeof(l) - 1, "M;%d;%s;%d;%.2f;%08X;%s;%s;%d;%.2f;%.2f;%.2f;%d;%.2f;%.2f;%.2f;%s;%.1f;%.1f;%.1f;%.1f;%.0f;%.0f;%.0f\n",
++		s_romZona, sn, modo, si, (unsigned int) difuso, nd, ng, gl, cg[0], cg[1], cg[2], tl, ct[0], ct[1], ct[2], modelo, b.Radius() * escala, lx, ly, lz, x, y, z);
++	l[sizeof(l) - 1] = 0;
++	RomAud_Escribe(l);
++}
++
++// tipo P (particulas que se suman o de hechizo) y O (objetos fijos del escenario)
++static void RomAud_Simple(char tipo, const char *nombre, float radio, float x, float y, float z, float r, float g, float b)
++{
++	if (nombre == NULL) nombre = "";
++	unsigned int h = RomAud_Hash(2166136261u ^ (unsigned int) (s_romZona * 2654435761u) ^ (unsigned int) tipo, nombre);
++	if (RomAud_Nuevo(h) == FALSE) return;
++	char l[500];
++	if (tipo == 'P') _snprintf(l, sizeof(l) - 1, "P;%d;;;;;%s;;;;;;1;%.2f;%.2f;%.2f;;%.1f;;;;%.0f;%.0f;%.0f\n", s_romZona, nombre, r, g, b, radio, x, y, z);
++	else _snprintf(l, sizeof(l) - 1, "O;%d;;;;;;;;;;;;;;;%s;%.1f;;;;%.0f;%.0f;%.0f\n", s_romZona, nombre, radio, x, y, z);
++	l[sizeof(l) - 1] = 0;
++	RomAud_Escribe(l);
++}
++
++// ---------------------------------------------------------------------------------------------------------
++// Runes Of Mods, luces paso 4 (6 dic 2026): tabla unica luces.csv (carpeta Resource, junto al ejecutable).
++// Renglon: tipo;clave;clase;r;g;b;fuerza;alcance;noche;regla
++//   tipo  t = textura de un material, p = textura de particulas, o = modelo de un objeto fijo
++//   clave nombre en minusculas y sin extension
++//   clase L = luz, H = haz de luz (malla alargada que se suma), E = brillo de enemigo (luz corta), N = no es luz
++//   r g b color (0;0;0 = el que se lee de la textura); fuerza y alcance 0 = los de siempre; noche 1 = solo de noche,
++//   0 = siempre, -1 = se decide por el nombre.
++// Lo que no esta en la tabla sigue las reglas de antes. Se vuelve a leer sola cuando el archivo cambia.
++struct RomTablaFila { unsigned int h; char clase; signed char noche; float r, g, b, fuerza, alcance; };
++#define ROM_TABLA_TAM 65536
++static RomTablaFila *s_romTabla = NULL;
++static int s_romTablaN = 0;
++static FILETIME s_romTablaFecha = { 0, 0 };
++static DWORD s_romTablaVisto = 0;
++
++static unsigned int RomTabla_Hash(char tipo, const char *nombre)
++{
++	unsigned int h = (2166136261u ^ (unsigned char) tipo) * 16777619u;
++	const char *fin = nombre + strlen(nombre);
++	const char *p = strrchr(nombre, '.');
++	if (p && strchr(p, '\\') == NULL && strchr(p, '/') == NULL && (fin - p) <= 5) fin = p;
++	for (const char *q = nombre; q < fin; ++q)
++	{
++		unsigned char c = (unsigned char) *q;
++		if (c >= 'A' && c <= 'Z') c += 32;
++		if (c == '/') c = '\\';
++		h = (h ^ c) * 16777619u;
++	}
++	return h ? h : 1;
++}
++
++static void RomTabla_Carga()
++{
++	DWORD ahora = GetTickCount();
++	if (s_romTablaVisto && ahora - s_romTablaVisto < 2000) return;
++	s_romTablaVisto = ahora ? ahora : 1;
++	WIN32_FILE_ATTRIBUTE_DATA d;
++	if (GetFileAttributesExA("luces.csv", GetFileExInfoStandard, &d) == FALSE)
++	{
++		if (s_romTablaN) { s_romTablaN = 0; memset(s_romTabla, 0, sizeof(RomTablaFila) * ROM_TABLA_TAM); s_romTablaFecha.dwLowDateTime = s_romTablaFecha.dwHighDateTime = 0; }
++		return;
++	}
++	if (CompareFileTime(&d.ftLastWriteTime, &s_romTablaFecha) == 0) return;
++	FILE *f = fopen("luces.csv", "r");
++	if (f == NULL) return;
++	s_romTablaFecha = d.ftLastWriteTime;
++	if (s_romTabla == NULL) s_romTabla = (RomTablaFila *) calloc(ROM_TABLA_TAM, sizeof(RomTablaFila));
++	if (s_romTabla == NULL) { fclose(f); return; }
++	memset(s_romTabla, 0, sizeof(RomTablaFila) * ROM_TABLA_TAM);
++	s_romTablaN = 0;
++	char l[700];
++	while (fgets(l, sizeof(l), f))
++	{
++		char *c[9]; int n = 0; char *p = l;
++		c[n++] = p;
++		for (; *p && n < 9; ++p) if (*p == ';') { *p = 0; c[n++] = p + 1; }
++		if (n < 3 || c[0][0] == 0 || c[0][1] != 0 || c[2][0] == 0) continue;		// el encabezado y los renglones rotos se saltan
++		if (s_romTablaN >= ROM_TABLA_TAM / 2) break;
++		RomTablaFila fila;
++		fila.h = RomTabla_Hash(c[0][0], c[1]);
++		fila.clase = c[2][0];
++		fila.r = n > 3 ? (float) atof(c[3]) : 0.0f; fila.g = n > 4 ? (float) atof(c[4]) : 0.0f; fila.b = n > 5 ? (float) atof(c[5]) : 0.0f;
++		fila.fuerza = n > 6 ? (float) atof(c[6]) : 0.0f; fila.alcance = n > 7 ? (float) atof(c[7]) : 0.0f;
++		fila.noche = (signed char) ((n > 8 && c[8][0] && c[8][0] != '\n') ? atoi(c[8]) : -1);
++		unsigned int i = fila.h & (ROM_TABLA_TAM - 1);
++		while (s_romTabla[i].h != 0 && s_romTabla[i].h != fila.h) i = (i + 1) & (ROM_TABLA_TAM - 1);
++		if (s_romTabla[i].h == 0) ++s_romTablaN;
++		s_romTabla[i] = fila;
++	}
++	fclose(f);
++	{ char a[80]; _snprintf(a, 79, "tabla luces.csv: %d renglones", s_romTablaN); a[79] = 0; RomSombra_Log(a); }
++}
++
++static const RomTablaFila *RomTabla_Busca(char tipo, const char *nombre)
++{
++	RomTabla_Carga();
++	if (s_romTablaN == 0 || nombre == NULL || nombre[0] == 0) return NULL;
++	unsigned int h = RomTabla_Hash(tipo, nombre);
++	unsigned int i = h & (ROM_TABLA_TAM - 1);
++	while (s_romTabla[i].h != 0)
++	{
++		if (s_romTabla[i].h == h) return &s_romTabla[i];
++		i = (i + 1) & (ROM_TABLA_TAM - 1);
++	}
++	return NULL;
++}
++
++void RomSombra_SolReinicia()
++{
++	g_romSombra.sol[0] = g_romSombra.sol[1] = g_romSombra.sol[2] = g_romSombra.sol[3] = 0.0f;
++	g_romSombra.solBrillo = 0.0f;
++}
++
++// Se queda con la luz direccional mas fuerte que viene de arriba.
++void RomSombra_Sol(float haciaX, float haciaY, float haciaZ, float brillo)
++{
++	float largo = sqrtf(haciaX * haciaX + haciaY * haciaY + haciaZ * haciaZ);
++	if (largo < 0.0001f) return;
++	haciaX /= largo; haciaY /= largo; haciaZ /= largo;
++	if (haciaY < 0.15f) return;
++	if (brillo <= g_romSombra.solBrillo) return;
++	g_romSombra.sol[0] = haciaX; g_romSombra.sol[1] = haciaY; g_romSombra.sol[2] = haciaZ; g_romSombra.sol[3] = 1.0f;
++	g_romSombra.solBrillo = brillo;
++}
++
++// C2 (3 dic 2026): las lamparas, faroles, antorchas y velas que son un modelo (sin particulas) tambien alumbran.
++static void RomLuces_Modelo(CRuEntity *e)
++{
++	if (g_romLuces.pedidas == 0 || g_romSombra.enPasada) return;
++	const char *n = e->GetResourceName();
++	if (n == NULL || n[0] == 0) return;
++	char m[200];
++	int k = 0;
++	for (; n[k] && k < 199; ++k) m[k] = (n[k] >= 'A' && n[k] <= 'Z') ? (char) (n[k] + 32) : n[k];
++	m[k] = 0;
++	const CRuSphere &b = e->GetWorldBounds();
++	float r = b.Radius();
++	{
++		// diagnostico: los primeros 900 modelos distintos
++		static unsigned int s_vistos[900];
++		static int s_nVistos = 0;
++		unsigned int h = 2166136261u;
++		for (int i = 0; m[i]; ++i) { h ^= (unsigned char) m[i]; h *= 16777619u; }
++		BOOL visto = FALSE;
++		for (int i = 0; i < s_nVistos; ++i) if (s_vistos[i] == h) { visto = TRUE; break; }
++		if (visto == FALSE && s_nVistos < 900)
++		{
++			s_vistos[s_nVistos++] = h;
++			char linea[300];
++			_snprintf(linea, sizeof(linea) - 1, "modelo: %s radio %.1f en (%.0f, %.0f, %.0f)", m, r, b.Center().m_x, b.Center().m_y, b.Center().m_z);
++			linea[sizeof(linea) - 1] = 0;
++			RomSombra_Log(linea);
++		}
++	}
++	if (RomAud_Activa()) RomAud_Simple('O', m, r, b.Center().m_x, b.Center().m_y, b.Center().m_z, 0.0f, 0.0f, 0.0f);
++	if (r > 40.0f || r < 0.5f) return;
++	extern void RomLuces_Vida(DWORD ms);
++	extern void RomLuces_Forzar(float fuerza, float alcance, int noche);
++	const RomTablaFila *fila = RomTabla_Busca('o', m);		// paso 4: la tabla manda; sin renglon, las palabras de antes
++	float cr = 1.00f, cg = 0.72f, cb = 0.40f;
++	if (fila)
++	{
++		if (fila->clase == 'N') return;
++		if (fila->r + fila->g + fila->b > 0.01f) { cr = fila->r; cg = fila->g; cb = fila->b; }
++	}
++	else
++	{
++		static const char *claves[] = { "lamp", "lantern", "torch", "candle", "brazier", "bonfire", "campfire", "streetlight", "sconce", "fire_stand", "fireplace", "chandelier", "pendant" };
++		BOOL es = FALSE;
++		for (int i = 0; i < 13 && es == FALSE; ++i) if (strstr(m, claves[i]) != NULL) es = TRUE;
++		if (es == FALSE) return;
++	}
++	float noche = 0.35f + 0.65f * RomSombra_Noche();
++	RomLuces_Vida(8000);
++	if (fila) RomLuces_Forzar(fila->fuerza > 0.0f ? fila->fuerza : 1.0f, fila->alcance, fila->noche);
++	RomLuces_Agrega(e, n, b.Center().m_x, b.Center().m_y + r * 0.45f, b.Center().m_z, r < 12.0f ? r : 12.0f, cr * noche, cg * noche, cb * noche);
++	RomLuces_Vida(0);
++	if (fila) RomLuces_Forzar(1.0f, 0.0f, -1);
++}
++
++void RomLuces_Objeto(CRuEntity *e) { if (e) RomLuces_Modelo(e); }
++
++void RomSombra_Candidato(CRuEntity *raiz, CRuCamera *camara)
++{
++	if (g_romSombra.pedida == 0 || raiz == NULL || camara == NULL) return;
++	// La primera camara del cuadro es la del mundo; lo que llegue con otra (retratos, vistas previas) no da sombra.
++	if (s_romCandidatos.Count() == 0) s_romCamaraMundo = camara;
++	if (camara != s_romCamaraMundo) return;
++	RomLuces_Modelo(raiz);
++	if (s_romCandidatos.Count() < 512) s_romCandidatos.Add(raiz);
++}
++
++int RomSombra_EsContexto(const CRuRendererNode_RenderContext *contexto)
++{
++	return (contexto != NULL && contexto == s_romContexto) ? 1 : 0;
++}
++
++int RomSombra_Proyecta(IRuShader *sombreador)
++{
++	static IRuShader *s_si[8];
++	static IRuShader *s_no[64];
++	static int s_numSi = 0, s_numNo = 0;
++	for (int i = 0; i < s_numSi; ++i) if (s_si[i] == sombreador) return 1;
++	for (int i = 0; i < s_numNo; ++i) if (s_no[i] == sombreador) return 0;
++	const char *nombre = sombreador ? sombreador->GetShaderName() : NULL;
++	int si = (nombre && (strcmp(nombre, "ruSHADER_STATIC") == 0 || strcmp(nombre, "ruSHADER_SKIN") == 0 || strcmp(nombre, "ruSHADER_PAPERDOLL") == 0)) ? 1 : 0;
++	if (si) { if (s_numSi < 8) s_si[s_numSi++] = sombreador; }
++	else { if (s_numNo < 64) s_no[s_numNo++] = sombreador; }
++	return si;
++}
++
++static int RomSombra_Ajuste(const char *nombre, int omision)
++{
++	RuPropertyType valor;
++	if (g_ruEngineSettings && g_ruEngineSettings->GetSetting(nombre, valor))
++	{
++		return boost::get<INT32>(valor);
++	}
++	return omision;
++}
++
++// ---------------------------------------------------------------------------------------------------------
++// Runes Of Mods S5 (3 dic 2026): hora del mundo y arco del sol
++static float s_romMinuto = -1.0f;
++static float s_romArcoFuerza = 1.0f;		// cuanto pesa la sombra segun la hora (0 al salir y al ponerse; la luna, la mitad)
++
++void RomSombra_Hora(float minuto)
++{
++	s_romMinuto = minuto;
++}
++
++// Reloj del dia (6 dic 2026, a pedido de Wilo). Ajuste "daynight:clock": 0 = ciclo original del juego (4 horas, del servidor);
++// 1 = hora real de Windows (amanece ~5:30, dia pleno 6:30 a 17:30, atardece hasta 19:30); 2 = hora fija "daynight:hour" (0 a 23).
++// Devuelve el minuto del ciclo (0 a 240) o -1 si se queda el ciclo original.
++float RomSombra_HoraModo()
++{
++	static int s_modo = 1, s_hora = 12;
++	static DWORD s_leido = 0;
++	DWORD ahora = GetTickCount();
++	if (s_leido == 0 || ahora - s_leido > 500)
++	{
++		s_leido = ahora ? ahora : 1;
++		s_modo = RomSombra_Ajuste("daynight:clock", 1);
++		s_hora = RomSombra_Ajuste("daynight:hour", 12);
++	}
++	if (s_modo != 1 && s_modo != 2) return -1.0f;
++	float h;
++	if (s_modo == 1) { SYSTEMTIME st; GetLocalTime(&st); h = st.wHour + st.wMinute / 60.0f + st.wSecond / 3600.0f; }
++	else { h = (float) (s_hora < 0 ? 0 : (s_hora > 23 ? 23 : s_hora)); }
++	if (h < 5.5f) h += 24.0f;				// la noche se cuenta de 19:30 a 29:30
++	if (h < 6.5f) return (h - 5.5f) * 30.0f;				// amanecer: minutos 0 a 30
++	if (h < 17.5f) return 30.0f + (h - 6.5f) / 11.0f * 90.0f;	// dia: 30 a 120
++	if (h < 19.5f) return 120.0f + (h - 17.5f) / 2.0f * 30.0f;	// atardecer: 120 a 150
++	return 150.0f + (h - 19.5f) / 10.0f * 90.0f;			// noche: 150 a 240
++}
++
++float RomSombra_Noche()
++{
++	float m = s_romMinuto;
++	if (m < 0.0f) return 0.0f;
++	if (m < 30.0f) return 1.0f - m / 30.0f;
++	if (m < 120.0f) return 0.0f;
++	if (m < 150.0f) return (m - 120.0f) / 30.0f;
++	return 1.0f;
++}
++
++// Runes Of Mods (4 dic 2026, etapa 2): las mazmorras son cuevas oscuras; solo alumbran sus fuentes de luz
++static int s_romCuevaObj = 0;
++void RomCueva_Zona(int zona)
++{
++	static const int cuevas[] = { 101,102,103,104,106,107,108,110,114,115,116,117,118,119,120,122,127,129,130,134,137,139,142,147,149,151,155,158,161,164,167,190,191,194,201,212,250,251,252 };
++	s_romCuevaObj = 0;
++	s_romZona = zona;
++	for (int i = 0; i < (int) (sizeof(cuevas) / sizeof(cuevas[0])); ++i) if (cuevas[i] == zona) s_romCuevaObj = 1;
++	if (zona == 107) s_romCuevaObj = 2;		// templos: son edificios con luz que entra por arriba, no cuevas; oscuridad a la mitad
++	{ char l[80]; _snprintf(l, 79, "cueva: zona %d, es mazmorra %d", zona, s_romCuevaObj); l[79] = 0; RomSombra_Log(l); }
++}
++
++float RomOscuridad()
++{
++	static float s_nivel = 0.0f, s_aj = 0.85f;
++	static DWORD s_t = 0, s_leido = 0;
++	DWORD ahora = GetTickCount();
++	if (s_leido == 0 || ahora - s_leido > 500)
++	{
++		s_leido = ahora ? ahora : 1;
++		s_aj = RomSombra_Ajuste("dungeon:darkness", 0) / 100.0f;	// 6 dic 2026: por omision sin oscuridad de cueva; las paredes de mazmorras quedan como en el original
++	}
++	float dt = s_t ? (ahora - s_t) / 1000.0f : 0.0f;
++	s_t = ahora;
++	if (dt > 0.25f) dt = 0.25f;
++	float obj = s_romCuevaObj == 2 ? 0.5f : (float) s_romCuevaObj, paso = dt / 1.5f;
++	if (s_nivel < obj) { s_nivel += paso; if (s_nivel > obj) s_nivel = obj; }
++	else if (s_nivel > obj) { s_nivel -= paso; if (s_nivel < obj) s_nivel = obj; }
++	float n = RomSombra_Noche() * g_romOscuridad, c = s_nivel * s_aj;
++	g_romCuevaK = c;
++	return n > c ? n : c;
++}
++
++int RomSombra_Arco(float *hacia)
++{
++	static DWORD s_leido = 0;
++	static int s_pedido = 1;
++	DWORD ahora = GetTickCount();
++	if (s_leido == 0 || ahora - s_leido > 500)
++	{
++		s_leido = ahora ? ahora : 1;
++		s_pedido = RomSombra_Ajuste("daynight:sunarc", 1) ? 1 : 0;
++	}
++	hacia[0] = 0.0f; hacia[1] = 1.0f; hacia[2] = 0.0f;
++	if (s_pedido == 0 || s_romMinuto < 0.0f)
++	{
++		s_romArcoFuerza = 1.0f;
++		return 0;
++	}
++	// El sol va de 0 a 150 (sale, cruza, se pone); la luna, de 150 a 240.
++	float m = s_romMinuto;
++	BOOL luna = (m >= 150.0f) ? TRUE : FALSE;
++	float f = luna ? (m - 150.0f) / 90.0f : m / 150.0f;
++	if (f < 0.0f) f = 0.0f;
++	if (f > 1.0f) f = 1.0f;
++	float altura = (12.0f + 50.0f * sinf(3.14159265f * f)) * 3.14159265f / 180.0f;	// de 12 a 62 grados sobre el horizonte
++	float hx = cosf(3.14159265f * f), hz = -0.6f;									// sale por +X, se pone por -X, pasa por -Z
++	float hl = sqrtf(hx * hx + hz * hz);
++	hx /= hl; hz /= hl;
++	hacia[0] = hx * cosf(altura); hacia[1] = sinf(altura); hacia[2] = hz * cosf(altura);
++	float orilla = (f < 0.5f ? f : 1.0f - f) * 8.0f;								// la sombra se desvanece al salir y al ponerse
++	if (orilla > 1.0f) orilla = 1.0f;
++	s_romArcoFuerza = orilla * (luna ? 0.5f : 1.0f);
++	return 1;
++}
++
++// ---------------------------------------------------------------------------------------------------------
++// Runes Of Mods S3 (3 dic 2026): fuentes de luz
++RomLucesEstado g_romLuces = { 1, 0 };
++int g_romInterior = 0;
++float g_romDimSI = 0.0f;
++float g_romCuevaK = 0.0f;
++float g_romVentana = 0.0f;		// brillo de los vidrios pintados en las texturas de edificios (de noche)
++int g_romEmisor = 0;			// 1 = lo que se dibuja es un emisor de luz (haces, cristales, hechizos): no se oscurece como las paredes
++float g_romOscuridad = 0.7f;
++
++struct RomLuzCandidata
++{
++	const void*	quien;
++	float		x, y, z, alcance, r, g, b;
++	DWORD		visto, vida;
++	float		f;
++	DWORD		nacio;
++	BYTE		noche;		// 1 = lampara, farol, vela o ventana: solo alumbra de noche
++};
++#define ROM_CAND_MAX	512
++#define ROM_BOLSA_MAX	256
++static RomLuzCandidata s_romLuzCand[ROM_CAND_MAX];
++static float s_romBolsaPos[ROM_BOLSA_MAX][4];		// x, y, z, 1 / alcance
++static float s_romBolsaCol[ROM_BOLSA_MAX][3];		// color ya con su fuerza
++static float s_romBolsaNota[ROM_BOLSA_MAX];			// distancia al centro de la camara menos el alcance
++static int s_romBolsaN = 0;
++static int s_romPorObjeto = 1;						// ajuste "pointlight:perobject"
++static float s_romHazLuz = 0.25f;					// ajuste "lightshaft:light" (por ciento / 100): cuanta luz deja un haz sobre lo que cae
++static int s_romObjPropio = 0;						// g_romLuces trae ahora las luces de un objeto, no las del cuadro
++static RomLucesEstado s_romLucesCuadro;
++static int s_romLuzCandN = 0;
++static int s_romLuzAvisos = 0;
++static float s_romAlcanceForzado = 0.0f;
++static DWORD s_romVidaForzada = 0;		// L1: lo fijo (cristales, lamparas) sigue alumbrando aunque salga de la vista
++static float s_romFuerzaForzada = 1.0f;		// L1: los modelos luminosos dan su propio alcance
++
++static int s_romNocheForzada = -1;			// paso 4: 1 = solo de noche, 0 = siempre, -1 = por el nombre
++
++void RomLuces_Vida(DWORD ms) { s_romVidaForzada = ms; }
++void RomLuces_Forzar(float fuerza, float alcance, int noche) { s_romFuerzaForzada = fuerza; s_romAlcanceForzado = alcance; s_romNocheForzada = noche; }
++
++void RomLuces_Agrega(const void *quien, const char *nombre, float x, float y, float z, float radio, float r, float g, float b)
++{
++	if (g_romSombra.enPasada == 0 && s_romAlcanceForzado <= 0.0f && s_romVidaForzada == 0 && RomAud_Activa()) RomAud_Simple('P', nombre, radio, x, y, z, r, g, b);
++	if (g_romSombra.enPasada || g_romLuces.pedidas == 0) return;
++	if (s_romAlcanceForzado <= 0.0f && s_romVidaForzada == 0 && s_romNocheForzada < 0 && nombre)
++	{
++		// paso 4: efecto de particulas (los materiales y los modelos ya llegan decididos). La tabla puede quitarlo o cambiarle color y fuerza.
++		const RomTablaFila *fila = RomTabla_Busca('p', nombre);
++		if (fila)
++		{
++			if (fila->clase == 'N') return;
++			if (fila->r + fila->g + fila->b > 0.01f)
++			{
++				float antes = r * 0.30f + g * 0.59f + b * 0.11f, nuevo = fila->r * 0.30f + fila->g * 0.59f + fila->b * 0.11f;
++				float k = nuevo > 0.001f ? antes / nuevo : 0.0f;
++				r = fila->r * k; g = fila->g * k; b = fila->b * k;
++			}
++			if (fila->fuerza > 0.0f) { r *= fila->fuerza; g *= fila->fuerza; b *= fila->fuerza; }
++		}
++	}
++	float brillo = r * 0.30f + g * 0.59f + b * 0.11f;
++	if (brillo < 0.02f) return;
++	if (radio > 60.0f && s_romAlcanceForzado <= 0.0f) return;									// niebla, ceniza, lluvia y otros efectos de zona: no son una luz
++	float alcance = 90.0f + radio * 6.0f;
++	if (alcance > 280.0f) alcance = 280.0f;
++	if (s_romAlcanceForzado > 0.0f) alcance = s_romAlcanceForzado;
++	{
++		// El color medio de las particulas sale muy apagado (se desvanecen): se conserva el tono y se sube la intensidad
++		float mayor = r > g ? (r > b ? r : b) : (g > b ? g : b);
++		float sube = sqrtf(brillo) * 1.6f;
++		if (sube > 1.0f) sube = 1.0f;
++		sube /= mayor;
++		r *= sube; g *= sube; b *= sube;
++		brillo = r * 0.30f + g * 0.59f + b * 0.11f;
++	}
++	DWORD ahora = GetTickCount();
++	BYTE soloNoche = 0;
++	{ char t4[96]; int k4 = 0; const char *o4 = nombre ? nombre : ""; for (; o4[k4] && k4 < 95; ++k4) t4[k4] = (o4[k4] >= 'A' && o4[k4] <= 'Z') ? (char) (o4[k4] + 32) : o4[k4]; t4[k4] = 0;
++		soloNoche = (strstr(t4, "lamp") || strstr(t4, "lantern") || strstr(t4, "candle") || strstr(t4, "chandel") || strstr(t4, "sconce") || strstr(t4, "window")) ? 1 : 0; }
++	if (s_romNocheForzada >= 0) soloNoche = s_romNocheForzada ? 1 : 0;
++	for (int i = 0; i < s_romLuzCandN; ++i)
++	{
++		RomLuzCandidata &c = s_romLuzCand[i];
++		if (c.quien == quien) { float a = s_romVidaForzada ? 1.0f : 0.2f; /* lamparas: las particulas de la llama bailan, se suaviza */ c.x += (x - c.x) * a; c.y += (y - c.y) * a; c.z += (z - c.z) * a; c.alcance += (alcance - c.alcance) * a; c.r += (r - c.r) * a; c.g += (g - c.g) * a; c.b += (b - c.b) * a; c.visto = ahora; c.vida = s_romVidaForzada ? s_romVidaForzada : 500; c.f = s_romFuerzaForzada; c.noche |= soloNoche; return; }
++	}
++	for (int i = 0; i < s_romLuzCandN; ++i)
++	{
++		RomLuzCandidata &c = s_romLuzCand[i];
++		float dx = c.x - x, dy = c.y - y, dz = c.z - z;
++		if (dx * dx + dy * dy + dz * dz < 12.0f * 12.0f)
++		{
++			// Varias capas del mismo fuego (llama, chispas, resplandor): una sola luz, con el color de la mas brillante
++			if (brillo > c.r * 0.30f + c.g * 0.59f + c.b * 0.11f) { c.r = r; c.g = g; c.b = b; }
++			if (alcance > c.alcance) c.alcance = alcance;
++			if (c.vida <= 500 || s_romVidaForzada) c.visto = ahora;
++				c.noche |= soloNoche;
++			return;
++		}
++	}
++	if (s_romLuzCandN >= ROM_CAND_MAX) return;
++	RomLuzCandidata &c = s_romLuzCand[s_romLuzCandN++];
++	c.quien = quien; c.x = x; c.y = y; c.z = z; c.alcance = alcance; c.r = r; c.g = g; c.b = b; c.visto = ahora; c.vida = s_romVidaForzada ? s_romVidaForzada : 500; c.f = s_romFuerzaForzada; c.nacio = ahora; c.noche = soloNoche;
++	if (s_romLuzAvisos < 500 && strstr(nombre ? nombre : "", "streetlamp") == NULL)
++	{
++		++s_romLuzAvisos;
++		char linea[300];
++		_snprintf(linea, sizeof(linea) - 1, "luz candidata: %s en (%.0f, %.0f, %.0f) radio %.1f alcance %.0f color (%.2f, %.2f, %.2f)", nombre ? nombre : "?", x, y, z, radio, alcance, r, g, b);
++		linea[sizeof(linea) - 1] = 0;
++		RomSombra_Log(linea);
++	}
++}
++
++// L1 (4 dic 2026): todo lo que se dibuja con material luminoso (efectos, hechizos, cristales, portales, llamas de
++// velas y candelabros) emite luz, y del color de su propia textura.
++struct RomEmisor { const void *m; DWORD cuando; int es; int ven; float r, g, b; char nom[44];
++	char clase; signed char tnoche; float tf, talc;		// paso 4: lo que dijo la tabla (clase 0 = sin renglon)
++	int hayCaja; float caja[6]; };						// paso 6: caja de la malla (minimos y maximos) para los haces
++
++// paso 6: haces de luz vistos en este cuadro (mallas alargadas que se suman: la luz que entra por ventanas y domos)
++struct RomHazVisto { float a[3], b[3], ra, rb, r, g, bl, f; };
++static RomHazVisto s_romHaces[48];
++static int s_romHacesN = 0;
++static RomEmisor s_romEm[1024];
++
++static BOOL RomLuces_ColorTextura(IRuBaseTexture *bt, float *rgb)
++{
++	if (bt == NULL || bt->IsRenderTarget() || bt->IsDynamic()) return FALSE;
++	if (bt->GetType().IsSubClassOf(IRuTexture::Type()) == FALSE) return FALSE;
++	IRuTexture *t = static_cast<IRuTexture *>(bt);
++	UINT32 niveles = t->GetLevelCount();
++	if (niveles == 0) return FALSE;
++	UINT32 nivel = niveles - 1;
++	while (nivel > 0 && t->GetLevelWidth(nivel) < 8) --nivel;
++	UINT32 w = t->GetLevelWidth(nivel), h = t->GetLevelHeight(nivel);
++	if (w == 0 || h == 0 || w > 1024 || h > 1024) return FALSE;
++	RuSurfaceFormat f = t->GetSurfaceFormat();
++	BOOL dxt = (f == ruSURFACEFMT_DXT1 || f == ruSURFACEFMT_DXT2 || f == ruSURFACEFMT_DXT3 || f == ruSURFACEFMT_DXT4 || f == ruSURFACEFMT_DXT5);
++	if (dxt == FALSE && f != ruSURFACEFMT_A8R8G8B8 && f != ruSURFACEFMT_X8R8G8B8) return FALSE;
++	void *bits = NULL; INT32 paso = 0;
++	static int s_tr = 0;
++	if (s_tr < 6) { char l[120]; _snprintf(l, 119, "tex antes: nivel %u de %u, %u x %u, formato %u", nivel, niveles, w, h, (unsigned) f); l[119] = 0; RomSombra_Log(l); }
++	if (t->Lock(nivel, &bits, &paso) == FALSE || bits == NULL) { if (s_tr < 6) { ++s_tr; RomSombra_Log("tex: no se dejo leer"); } return FALSE; }
++	if (s_tr < 6) { char l[80]; _snprintf(l, 79, "tex leida: paso %d", (int) paso); l[79] = 0; RomSombra_Log(l); }
++	float sr = 0.0f, sg = 0.0f, sb = 0.0f, sw = 0.0f;
++	if (dxt)
++	{
++		UINT32 bw = (w + 3) / 4, bh = (h + 3) / 4;
++		UINT32 tam = (f == ruSURFACEFMT_DXT1) ? 8 : 16, des = (f == ruSURFACEFMT_DXT1) ? 0 : 8;
++		UINT32 px = bw > 8 ? bw / 8 : 1, py = bh > 8 ? bh / 8 : 1;
++		for (UINT32 y = 0; y < bh; y += py)
++		{
++			const BYTE *fila = (const BYTE *) bits + y * (UINT32) paso;
++			for (UINT32 x = 0; x < bw; x += px)
++			{
++				const BYTE *q = fila + x * tam + des;
++				for (int k = 0; k < 2; ++k)
++				{
++					UINT32 c = (UINT32) q[k * 2] | ((UINT32) q[k * 2 + 1] << 8);
++					float r = ((c >> 11) & 31) / 31.0f, g = ((c >> 5) & 63) / 63.0f, b = (c & 31) / 31.0f;
++					float l = r * 0.30f + g * 0.59f + b * 0.11f; l *= l;
++					sr += r * l; sg += g * l; sb += b * l; sw += l;
++				}
++			}
++		}
++	}
++	else
++	{
++		UINT32 px = w > 8 ? w / 8 : 1, py = h > 8 ? h / 8 : 1;
++		for (UINT32 y = 0; y < h; y += py)
++		{
++			const BYTE *fila = (const BYTE *) bits + y * (UINT32) paso;
++			for (UINT32 x = 0; x < w; x += px)
++			{
++				const BYTE *q = fila + x * 4;
++				float r = q[2] / 255.0f, g = q[1] / 255.0f, b = q[0] / 255.0f;
++				float l = r * 0.30f + g * 0.59f + b * 0.11f; l *= l;
++				sr += r * l; sg += g * l; sb += b * l; sw += l;
++			}
++		}
++	}
++	t->Unlock(nivel);
++	if (s_tr < 6) { ++s_tr; RomSombra_Log("tex: soltada"); }
++	if (sw < 0.0005f) return FALSE;
++	rgb[0] = sr / sw; rgb[1] = sg / sw; rgb[2] = sb / sw;
++	return TRUE;
++}
++
++void RomLuces_Material(IRuMesh *mesh, IRuMaterial *mat, IRuShader *sh, const CRuMatrix4x4 *wt, CRuCamera *cam, CRuEntity *ent)
++{
++	g_romDimSI = 0.0f; g_romVentana = 0.0f; g_romEmisor = 0;
++	if (g_romSombra.enPasada == 0 && cam == s_romCamaraMundo && mesh && mat && sh && wt && RomAud_Activa()) RomAud_Material(mesh, mat, sh, wt, ent);
++	if (g_romLuces.pedidas == 0 || g_romSombra.enPasada || cam != s_romCamaraMundo || mesh == NULL || mat == NULL || sh == NULL || wt == NULL) return;
++	DWORD ahora = GetTickCount();
++	RomEmisor &e = s_romEm[(((size_t) mat) >> 4) & 1023];
++	if (e.m != mat || ahora - e.cuando > 3000)
++	{
++		e.m = mat; e.cuando = ahora; e.es = 0; e.ven = 0; e.r = e.g = e.b = 1.0f; e.nom[0] = 0;
++		e.clase = 0; e.tnoche = -1; e.tf = 0.0f; e.talc = 0.0f; e.hayCaja = 0;
++		const char *nombre = sh->GetShaderName();
++		{ static int s_p = 0; if (s_p < 4) { ++s_p; RomSombra_Log(nombre ? nombre : "material sin nombre de sombreador"); } }
++		if (nombre == NULL) return;
++		BOOL fx = (strstr(nombre, "STATIC_FX") != NULL && strstr(nombre, "DISTORT") == NULL) || strstr(nombre, "FX_LIGHTNING") != NULL || strstr(nombre, "FX_GHOSTTRAIL") != NULL;
++		BOOL solido = (strstr(nombre, "ruSHADER_STATIC") == nombre || strstr(nombre, "ruSHADER_SKIN") == nombre || strstr(nombre, "ruSHADER_PAPERDOLL") == nombre);
++			BOOL lava = (strstr(nombre, "LAVA") != NULL);		// etapa 2: la lava alumbra naranja
++		int modo = 0; float si = 0.0f; DWORD difuso = 0xFFFFFFFF; UINT64 v;
++		const CRuParameterBlock *pb = mat->GetParameterBlock();
++		if (pb)
++		{
++			if (pb->GetParameter(ruPARAMTYPE_MATERIAL_ALPHAMODE, v)) modo = (int) v;
++			if (pb->GetParameter(ruPARAMTYPE_MATERIAL_SELFILLUMINATION, v)) si = RuCastINT64ToFloat(v);
++			if (pb->GetParameter(ruPARAMTYPE_MATERIAL_DIFFUSE, v)) difuso = (DWORD) v;
++		}
++		BOOL aditivo = (modo == ruALPHAMODE_ADD || modo == ruALPHAMODE_PREMULTIPLIED_ADD);
++		e.es = (fx || lava || (aditivo && solido) || (si >= 0.5f && solido)) ? 1 : 0;		// cristales, portales y minerales: material con luz propia
++		IRuBaseTexture *tex = mat->GetTexture(ruTEXCHANNEL_DIFFUSEMAP);
++			{	// ventanas pintadas en las texturas de los edificios (Varanas): de noche el sombreador las enciende
++				const char *o3 = (tex && tex->GetTextureName()) ? tex->GetTextureName() : NULL; char t3[200]; int k3 = 0;
++				if (o3) { for (; o3[k3] && k3 < 199; ++k3) t3[k3] = (o3[k3] >= 'A' && o3[k3] <= 'Z') ? (char) (o3[k3] + 32) : o3[k3]; t3[k3] = 0;
++					e.ven = (strstr(t3, "building") || strstr(t3, "house") || strstr(t3, "window") || strstr(t3, "tavern")) ? 1 : 0; }
++			}
++		if (e.es && tex && tex->GetTextureName())
++		{
++			// humo, niebla, polvo y sombras se dibujan sumando pero no son una luz
++			char tn2[200]; int k2 = 0; const char *o = tex->GetTextureName();
++			for (; o[k2] && k2 < 199; ++k2) tn2[k2] = (o[k2] >= 'A' && o[k2] <= 'Z') ? (char) (o[k2] + 32) : o[k2];
++			tn2[k2] = 0;
++			static const char *no[] = { "smoke", "fog", "cloud", "dust", "mist", "steam", "shadow", "dark", "water", "leaf", "rain", "snow", "\\pc\\", "\\item\\" };		// \pc\ y \item\: la piel, la ropa y el escudo del personaje no son una luz
++			for (int i = 0; i < 14; ++i) if (strstr(tn2, no[i]) != NULL) { e.es = 0; break; }
++			if (e.es && !fx && !aditivo && !lava)
++			{
++				// paredes, pisos y muebles de Varanas tambien traen luz propia = 1: solo vale lo que por nombre es una fuente de luz
++				static const char *si_[] = { "crystal", "light", "lamp", "lantern", "candle", "torch", "fire", "flame", "glow", "portal", "magic", "mineral", "rune", "lava", "gem", "window", "energy", "\\ore" };
++				int hay = 0;
++				for (int i = 0; i < 18; ++i) if (strstr(tn2, si_[i]) != NULL) { hay = 1; break; }
++				if (!hay) e.es = 0;
++			}
++			strncpy(e.nom, k2 > 43 ? tn2 + k2 - 43 : tn2, 43); e.nom[43] = 0;
++		}
++		else if (e.es && !fx && !aditivo && !lava) e.es = 0;
++
++		// paso 4: la tabla manda. Sin renglon valen las reglas de arriba y, ademas, la marca del propio juego:
++		// un material solido con glow map (su mascara de brillo) es una luz del color de esa mascara.
++		float cGlow[3] = { 0.0f, 0.0f, 0.0f }; BOOL porGlow = FALSE;
++		const char *nomTex = (tex && tex->GetTextureName()) ? tex->GetTextureName() : NULL;
++		const RomTablaFila *fila = nomTex ? RomTabla_Busca('t', nomTex) : NULL;
++		if (fila)
++		{
++			e.clase = fila->clase; e.tnoche = fila->noche; e.tf = fila->fuerza; e.talc = fila->alcance;
++			e.es = (fila->clase == 'N') ? 0 : 1;
++			if (e.es && e.nom[0] == 0)
++			{
++				int largo = (int) strlen(nomTex), k5 = 0; const char *o5 = largo > 43 ? nomTex + largo - 43 : nomTex;
++				for (; o5[k5] && k5 < 43; ++k5) e.nom[k5] = (o5[k5] >= 'A' && o5[k5] <= 'Z') ? (char) (o5[k5] + 32) : o5[k5];
++				e.nom[k5] = 0;
++			}
++		}
++		else if (e.es == 0 && solido && nomTex)
++		{
++			IRuBaseTexture *tg = mat->GetTexture(ruTEXCHANNEL_GLOWMAP);
++			if (tg && tg != tex && strstr(nomTex, "\\pc\\") == NULL && strstr(nomTex, "\\item\\") == NULL && strstr(nomTex, "\\PC\\") == NULL && strstr(nomTex, "\\Item\\") == NULL
++				&& RomLuces_ColorTextura(tg, cGlow) && cGlow[0] * 0.30f + cGlow[1] * 0.59f + cGlow[2] * 0.11f > 0.10f)
++			{
++				porGlow = TRUE; e.es = 1; e.clase = 'E'; e.tf = 0.22f;
++				int largo = (int) strlen(nomTex), k5 = 0; const char *o5 = largo > 43 ? nomTex + largo - 43 : nomTex;
++				for (; o5[k5] && k5 < 43; ++k5) e.nom[k5] = (o5[k5] >= 'A' && o5[k5] <= 'Z') ? (char) (o5[k5] + 32) : o5[k5];
++				e.nom[k5] = 0;
++			}
++		}
++		if (e.clase == 'H')
++		{
++			// paso 6: caja de la malla, para saber hacia donde va el haz
++			INT32 nv = mesh->GetNumVertices();
++			IRuMorphTarget *mt = (nv > 0 && nv <= 200000) ? mesh->GetMorphTarget(0) : NULL;
++			const CRuVector3 *vp = mt ? mt->GetPosition() : NULL;
++			if (vp)
++			{
++				e.caja[0] = e.caja[1] = e.caja[2] = 1.0e30f; e.caja[3] = e.caja[4] = e.caja[5] = -1.0e30f;
++				INT32 paso = nv > 4000 ? nv / 4000 : 1;
++				for (INT32 i = 0; i < nv; i += paso)
++				{
++					float p[3] = { vp[i].m_x, vp[i].m_y, vp[i].m_z };
++					for (int k = 0; k < 3; ++k) { if (p[k] < e.caja[k]) e.caja[k] = p[k]; if (p[k] > e.caja[3 + k]) e.caja[3 + k] = p[k]; }
++				}
++				e.hayCaja = 1;
++			}
++		}
++		if (e.es || si >= 0.5f)
++		{
++			float c[3] = { 1.0f, 1.0f, 1.0f };
++			BOOL leida = RomLuces_ColorTextura(tex, c);
++			float dr = ((difuso >> 16) & 255) / 255.0f, dg = ((difuso >> 8) & 255) / 255.0f, db = (difuso & 255) / 255.0f;
++			if (dr + dg + db > 0.15f) { c[0] *= dr; c[1] *= dg; c[2] *= db; }
++			if (lava) { c[0] = 1.0f; c[1] = 0.45f; c[2] = 0.12f; }
++			if (porGlow) { c[0] = cGlow[0]; c[1] = cGlow[1]; c[2] = cGlow[2]; }
++			if (fila && fila->r + fila->g + fila->b > 0.01f) { c[0] = fila->r; c[1] = fila->g; c[2] = fila->b; }
++			float mayor = c[0] > c[1] ? (c[0] > c[2] ? c[0] : c[2]) : (c[1] > c[2] ? c[1] : c[2]);
++			if (mayor > 0.02f) { e.r = c[0] / mayor; e.g = c[1] / mayor; e.b = c[2] / mayor; }
++			static int s_avisos = 0;
++			static unsigned int s_vistos[400];
++			unsigned int hv = 2166136261u;
++			{ const char *q = (tex && tex->GetTextureName()) ? tex->GetTextureName() : "?"; for (; *q; ++q) hv = (hv ^ (unsigned char) *q) * 16777619u; hv = (hv ^ (unsigned int) e.es) * 16777619u; }
++			bool nuevo = true;
++			for (int i = 0; i < s_avisos; ++i) if (s_vistos[i] == hv) { nuevo = false; break; }
++			if (nuevo && s_avisos < 400)
++			{
++				s_vistos[s_avisos] = hv;
++				++s_avisos;
++				char l[150];
++				const char *tn = tex ? tex->GetTextureName() : NULL;
++				int largo = tn ? (int) strlen(tn) : 0;
++				_snprintf(l, sizeof(l) - 1, "emisor: es %d %s modo %d si %.2f tex %d color %.2f %.2f %.2f %s", e.es, nombre + 9, modo, si, (int) leida, e.r, e.g, e.b, tn ? (largo > 50 ? tn + largo - 50 : tn) : "?");
++				l[sizeof(l) - 1] = 0; RomSombra_Log(l);
++			}
++		}
++	}
++	// la malla de un haz alumbra, pero se dibuja como cualquier material (con su transparencia), no como emisor a tope
++	g_romDimSI = (e.es && e.clase != 'H') ? 0.0f : 1.0f;
++	g_romEmisor = (e.es && e.clase != 'H') ? 1 : 0;
++	if (e.ven) { float nv = (RomSombra_Noche() - 0.3f) / 0.4f; g_romVentana = nv < 0.0f ? 0.0f : (nv > 1.0f ? 1.0f : nv); }
++	if (e.es == 0) return;
++	const CRuSphere &b = mesh->GetBounds();
++	const float (*m)[4] = wt->m_elements;
++	float cx = b.Center().m_x, cy = b.Center().m_y, cz = b.Center().m_z;
++	float x = cx * m[0][0] + cy * m[1][0] + cz * m[2][0] + m[3][0];
++	float y = cx * m[0][1] + cy * m[1][1] + cz * m[2][1] + m[3][1];
++	float z = cx * m[0][2] + cy * m[1][2] + cz * m[2][2] + m[3][2];
++	float escala = sqrtf(m[0][0] * m[0][0] + m[0][1] * m[0][1] + m[0][2] * m[0][2]);
++	float radio = b.Radius() * escala;
++	if (radio < 0.3f || radio > 400.0f) return;
++	float alcance = radio * 2.0f + 170.0f;		// los cristales altos de Varanas no llegaban al piso con 110
++	if (alcance > 360.0f) alcance = 360.0f;
++	BOOL fijo = (strstr(e.nom, "\\fx\\") == NULL);
++	if (e.clase == 'E') { alcance = radio * 2.0f + 70.0f; if (alcance > 160.0f) alcance = 160.0f; fijo = FALSE; }		// paso 7: brillo de un enemigo, corto y que lo sigue
++	if (e.clase == 'H' && e.hayCaja)
++	{
++		// paso 6: el haz va a lo largo del lado mas largo de su caja; el extremo alto es por donde entra la luz y en el bajo cae.
++		float lado[3] = { e.caja[3] - e.caja[0], e.caja[4] - e.caja[1], e.caja[5] - e.caja[2] };
++		int eje = (lado[0] > lado[1]) ? (lado[0] > lado[2] ? 0 : 2) : (lado[1] > lado[2] ? 1 : 2);
++		float ancho = 0.0f; for (int k = 0; k < 3; ++k) if (k != eje && lado[k] > ancho) ancho = lado[k];
++		float p1[3] = { (e.caja[0] + e.caja[3]) * 0.5f, (e.caja[1] + e.caja[4]) * 0.5f, (e.caja[2] + e.caja[5]) * 0.5f }, p2[3] = { p1[0], p1[1], p1[2] };
++		p1[eje] = e.caja[eje]; p2[eje] = e.caja[3 + eje];
++		float w1[3], w2[3];
++		for (int k = 0; k < 3; ++k)
++		{
++			w1[k] = p1[0] * m[0][k] + p1[1] * m[1][k] + p1[2] * m[2][k] + m[3][k];
++			w2[k] = p2[0] * m[0][k] + p2[1] * m[1][k] + p2[2] * m[2][k] + m[3][k];
++		}
++		const float *alto = w1[1] >= w2[1] ? w1 : w2, *bajo = w1[1] >= w2[1] ? w2 : w1;
++		float rHaz = ancho * escala * 0.5f; if (rHaz < 2.0f) rHaz = 2.0f;
++		if (lado[eje] * escala > 15.0f && s_romHacesN < 48)
++		{
++			int repetido = 0;
++			for (int i = 0; i < s_romHacesN && !repetido; ++i)
++			{
++				float dx = s_romHaces[i].a[0] - alto[0], dy = s_romHaces[i].a[1] - alto[1], dz = s_romHaces[i].a[2] - alto[2];
++				if (dx * dx + dy * dy + dz * dz < 64.0f) repetido = 1;
++			}
++			if (!repetido)
++			{
++				RomHazVisto &h = s_romHaces[s_romHacesN++];
++				for (int k = 0; k < 3; ++k) { h.a[k] = alto[k]; h.b[k] = bajo[k]; }
++				// el haz conserva su tamano (el domo de Kalin mide ~110); solo se acota lo absurdo (mallas de cientos de unidades).
++				// Lo que hacia la bola blanca era la camara dentro del cilindro: eso se resuelve al pasarlo a la atmosfera (se desvanece).
++				float rv = rHaz > 150.0f ? 150.0f : rHaz;
++				h.ra = rv * 0.6f; h.rb = rv; h.r = e.r; h.g = e.g; h.bl = e.b; h.f = e.tf > 0.0f ? e.tf : 1.0f;
++			}
++		}
++		// la luz del haz cae en su extremo bajo
++		x = bajo[0]; y = bajo[1] + 6.0f; z = bajo[2];
++		radio = rHaz; alcance = rHaz * 2.5f + 110.0f; if (alcance > 320.0f) alcance = 320.0f;
++		fijo = TRUE;
++	}
++	if (e.talc > 0.0f) alcance = e.talc;
++	s_romAlcanceForzado = alcance;
++	s_romVidaForzada = fijo ? 8000 : 0; s_romFuerzaForzada = e.tf > 0.0f ? e.tf : 0.35f; s_romNocheForzada = e.tnoche;
++	if (e.clase == 'H') s_romFuerzaForzada *= s_romHazLuz;		// la luz de los haces se ajusta desde el panel de graficos (Wilo, 6 dic 2026)
++	RomLuces_Agrega((const void *) (((size_t) wt) ^ ((size_t) mesh << 1)), e.nom[0] ? e.nom : "material", x, y, z, radio, e.r * 0.85f, e.g * 0.85f, e.b * 0.85f);
++	s_romAlcanceForzado = 0.0f; s_romVidaForzada = 0; s_romFuerzaForzada = 1.0f; s_romNocheForzada = -1;
++}
++
++void RomDLSS_HazN(int i, float x1, float y1, float z1, float radio1, float x2, float y2, float z2, float radio2, float intensidad, float r, float g, float b);
++
++// Luces paso 5 (6 dic 2026): se llama al dibujar cada objeto, antes de sus pasadas. Deja en g_romLuces las 12 luces
++// de la bolsa que mas le tocan a ESE objeto y pone los avisos por material (emisor, luz propia, ventanas), que antes
++// se quedaban con el valor del ultimo material encolado del cuadro.
++void RomLuces_ParaObjeto(IRuMesh *mesh, IRuMaterial *mat, const CRuMatrix4x4 *wt, CRuCamera *cam)
++{
++	if (g_romSombra.enPasada) return;
++	if (g_romLuces.pedidas == 0 || cam != s_romCamaraMundo || mesh == NULL || mat == NULL || wt == NULL)
++	{
++		g_romDimSI = 0.0f; g_romVentana = 0.0f; g_romEmisor = 0;
++		if (s_romObjPropio) { g_romLuces = s_romLucesCuadro; s_romObjPropio = 0; }
++		return;
++	}
++	const RomEmisor &e = s_romEm[(((size_t) mat) >> 4) & 1023];
++	if (e.m == mat)
++	{
++		// un enemigo que brilla (clase E) alumbra, pero el mismo se oscurece como cualquier objeto
++		g_romDimSI = (e.es && e.clase != 'E' && e.clase != 'H') ? 0.0f : 1.0f;
++		g_romEmisor = (e.es && e.clase != 'E' && e.clase != 'H') ? 1 : 0;
++		g_romVentana = 0.0f;
++		if (e.ven) { float nv = (RomSombra_Noche() - 0.3f) / 0.4f; g_romVentana = nv < 0.0f ? 0.0f : (nv > 1.0f ? 1.0f : nv); }
++	}
++	else { g_romDimSI = 1.0f; g_romEmisor = 0; g_romVentana = 0.0f; }
++
++	// antes: con 12 luces o menos se usaba el juego "del cuadro" y con 13 o mas el de cada objeto; al cruzar de 12 a 13
++	// caminando cambiaba de golpe la manera de repartirlas (6 dic 2026). Ahora, con luces por objeto, siempre por objeto.
++	if (s_romPorObjeto == 0 || s_romBolsaN == 0)
++	{
++		if (s_romObjPropio) { g_romLuces = s_romLucesCuadro; s_romObjPropio = 0; }
++		return;
++	}
++
++	const CRuSphere &b = mesh->GetBounds();
++	const float (*m)[4] = wt->m_elements;
++	float cx = b.Center().m_x, cy = b.Center().m_y, cz = b.Center().m_z;
++	float x = cx * m[0][0] + cy * m[1][0] + cz * m[2][0] + m[3][0];
++	float y = cx * m[0][1] + cy * m[1][1] + cz * m[2][1] + m[3][1];
++	float z = cx * m[0][2] + cy * m[1][2] + cz * m[2][2] + m[3][2];
++	float R = b.Radius() * sqrtf(m[0][0] * m[0][0] + m[0][1] * m[0][1] + m[0][2] * m[0][2]);
++
++	// las 13 mejores, en orden; la 13.a no se usa: marca el corte para que la 12.a no entre ni salga de golpe
++	int idx[ROM_LUCES_MAX + 1]; float nt[ROM_LUCES_MAX + 1]; int n = 0;
++	for (int i = 0; i < s_romBolsaN; ++i)
++	{
++		const float *p = s_romBolsaPos[i];
++		float dx = p[0] - x, dy = p[1] - y, dz = p[2] - z;
++		float d2 = dx * dx + dy * dy + dz * dz;
++		float alc = 1.0f / p[3], tope = R + alc;
++		if (d2 >= tope * tope) continue;
++		float fuera = sqrtf(d2) - R; if (fuera < 0.0f) fuera = 0.0f;
++		// dentro de un objeto grande (un edificio, un trozo de suelo) ganan las mas cercanas a la camara
++		float nota = fuera - alc + 0.15f * (s_romBolsaNota[i] + alc);
++		if (n == ROM_LUCES_MAX + 1 && nota >= nt[n - 1]) continue;
++		int j = (n < ROM_LUCES_MAX + 1) ? n++ : n - 1;
++		for (; j > 0 && nt[j - 1] > nota; --j) { nt[j] = nt[j - 1]; idx[j] = idx[j - 1]; }
++		nt[j] = nota; idx[j] = i;
++	}
++	float corte = (n == ROM_LUCES_MAX + 1) ? nt[ROM_LUCES_MAX] : 1.0e9f;
++	if (n > ROM_LUCES_MAX) n = ROM_LUCES_MAX;
++	memset(g_romLuces.pos, 0, sizeof(g_romLuces.pos));
++	memset(g_romLuces.col, 0, sizeof(g_romLuces.col));
++	for (int k = 0; k < n; ++k)
++	{
++		float g1 = (corte - nt[k]) / 40.0f;
++		if (g1 > 1.0f) g1 = 1.0f; if (g1 < 0.0f) g1 = 0.0f;
++		memcpy(&g_romLuces.pos[k * 4], s_romBolsaPos[idx[k]], sizeof(float) * 4);
++		g_romLuces.col[k * 4 + 0] = s_romBolsaCol[idx[k]][0] * g1; g_romLuces.col[k * 4 + 1] = s_romBolsaCol[idx[k]][1] * g1; g_romLuces.col[k * 4 + 2] = s_romBolsaCol[idx[k]][2] * g1;
++	}
++	g_romLuces.n = n;
++	s_romObjPropio = 1;
++}
++
++void RomLuces_Elige()
++{
++	static DWORD s_leido = 0;
++	static float s_fuerza = 1.0f, s_alcance = 1.0f;
++	static int s_ultimas = -1, s_renglones = 0, s_dep = 0;
++	DWORD ahora = GetTickCount();
++	if (s_leido == 0 || ahora - s_leido > 500)
++	{
++		s_leido = ahora ? ahora : 1;
++		g_romLuces.pedidas = RomSombra_Ajuste("pointlight:enable", 1) ? 1 : 0;
++		s_dep = RomSombra_Ajuste("debug:luces", 0);
++		s_fuerza = RomSombra_Ajuste("pointlight:strength", 100) / 100.0f * 2.2f;	// 100 % = 2.2 veces el color de las particulas (era 1.2)
++		s_alcance = RomSombra_Ajuste("pointlight:range", 100) / 100.0f;
++		if (s_alcance < 0.1f) s_alcance = 0.1f;
++	}
++
++	// Caducan las que llevan 300 ms sin avisar
++	for (int i = 0; i < s_romLuzCandN; )
++	{
++		if (ahora - s_romLuzCand[i].visto > s_romLuzCand[i].vida) s_romLuzCand[i] = s_romLuzCand[--s_romLuzCandN];
++		else ++i;
++	}
++
++	// paso 6: los haces de la tabla (clase H) que se vieron en este cuadro; a la atmosfera le caben 4: los mas cercanos a la camara.
++	// "lightshaft:velo" (0 a 100; 100 por omision = el maximo que aprobo Wilo; 0 los apaga), en el panel de graficos. La malla original del haz se sigue dibujando.
++	{
++		static int s_hazFuerza = 100; static DWORD s_hazLeido = 0;
++		if (s_hazLeido == 0 || ahora - s_hazLeido > 500) { s_hazLeido = ahora ? ahora : 1; s_hazFuerza = RomSombra_Ajuste("lightshaft:velo", 100); if (s_hazFuerza > 100) s_hazFuerza = 100; }
++		int usados[4] = { -1, -1, -1, -1 };
++		for (int k = 0; k < 4; ++k)
++		{
++			int mejor = -1; float dMejor = 1.0e30f;
++			if (s_romCamaraMundo != NULL && s_hazFuerza > 0)
++			{
++				const CRuVector3 &centro = s_romCamaraMundo->GetTargetPosition();
++				for (int i = 0; i < s_romHacesN; ++i)
++				{
++					if (i == usados[0] || i == usados[1] || i == usados[2] || i == usados[3]) continue;
++					float dx = (s_romHaces[i].a[0] + s_romHaces[i].b[0]) * 0.5f - centro.m_x, dy = (s_romHaces[i].a[1] + s_romHaces[i].b[1]) * 0.5f - centro.m_y, dz = (s_romHaces[i].a[2] + s_romHaces[i].b[2]) * 0.5f - centro.m_z;
++					float d = dx * dx + dy * dy + dz * dz;
++					if (d < dMejor && d < 900.0f * 900.0f) { dMejor = d; mejor = i; }
++				}
++			}
++			usados[k] = mejor;
++			if (mejor < 0) { RomDLSS_HazN(k, 0, 0, 0, 1.0f, 0, 0, 0, 1.0f, 0.0f, 0, 0, 0); continue; }
++			const RomHazVisto &h = s_romHaces[mejor];
++				// con la camara dentro del cilindro (o casi) el velo tapa toda la pantalla: se desvanece. 0 a menos de la mitad del radio, 1 a 1.3 radios.
++				float desv = 1.0f;
++				{
++					const CRuVector3 &cp = s_romCamaraMundo->GetCameraPosition();
++					float ex = h.b[0] - h.a[0], ey = h.b[1] - h.a[1], ez = h.b[2] - h.a[2];
++					float px = cp.m_x - h.a[0], py = cp.m_y - h.a[1], pz = cp.m_z - h.a[2];
++					float l2 = ex * ex + ey * ey + ez * ez, t = l2 > 0.0001f ? (px * ex + py * ey + pz * ez) / l2 : 0.0f;
++					if (t < 0.0f) t = 0.0f; if (t > 1.0f) t = 1.0f;
++					float qx = px - ex * t, qy = py - ey * t, qz = pz - ez * t;
++					float dist = sqrtf(qx * qx + qy * qy + qz * qz), r0 = h.ra + (h.rb - h.ra) * t;
++					desv = (dist - 0.5f * r0) / (0.8f * r0);
++					if (desv < 0.0f) desv = 0.0f; if (desv > 1.0f) desv = 1.0f;
++					desv = desv * desv * (3.0f - 2.0f * desv);
++				}
++				// ajuste del panel 0 a 100: 100 = 0.35 de la fuerza original (Wilo, 6 dic 2026: 0.25 se quedaba corto en Kalin).
++				// La luz que se suma crece con el grosor del haz (la cuenta integra el tramo que cruza): un haz ancho como el del banco
++				// de Varanas se veia exagerado y uno angosto pobre; se compensa con 100 / radio, entre 0.4 y 1.4.
++				float norm = 100.0f / (h.rb > 1.0f ? h.rb : 1.0f); if (norm < 0.4f) norm = 0.4f; if (norm > 1.4f) norm = 1.4f;
++				RomDLSS_HazN(k, h.a[0], h.a[1], h.a[2], h.ra, h.b[0], h.b[1], h.b[2], h.rb, 0.5f * h.f * 0.35f * norm * s_hazFuerza / 100.0f * desv, h.r, h.g, h.bl);
++		}
++		s_romHacesN = 0;
++	}
++
++	memset(g_romLuces.pos, 0, sizeof(g_romLuces.pos));
++	memset(g_romLuces.col, 0, sizeof(g_romLuces.col));
++	g_romLuces.n = 0;
++	int candidatas = s_romLuzCandN;
++
++	s_romBolsaN = 0;
++	s_romPorObjeto = RomSombra_Ajuste("pointlight:perobject", 1) ? 1 : 0;
++	// la luz al pie del haz queda fija en 25 % (la opcion "luz que dejan" se quito del panel); "lightshaft:light" sigue leyendose por si algun guion la fija
++	{ int hl = RomSombra_Ajuste("lightshaft:light", 25); if (hl < 0) hl = 0; if (hl > 1000) hl = 1000; s_romHazLuz = hl * 0.01f; }
++	if (g_romLuces.pedidas && s_romCamaraMundo != NULL && s_romLuzCandN > 0)
++	{
++		// Luces paso 5 (6 dic 2026): ya no hay 12 luces para toda la pantalla. Aqui se arma la bolsa con todas las
++		// luces vivas (de la mas cercana a la camara a la mas lejana) y cada objeto toma sus 12 al dibujarse
++		// (RomLuces_ParaObjeto). Las 12 primeras quedan ademas como juego "del cuadro" para lo que no es del mundo.
++		const CRuVector3 &centro = s_romCamaraMundo->GetTargetPosition();
++		static float nota[ROM_CAND_MAX];
++		static int orden[ROM_CAND_MAX];
++		int nOrden = 0;
++		for (int i = 0; i < s_romLuzCandN; ++i)
++		{
++			RomLuzCandidata &c = s_romLuzCand[i];
++			float dx = c.x - centro.m_x, dy = c.y - centro.m_y, dz = c.z - centro.m_z;
++			nota[i] = sqrtf(dx * dx + dy * dy + dz * dz) - c.alcance * s_alcance;
++			if (nota[i] < 1200.0f)
++			{
++				int j = nOrden++;
++				for (; j > 0 && nota[orden[j - 1]] > nota[i]; --j) orden[j] = orden[j - 1];
++				orden[j] = i;
++			}
++		}
++		float nocheLamp = (RomSombra_Noche() - 0.25f) / 0.5f; if (nocheLamp < 0.0f) nocheLamp = 0.0f; if (nocheLamp > 1.0f) nocheLamp = 1.0f;
++		float nocheOtras = 0.35f + 0.65f * RomSombra_Noche();
++		for (int q = 0; q < nOrden && s_romBolsaN < ROM_BOLSA_MAX; ++q)
++		{
++			RomLuzCandidata &c = s_romLuzCand[orden[q]];
++			// parpadeo de antorchas y faroles (6 dic 2026): la llama (particula, vive 0.5 s y desaparece cuando el motor la recorta)
++			// y la lampara de la tabla (fija, 8 s) estaban a menos de 45 unidades; segun cual quedaba primero al moverse, una iba
++			// entera y la otra a la mitad, y al recortarse la llama la otra saltaba. Si hay una fija cerca, la particula no cuenta.
++			if (c.vida < 2000)
++			{
++				int tapada = 0;
++				for (int j = 0; j < nOrden && !tapada; ++j)
++				{
++					const RomLuzCandidata &f = s_romLuzCand[orden[j]];
++					if (f.vida < 2000) continue;
++					float ex = f.x - c.x, ey = f.y - c.y, ez = f.z - c.z;
++					if (ex * ex + ey * ey + ez * ez < 45.0f * 45.0f) tapada = 1;
++				}
++				if (tapada) continue;
++			}
++			// L1: un cristal hecho de muchas piezas (el rosa de Varanas: 17 luces en el mismo sitio) quemaba el piso a blanco.
++			// Dentro de 45 unidades valen dos: la primera entera y la segunda a la mitad.
++			int cerca = 0;
++			for (int j = 0; j < s_romBolsaN && cerca < 2; ++j)
++			{
++				float ex = s_romBolsaPos[j][0] - c.x, ey = s_romBolsaPos[j][1] - c.y, ez = s_romBolsaPos[j][2] - c.z;
++				if (ex * ex + ey * ey + ez * ez < 45.0f * 45.0f) ++cerca;
++			}
++			if (cerca >= 2) continue;
++			float fuerza = s_fuerza * c.f * (c.noche ? nocheLamp : nocheOtras) * (cerca ? 0.5f : 1.0f);		// S5
++			{
++				// L2: la recien vista prende en 0.4 s, la que deja de verse se apaga antes de caducar y la lejana entra poco a poco
++				float g2 = (float) (ahora - c.nacio) / 400.0f;
++				DWORD pasado = ahora - c.visto;
++				DWORD queda = c.vida > pasado ? c.vida - pasado : 0;
++				float g3 = (float) queda / (c.vida >= 2000 ? 1500.0f : 350.0f);
++				float g4 = (1200.0f - nota[orden[q]]) / 90.0f;
++				float g = g2 < 1.0f ? g2 : 1.0f; if (g3 < g) g = g3; if (g4 < g) g = g4;
++				if (g < 0.0f) g = 0.0f;
++				fuerza *= g;
++			}
++			int k = s_romBolsaN++;
++			s_romBolsaPos[k][0] = c.x; s_romBolsaPos[k][1] = c.y; s_romBolsaPos[k][2] = c.z; s_romBolsaPos[k][3] = 1.0f / (c.alcance * s_alcance);
++			s_romBolsaCol[k][0] = c.r * fuerza; s_romBolsaCol[k][1] = c.g * fuerza; s_romBolsaCol[k][2] = c.b * fuerza;
++			s_romBolsaNota[k] = nota[orden[q]];
++		}
++		float corte = s_romBolsaN > ROM_LUCES_MAX ? s_romBolsaNota[ROM_LUCES_MAX] : 1.0e9f;		// la 13.a marca el corte
++		for (int k = 0; k < s_romBolsaN && k < ROM_LUCES_MAX; ++k)
++		{
++			float g1 = (corte - s_romBolsaNota[k]) / 90.0f;
++			if (g1 < 0.0f) g1 = 0.0f; if (g1 > 1.0f) g1 = 1.0f;
++			memcpy(&g_romLuces.pos[k * 4], s_romBolsaPos[k], sizeof(float) * 4);
++			g_romLuces.col[k * 4 + 0] = s_romBolsaCol[k][0] * g1; g_romLuces.col[k * 4 + 1] = s_romBolsaCol[k][1] * g1; g_romLuces.col[k * 4 + 2] = s_romBolsaCol[k][2] * g1;
++			++g_romLuces.n;
++		}
++	}
++	s_romLucesCuadro = g_romLuces;
++	s_romObjPropio = 0;
++	// Atmosfera del dibujo final de DLAA (RomDLSS.cpp): rayos de sol y luna, neblina de noche y de templo, brillo de las luces.
++	// Escrita el 5 dic y sin conectar hasta el 6 dic 2026 (Wilo: "no veo la niebla ni los rayos"). Ajustes atm:* (100 = lo calibrado).
++	{
++		extern void RomDLSS_Astro(float haciaX, float haciaY, float haciaZ, int esLuna, float fuerza);
++		extern void RomDLSS_Ambiente(float noche, int perfil, int interior, float nublado);
++		extern void RomDLSS_Luces(const float *pos4, const float *col4, int n);
++		float hacia[3] = { 0.0f, 1.0f, 0.0f };
++		int hayArco = RomSombra_Arco(hacia);
++		RomDLSS_Astro(hacia[0], hacia[1], hacia[2], s_romMinuto >= 150.0f ? 1 : 0, hayArco ? s_romArcoFuerza : 0.0f);
++		RomDLSS_Ambiente(RomSombra_Noche(), s_romCuevaObj, g_romInterior, g_romClima.nublado);
++		RomDLSS_Luces(g_romLuces.pos, g_romLuces.col, g_romLuces.n);
++	}
++	if (s_dep)
++	{
++		// Diagnostico del parpadeo: que luz entra, sale o salta entre un cuadro y el siguiente
++		static float prev[ROM_LUCES_MAX][4]; static int prevN = 0, lineas = 0;
++		float act[ROM_LUCES_MAX][4];
++		for (int k = 0; k < g_romLuces.n; ++k)
++		{
++			float cr = g_romLuces.col[k*4], cg = g_romLuces.col[k*4+1], cb = g_romLuces.col[k*4+2];
++			act[k][0] = g_romLuces.pos[k*4]; act[k][1] = g_romLuces.pos[k*4+1]; act[k][2] = g_romLuces.pos[k*4+2]; act[k][3] = cr > cg ? (cr > cb ? cr : cb) : (cg > cb ? cg : cb);
++			int j = 0; for (; j < prevN; ++j) if (fabsf(prev[j][0]-act[k][0]) < 1.0f && fabsf(prev[j][1]-act[k][1]) < 1.0f && fabsf(prev[j][2]-act[k][2]) < 1.0f) break;
++			char l[160]; l[0] = 0;
++			if (j == prevN) _snprintf(l, 159, "luces-cuadro: ENTRA (%.0f, %.0f, %.0f) fuerza %.2f", act[k][0], act[k][1], act[k][2], act[k][3]);
++			else { float a0 = prev[j][3], b0 = act[k][3], m = a0 > b0 ? a0 : b0; if (m > 0.05f && fabsf(a0-b0) > 0.2f*m) _snprintf(l, 159, "luces-cuadro: SALTO (%.0f, %.0f, %.0f) %.2f -> %.2f", act[k][0], act[k][1], act[k][2], a0, b0); }
++			if (l[0] && lineas < 400) { ++lineas; l[159] = 0; RomSombra_Log(l); }
++		}
++		for (int j = 0; j < prevN; ++j)
++		{
++			int k = 0; for (; k < g_romLuces.n; ++k) if (fabsf(prev[j][0]-act[k][0]) < 1.0f && fabsf(prev[j][1]-act[k][1]) < 1.0f && fabsf(prev[j][2]-act[k][2]) < 1.0f) break;
++			if (k == g_romLuces.n && lineas < 400) { ++lineas; char l[160]; _snprintf(l, 159, "luces-cuadro: SALE (%.0f, %.0f, %.0f) fuerza %.2f", prev[j][0], prev[j][1], prev[j][2], prev[j][3]); l[159] = 0; RomSombra_Log(l); }
++		}
++		prevN = g_romLuces.n; for (int k = 0; k < prevN; ++k) { prev[k][0]=act[k][0]; prev[k][1]=act[k][1]; prev[k][2]=act[k][2]; prev[k][3]=act[k][3]; }
++	}
++	if (g_romLuces.n != s_ultimas && s_renglones < 8)
++	{
++		++s_renglones;
++		s_ultimas = g_romLuces.n;
++		char linea[200];
++		_snprintf(linea, sizeof(linea) - 1, "luces: %d candidatas, %d en uso; la primera en (%.0f, %.0f, %.0f) alcance %.0f", candidatas, g_romLuces.n,
++				g_romLuces.pos[0], g_romLuces.pos[1], g_romLuces.pos[2], g_romLuces.pos[3] > 0.0f ? 1.0f / g_romLuces.pos[3] : 0.0f);
++		linea[sizeof(linea) - 1] = 0;
++		RomSombra_Log(linea);
++	}
++}
++
++static float s_romFuerzaBase = 0.5f;
++static int s_romCada = 3, s_romCuenta = 0;		// C2: el mapa de sombras se redibuja cada N cuadros
++static BOOL s_romMapaHecho = FALSE;
++
++// Runes Of Mods S6: clima
++RomClimaEstado g_romClima = { 0 };
++RomAOEstado g_romAO = { 0 };		// S7
++
++static float RomClima_Hacia(float v, float meta, float porSegundo, float dt)
++{
++	float paso = porSegundo * dt;
++	if (meta > v) return (meta - v < paso) ? meta : v + paso;
++	return (v - meta < paso) ? meta : v - paso;
++}
++
++static void RomClima_Actualiza(DWORD ahora)
++{
++	static DWORD s_antes = 0, s_leido = 0, s_hasta = 0;
++	static int s_azar = 0, s_instante = 0;
++	static float s_azarFuerza = 1.0f;
++	static float s_fuera = 1.0f;
++	BOOL primera = (s_antes == 0);
++	float dt = s_antes ? (ahora - s_antes) / 1000.0f : 0.0f;
++	s_antes = ahora ? ahora : 1;
++	if (dt > 0.25f) dt = 0.25f;
++	// 6 dic 2026 (Wilo): en mazmorras y templos (cuevas con techo) no llueve ni nieva; g_romInterior siempre vale 0 y no los distingue
++	s_fuera = RomClima_Hacia(s_fuera, (g_romInterior || s_romCuevaObj != 0) ? 0.0f : 1.0f, 1.0f / 1.5f, dt);		// C2: bajo techo se apaga en segundo y medio
++	if (s_leido == 0 || ahora - s_leido > 500)
++	{
++		s_leido = ahora ? ahora : 1;
++		g_romClima.tipo = RomSombra_Ajuste("weather:type", 3);		// por omision, natural
++		g_romClima.fuerza = RomSombra_Ajuste("weather:strength", 75) / 100.0f;
++		if (g_romClima.fuerza < 0.0f) g_romClima.fuerza = 0.0f;
++		if (g_romClima.fuerza > 1.0f) g_romClima.fuerza = 1.0f;
++		s_instante = RomSombra_Ajuste("weather:instant", 0);
++	}
++	int tipo = g_romClima.tipo;
++	float fuerza = g_romClima.fuerza;
++	if (tipo == 3)
++	{
++		// Natural (Wilo, 3 dic 2026): el clima sale del reloj de la computadora. El tiempo real se parte en tramos de
++		// 20 minutos y cada tramo tiene su clima, calculado solo con la fecha y la hora: dos computadoras con el
++		// mismo reloj ven el mismo clima. La estacion (el mes) decide que tan probable es que llueva o nieve.
++		if (s_hasta == 0 || ahora >= s_hasta)
++		{
++			SYSTEMTIME st;
++			FILETIME ft;
++			GetSystemTime(&st);
++			SystemTimeToFileTime(&st, &ft);
++			unsigned __int64 cien = (((unsigned __int64) ft.dwHighDateTime) << 32) | ft.dwLowDateTime;
++			unsigned int tramo = (unsigned int) (cien / (10000000ui64 * 60ui64 * 20ui64));
++			unsigned int h = tramo * 2654435761u;
++			h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; h *= 3266489917u; h ^= h >> 16;
++			int suerte = (int) (h % 100);
++			int fuerzaTramo = (int) ((h >> 8) % 100);
++			SYSTEMTIME local;
++			GetLocalTime(&local);
++			int lluvia = 25, nieve = 0;		// primavera y otono
++			if (local.wMonth == 12 || local.wMonth <= 2) { lluvia = 10; nieve = 25; }		// invierno
++			else if (local.wMonth >= 6 && local.wMonth <= 9) { lluvia = 35; }				// temporada de lluvias
++			else if (local.wMonth == 11) { lluvia = 20; nieve = 8; }
++			s_azar = (suerte < nieve) ? 2 : ((suerte < nieve + lluvia) ? 1 : 0);
++			s_azarFuerza = 0.45f + 0.55f * fuerzaTramo / 100.0f;
++			s_hasta = ahora + 5000;		// se vuelve a mirar el reloj cada 5 s
++		}
++		tipo = s_azar;
++		fuerza *= s_azarFuerza;
++	}
++	else s_hasta = 0;
++	if (s_instante || primera) dt = 100000.0f;		// al entrar al mundo el clima ya esta puesto (C2)
++	float metaLluvia = (tipo == 1) ? fuerza : 0.0f;
++	float metaNieve = (tipo == 2) ? fuerza : 0.0f;
++	g_romClima.lluvia = RomClima_Hacia(g_romClima.lluvia, metaLluvia, 1.0f / 6.0f, dt);
++	g_romClima.nieve = RomClima_Hacia(g_romClima.nieve, metaNieve, 1.0f / 6.0f, dt);
++	// C2: mojado: 8 s para empaparse, 60 s para secarse; cubierta: 15 s para cubrirse, 90 s para derretirse (20 s si llueve)
++	if (g_romClima.lluvia > 0.05f) g_romClima.mojado = RomClima_Hacia(g_romClima.mojado, 1.0f, 1.0f / 8.0f, dt);
++	else g_romClima.mojado = RomClima_Hacia(g_romClima.mojado, 0.0f, 1.0f / 60.0f, dt);
++	if (g_romClima.nieve > 0.05f) g_romClima.cubierta = RomClima_Hacia(g_romClima.cubierta, 1.0f, 1.0f / 15.0f, dt);
++	else g_romClima.cubierta = RomClima_Hacia(g_romClima.cubierta, 0.0f, (g_romClima.lluvia > 0.05f) ? 1.0f / 20.0f : 1.0f / 90.0f, dt);
++	float n = (g_romClima.lluvia > g_romClima.nieve ? g_romClima.lluvia : g_romClima.nieve) * 1.3f;
++	g_romClima.nublado = n > 1.0f ? 1.0f : n;
++	g_romClima.px[0] = g_romClima.cubierta * s_fuera;
++	g_romClima.px[1] = g_romClima.mojado * s_fuera;
++	g_romClima.px[2] = g_romClima.lluvia * s_fuera;
++	g_romClima.px[3] = g_romClima.nieve * s_fuera;		// lo que cae en pantalla (RomClima_Dibuja)
++	if (s_romCamaraMundo)
++	{
++		const CRuVector3 &c = s_romCamaraMundo->GetCameraPosition();
++		g_romClima.px[4] = c.m_x; g_romClima.px[5] = c.m_y; g_romClima.px[6] = c.m_z;
++	}
++	g_romClima.px[7] = 0.0f;
++}
++
++void RomSombra_Preparar()
++{
++	static DWORD s_leido = 0;
++	static int s_avisos = 0;
++	DWORD ahora = GetTickCount();
++
++	g_romSombra.lista = 0;
++
++	if (s_leido == 0 || ahora - s_leido > 500)
++	{
++		s_leido = ahora ? ahora : 1;
++		g_romSombra.pedida = RomSombra_Ajuste("sunshadow:enable", 1) ? 1 : 0;
++		g_romSombra.depura = RomSombra_Ajuste("pixellight:debug", 0);
++		int tam = RomSombra_Ajuste("sunshadow:size", 4096);
++		if (tam != 1024 && tam != 2048 && tam != 4096) tam = 4096;
++		g_romOscuridad = RomSombra_Ajuste("daynight:darkness", 70) / 100.0f;
++		if (g_romOscuridad < 0.0f) g_romOscuridad = 0.0f;
++		if (g_romOscuridad > 1.0f) g_romOscuridad = 1.0f;
++		{
++			// C2: con la sombra del sol encendida se apaga la sombra vieja del juego (se veian dos); al apagarla, vuelve
++			static int s_vieja = -1;
++			RuPropertyType v;
++			int ahoraVieja = (g_ruEngineSettings && g_ruEngineSettings->GetSetting("shadow:detail level", v)) ? boost::get<INT32>(v) : -1;
++			if (g_romSombra.pedida && RomSombra_Ajuste("pixellight:enable", 1) != 0)
++			{
++				if (ahoraVieja > 0) { s_vieja = ahoraVieja; g_ruEngineSettings->SetSetting("shadow:detail level", (INT32) 0); }
++			}
++			else if (s_vieja > 0 && ahoraVieja == 0) { g_ruEngineSettings->SetSetting("shadow:detail level", (INT32) s_vieja); s_vieja = -1; }
++		}
++		if (tam != g_romSombra.tam)
++		{
++			ruSAFE_RELEASE(g_romSombra.mapa);
++			ruSAFE_RELEASE(s_romProfundidad);
++			g_romSombra.tam = tam;
++			s_romMapaHecho = FALSE;
++		}
++		g_romSombra.radio = (float) RomSombra_Ajuste("sunshadow:radius", 450);
++		if (g_romSombra.radio < 100.0f) g_romSombra.radio = 100.0f;
++		s_romFuerzaBase = RomSombra_Ajuste("sunshadow:strength", 50) / 100.0f;
++		g_romSombra.sesgo = RomSombra_Ajuste("sunshadow:bias", 20) / 100000.0f;
++		g_romSombra.relieve = RomSombra_Ajuste("material:relief", 100) / 100.0f * 0.25f;	// S4
++		g_romSombra.variacion = RomSombra_Ajuste("terrain:variation", 100) / 100.0f;	// M5
++		s_romCada = RomSombra_Ajuste("sunshadow:every", 3);
++		if (s_romCada < 1) s_romCada = 1;
++		if (s_romCada > 6) s_romCada = 6;
++	}
++
++	RomClima_Actualiza(ahora);		// S6
++	{
++		// S7: oclusion ambiental
++		static DWORD s_aoLeido = 0;
++		if (s_aoLeido == 0 || ahora - s_aoLeido > 500)
++		{
++			s_aoLeido = ahora ? ahora : 1;
++			g_romAO.pedida = RomSombra_Ajuste("ssao:enable", 1) ? 1 : 0;
++			g_romAO.depura = RomSombra_Ajuste("ssao:debug", 0);
++			g_romAO.fuerza = RomSombra_Ajuste("ssao:strength", 100) / 100.0f;
++			g_romAO.radio = RomSombra_Ajuste("ssao:radius", 100) / 100.0f * 10.0f;
++		}
++		if (s_romCamaraMundo)
++		{
++			const CRuMatrix4x4 &pr = s_romCamaraMundo->GetExtendedProjectionTransform();	// la que usa el mundo al dibujar
++			g_romAO.proy[0] = pr.m_elements[2][2];
++			g_romAO.proy[1] = pr.m_elements[3][2];
++			g_romAO.proy[2] = (pr.m_elements[0][0] != 0.0f) ? 1.0f / pr.m_elements[0][0] : 1.0f;
++			g_romAO.proy[3] = (pr.m_elements[1][1] != 0.0f) ? 1.0f / pr.m_elements[1][1] : 1.0f;
++			g_romAO.lejos = s_romCamaraMundo->GetFarPlaneDistance();
++		}
++		else g_romAO.lejos = 0.0f;
++	}
++	g_romSombra.fuerza = s_romFuerzaBase * s_romArcoFuerza * (1.0f - 0.6f * g_romClima.nublado);		// S5 y S6
++
++	BOOL sirve = g_romSombra.pedida && s_romCandidatos.Count() > 0 && s_romCamaraMundo != NULL && g_romSombra.sol[3] > 0.5f
++				&& g_romSombra.sombreadores >= 3 && g_romSombra.fallas == 0 && RomSombra_Ajuste("pixellight:enable", 1) != 0
++				&& g_romInterior == 0;		// C2: en un interior cerrado no hay sol que tape
++	{
++		// C2 temporal: estado cada 4 s
++		static DWORD s_est = 0; static int s_estN = 0;
++		if (s_estN < 60 && ahora - s_est > 4000)
++		{
++			s_est = ahora; ++s_estN;
++			char l[150];
++			_snprintf(l, sizeof(l) - 1, "estado: sv %d ped %d cand %d sol %.1f smb %d fall %d int %d noche %.2f osc %.2f fza %.2f nub %.2f luces %d", (int) sirve, g_romSombra.pedida, (int) s_romCandidatos.Count(), g_romSombra.sol[3], g_romSombra.sombreadores, g_romSombra.fallas, g_romInterior, RomSombra_Noche(), g_romOscuridad, g_romSombra.fuerza, g_romClima.nublado, g_romLuces.n);
++			l[sizeof(l) - 1] = 0; RomSombra_Log(l);
++		}
++	}
++	if (sirve == FALSE)
++	{
++		s_romCandidatos.Clear();
++		s_romMapaHecho = FALSE;
++		return;
++	}
++
++	if (g_romSombra.mapa == NULL)
++	{
++		g_romSombra.mapa = g_ruEngine->CreateRenderTarget(g_romSombra.tam, g_romSombra.tam, 1, ruSURFACEFMT_R32F);
++		s_romProfundidad = g_ruEngine->CreateDepthStencilSurface(g_romSombra.tam, g_romSombra.tam, ruSURFACEFMT_D24S8);
++		char linea[160];
++		_snprintf(linea, sizeof(linea) - 1, "mapa de %d: textura %s, profundidad %s", g_romSombra.tam, g_romSombra.mapa ? "creada" : "NO", s_romProfundidad ? "creada" : "NO");
++		linea[sizeof(linea) - 1] = 0;
++		RomSombra_Log(linea);
++	}
++	if (g_romSombra.mapa == NULL || s_romProfundidad == NULL)
++	{
++		s_romCandidatos.Clear();
++		return;
++	}
++
++	// C2 (3 dic 2026): dibujar el mapa cuesta casi otro mundo entero para el procesador. Se redibuja uno de cada
++	// N cuadros; los demas usan el mapa y la matriz del ultimo dibujado (van juntos, asi que la sombra no se mueve).
++	if (g_romSombra.mapa != NULL && s_romMapaHecho && (++s_romCuenta % s_romCada) != 0)
++	{
++		g_romSombra.lista = 1;
++		s_romCandidatos.Clear();
++		return;
++	}
++	s_romMapaHecho = TRUE;
++
++	if (s_romCamaraLuz == NULL) s_romCamaraLuz = ruNEW CRuCamera();
++	if (s_romContexto == NULL)
++	{
++		s_romContexto = ruNEW CRuRendererNode_RenderContext();
++		s_romContexto->SetObjectName("RomSombra");
++	}
++
++	// Base de la luz: L hacia el sol, D a la derecha, A arriba.
++	float lx = g_romSombra.sol[0], ly = g_romSombra.sol[1], lz = g_romSombra.sol[2];
++	float rx = 0.0f, ry = 0.0f, rz = 1.0f;				// referencia (0,0,1): nunca paralela a un sol que viene de arriba e inclinado... si lo fuera, se usa (1,0,0)
++	if (fabsf(lz) > 0.95f) { rx = 1.0f; rz = 0.0f; }
++	float dx = ry * lz - rz * ly, dy = rz * lx - rx * lz, dz = rx * ly - ry * lx;	// D = ref x L
++	float dl = sqrtf(dx * dx + dy * dy + dz * dz);
++	dx /= dl; dy /= dl; dz /= dl;
++	float ax = ly * dz - lz * dy, ay = lz * dx - lx * dz, az = lx * dy - ly * dx;	// A = L x D
++
++	// Centro: a donde mira la camara del mundo (el personaje), ajustado a la rejilla del mapa para que la sombra no tiemble.
++	const CRuVector3 &objetivo = s_romCamaraMundo->GetTargetPosition();
++	float texel = (2.0f * g_romSombra.radio) / (float) g_romSombra.tam;
++	float cd = objetivo.m_x * dx + objetivo.m_y * dy + objetivo.m_z * dz;
++	float ca = objetivo.m_x * ax + objetivo.m_y * ay + objetivo.m_z * az;
++	float cl = objetivo.m_x * lx + objetivo.m_y * ly + objetivo.m_z * lz;
++	cd = floorf(cd / texel) * texel;
++	ca = floorf(ca / texel) * texel;
++	CRuVector3 centro(dx * cd + ax * ca + lx * cl, dy * cd + ay * ca + ly * cl, dz * cd + az * ca + lz * cl);
++
++	const float lejos = 4000.0f;
++	s_romCamaraLuz->SetOrthographicProjection(10.0f, lejos + 3000.0f, 2.0f * g_romSombra.radio, 2.0f * g_romSombra.radio);
++	s_romCamaraLuz->SetCameraPosition(CRuVector3(centro.m_x + lx * lejos, centro.m_y + ly * lejos, centro.m_z + lz * lejos));
++	s_romCamaraLuz->SetTargetPosition(centro);
++	s_romCamaraLuz->SetCameraUpVector(CRuVector3(ax, ay, az));
++
++	// mundo -> recorte de la luz (vectores fila: vista por proyeccion), guardada por columnas
++	const CRuMatrix4x4 &v = s_romCamaraLuz->GetCameraTransform();
++	const CRuMatrix4x4 &p = s_romCamaraLuz->GetExtendedProjectionTransform();
++	for (int fila = 0; fila < 4; ++fila)
++	{
++		for (int col = 0; col < 4; ++col)
++		{
++			float suma = 0.0f;
++			for (int k = 0; k < 4; ++k) suma += v.m_elements[fila][k] * p.m_elements[k][col];
++			g_romSombra.matriz[col * 4 + fila] = suma;
++		}
++	}
++
++	// Contexto de dibujo del mapa (mismo patron que RuRendererPlugin_RTLightMap)
++	s_romContexto->SetParentRenderer(g_ruRenderer);
++	s_romContexto->SetRenderTarget(g_romSombra.mapa);
++	s_romContexto->RomSetDepthStencilSurface(s_romProfundidad);
++	s_romContexto->SetDefaultClearParameters(RUCLEAR_TARGET | RUCLEAR_ZBUFFER | RUCLEAR_STENCIL, 0xFFFFFFFF, 1.0f, 0);
++	s_romContexto->Camera_Push(s_romCamaraLuz);
++	s_romContexto->PersistAcrossFrames(FALSE);
++	s_romContexto->EnableLighting(FALSE);
++	s_romContexto->EnableRenderQueueSorting(FALSE);
++	s_romContexto->Begin();
++	s_romContexto->EventSuppression_Push(ruENTITYEVENT_BROADCAST_SUBMITTED);
++	for (INT32 i = 0; i < s_romCandidatos.Count(); ++i)
++	{
++		s_romContexto->Submit(s_romCandidatos[i], TRUE);
++	}
++	s_romContexto->EventSuppression_Pop();
++	g_ruDefaultRenderContext->AddChild(s_romContexto);
++
++	g_romSombra.lista = 1;
++	s_romCandidatos.Clear();
++
++	if (s_avisos < 3)
++	{
++		++s_avisos;
++		char linea[200];
++		_snprintf(linea, sizeof(linea) - 1, "cuadro con mapa: sol (%.2f, %.2f, %.2f) brillo %.2f, radio %.0f, centro (%.0f, %.0f, %.0f)", lx, ly, lz, g_romSombra.solBrillo, g_romSombra.radio, centro.m_x, centro.m_y, centro.m_z);
++		linea[sizeof(linea) - 1] = 0;
++		RomSombra_Log(linea);
++
++		// Comprobacion: el centro, pasado por la matriz, debe caer en (0, 0, algo entre 0 y 1, 1)
++		float c[4] = { centro.m_x, centro.m_y, centro.m_z, 1.0f };
++		float r[4];
++		for (int col = 0; col < 4; ++col)
++		{
++			r[col] = 0.0f;
++			for (int fila = 0; fila < 4; ++fila) r[col] += c[fila] * g_romSombra.matriz[col * 4 + fila];
++		}
++		_snprintf(linea, sizeof(linea) - 1, "centro en el mapa: (%.3f, %.3f, %.3f, %.3f)", r[0], r[1], r[2], r[3]);
++		linea[sizeof(linea) - 1] = 0;
++		RomSombra_Log(linea);
++	}
++}
++
++
+ #pragma managed(pop)

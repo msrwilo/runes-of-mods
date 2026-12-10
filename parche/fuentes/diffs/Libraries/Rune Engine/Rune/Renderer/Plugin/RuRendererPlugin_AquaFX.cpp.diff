@@ -1,0 +1,22 @@
+--- a/Libraries/Rune Engine/Rune/Renderer/Plugin/RuRendererPlugin_AquaFX.cpp
++++ b/Libraries/Rune Engine/Rune/Renderer/Plugin/RuRendererPlugin_AquaFX.cpp
+@@ -7,6 +7,8 @@
+ #include "../../Renderer/Plugin/RuRendererPlugin_AquaFX.h"
+ 
+ #pragma managed(push, off)
++
++extern CRuRendererNode_RenderContext *g_romMundoExtra[2];	// Runes Of Mods: RuRendererNode_RenderContext.cpp
+ 
+ // ************************************************************************************************************************************************************
+ 
+@@ -116,6 +118,10 @@
+ 	m_noZRenderContext = ruNEW CRuRendererNode_RenderContext();
+ 	m_noZRenderContext->PersistAcrossFrames(FALSE);
+ 
++	// Runes Of Mods (4 dic 2026): estos dos contextos dibujan mundo despues del contexto principal; DLAA debe esperarlos y llevan su vibracion
++	g_romMundoExtra[0] = m_waterRenderContext;
++	g_romMundoExtra[1] = m_noZRenderContext;
++
+ 	return TRUE;
+ }
+ 

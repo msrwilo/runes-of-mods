@@ -1,0 +1,29 @@
+--- a/Client/Ispania_English/mainproc/GameMain.h
++++ b/Client/Ispania_English/mainproc/GameMain.h
+@@ -613,6 +613,12 @@
+ 	virtual CRoleSprite*		GetFollowSprite()						{ return m_follow.target; }
+ 
+ 	// Move
++	virtual	void				SetPadMove(float right, float forward)		{ m_padMoveX = right; m_padMoveZ = forward; }	// Mando nativo (RomGamePad.h)
++	bool						RomPadInteract();						// Mando nativo: usa lo que haya cerca (NPC, botin, recurso)
++	void						RomPadFaceTarget();						// Mando nativo: mira al objetivo enemigo
++	bool						RomPadSoftTarget(bool force);			// Mando nativo: toma al enemigo mas al centro de la pantalla
++	void						RomPadLockToggle();						// Mando nativo: fijar o soltar enemigo (R3); sin enemigo, camara atras
++	void						RomPadCamera(float elapsed, float rightIdle, float followRate, float pitchDefault, float pitchRate);	// Mando nativo: camara estilo Zelda
+ 	virtual	void				MoveForwardState(bool start);
+ 	virtual	void				MoveBackwardState(bool start);
+ 	virtual	void				TurnRightState(bool start);
+@@ -1152,6 +1158,13 @@
+ 		};
+ 	}m_moveState;
+ 
++	// Mando nativo: palanca izquierda, de -1 a 1 (RomGamePad.h)
++	float					m_padMoveX;
++	float					m_padMoveZ;
++	bool					m_padWalk;
++	int						m_padLockId;
++	bool					m_padRecenter;
++
+ 	// ����
+ 	struct {
+ 		int					dir;						// ���e��V

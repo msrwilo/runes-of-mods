@@ -1,0 +1,928 @@
+--- a/Libraries/Rune Engine/Rune/Direct3D/Engine/RuEngineD3D.cpp
++++ b/Libraries/Rune Engine/Rune/Direct3D/Engine/RuEngineD3D.cpp
+@@ -1,5 +1,8 @@
+ #include "../../Direct3D/Engine/RuEngineD3D.h"
++#include "../../Direct3D/Engine/RomDLSS.h"	// Runes Of Mods B2a
+ #include "../../Engine/Texture/RuTexture_Proxy.h"
++#include "../../Engine/Manager/RomPerf.h"	// Runes Of Mods B3-4
++#include "../../Renderer/RendererNode/RomSombra.h"	// Runes Of Mods S7
+ 
+ #pragma managed(push, off)
+ 
+@@ -1490,7 +1493,27 @@
+ 		// Present the back buffer
+ //		m_swapChain->Present(NULL, NULL, NULL, NULL, 0);
+ //		HRESULT result = m_swapChain->Present(NULL, NULL, NULL, NULL, D3DPRESENT_DONOTWAIT);
++		RomDLSS_OnPresent();	// Runes Of Mods B4
+ 		HRESULT result = m_swapChain->Present(NULL, NULL, NULL, NULL, 0);
++
++		{
++			// Runes Of Mods (4 dic 2026): que responde Present, para saber por que DirectX 12 sale en negro
++			static HRESULT s_ultimo = (HRESULT) 0x7FFFFFFF; static int s_cambios = 0, s_cuadros = 0, s_malos = 0;
++			++s_cuadros; if(result != D3D_OK) ++s_malos;
++			if((result != s_ultimo && s_cambios < 30) || s_cuadros == 600 || s_cuadros == 3000)
++			{
++				if(result != s_ultimo) ++s_cambios;
++				s_ultimo = result;
++				FILE *f = fopen("rom_dx12.log", "a");
++				if(f)
++				{
++					HRESULT coop = m_parentDevice ? m_parentDevice->TestCooperativeLevel() : 0;
++					fprintf(f, "[present] cuadro %d: Present = 0x%08X, cooperativo = 0x%08X, fallidos %d, ventana %d, fondo %u x %u, primaria %d\n", s_cuadros, (unsigned) result, (unsigned) coop, s_malos,
++						(int) m_presentParameters.Windowed, m_presentParameters.BackBufferWidth, m_presentParameters.BackBufferHeight, (int) m_isPrimarySwapChain);
++					fclose(f);
++				}
++			}
++		}
+ 
+ 		if(result == D3D_OK)
+ 		{
+@@ -2185,9 +2208,80 @@
+ 	@retval TRUE The startup succeeded
+ 	@retval FALSE The startup failed
+ */
++// ---- Runes Of Mods B1a (2 dic 2026): DirectX 12 por la capa D3D9On12 de Windows ----
++// Se activa con el argumento "dx12" al abrir el cliente. Sin el, nada cambia.
++static BOOL s_romDX12Asked = FALSE;
++
++static void RomDX12Log(const char *texto)
++{
++	FILE *f = fopen("rom_dx12.log", "a");
++	if(f)
++	{
++		SYSTEMTIME t;
++		GetLocalTime(&t);
++		fprintf(f, "%04d-%02d-%02d %02d:%02d:%02d %s\n", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond, texto);
++		fclose(f);
++	}
++}
++
++struct RomD3D9On12Args
++{
++	BOOL		Enable9On12;
++	IUnknown*	pD3D12Device;
++	IUnknown*	ppD3D12Queues[2];
++	UINT		NumQueues;
++	UINT		NodeMask;
++};
++
++typedef IDirect3D9* (WINAPI *RomPFN_Direct3DCreate9On12)(UINT sdkVersion, RomD3D9On12Args *overrideList, UINT numOverrideEntries);
++
++static IDirect3D9 *RomCreateD3D9On12IfAsked()
++{
++	// Runes Of Mods B2b: argumento dx12 o clave "directx 12" de client.config.ini
++	if(!RomGfx_DX12Asked())
++		return NULL;
++
++	s_romDX12Asked = TRUE;
++
++	// El d3d9.dll de la carpeta del juego es DXVK: aqui hace falta el de Windows.
++	char ruta[MAX_PATH];
++	UINT n = GetSystemDirectoryA(ruta, MAX_PATH);
++	if(n == 0 || n > MAX_PATH - 16)
++	{
++		RomDX12Log("No se pudo leer la carpeta de sistema; se sigue con DirectX 9.");
++		return NULL;
++	}
++	strcat(ruta, "\\d3d9.dll");
++
++	HMODULE mod = LoadLibraryA(ruta);
++	if(mod == NULL)
++	{
++		RomDX12Log("No se pudo cargar el d3d9.dll de Windows; se sigue con DirectX 9.");
++		return NULL;
++	}
++
++	RomPFN_Direct3DCreate9On12 crear = (RomPFN_Direct3DCreate9On12) GetProcAddress(mod, "Direct3DCreate9On12");
++	if(crear == NULL)
++	{
++		RomDX12Log("Este Windows no trae Direct3DCreate9On12; se sigue con DirectX 9.");
++		return NULL;
++	}
++
++	RomD3D9On12Args args;
++	memset(&args, 0, sizeof(args));
++	args.Enable9On12 = TRUE;
++	args.pD3D12Device = RomDX12_ElegirDispositivo((void *) crear);	// 4 dic 2026: el adaptador que si pinta (ver RomDLSS.cpp)
++
++	IDirect3D9 *d3d = crear(D3D_SDK_VERSION, &args, 1);
++	RomDX12Log(d3d ? "Direct3DCreate9On12 respondio bien." : "Direct3DCreate9On12 fallo; se sigue con DirectX 9.");
++	return d3d;
++}
++
+ BOOL CRuEngineD3D::Startup(HWND primaryWindow)
+ {
+-	m_d3dObject = Direct3DCreate9(D3D_SDK_VERSION);
++	m_d3dObject = RomCreateD3D9On12IfAsked();	// Runes Of Mods B1a
++	if(m_d3dObject == NULL)
++		m_d3dObject = Direct3DCreate9(D3D_SDK_VERSION);
+ 
+ 	if(m_d3dObject == NULL)
+ 	{
+@@ -2239,6 +2333,8 @@
+ 	if(m_defaultDepthStencilSurface)
+ 		m_defaultDepthStencilSurface->Release();
+ 
++	RomDLSS_Shutdown();	// Runes Of Mods B2a: soltar NGX antes que el dispositivo
++
+ 	if(m_d3dDevice)
+ 		m_d3dDevice->Release();
+ 
+@@ -2265,8 +2361,58 @@
+ 	return m_primaryWindow;
+ }
+ 
++// Runes Of Mods (3 dic 2026): lista de estados cambiados y constantes sucias (hay un solo motor).
++// Cada entrada: tipo (0 estado de dibujo, 1 estado de etapa de textura, 2 estado de muestreador) << 16 | etapa << 8 | estado.
++static DWORD	s_romSucios[256 + 16 * 33 + 16 * 16];
++static INT32	s_romNumSucios = 0;
++static BYTE		s_romVsSucia[256], s_romVsSabida[256];
++static BYTE		s_romPsSucia[256], s_romPsSabida[256];
++
++// Manda a la tarjeta solo los tramos de constantes que cambiaron (une huecos de hasta 2 registros).
++template <class TMandar>
++static void RomMandaConstantes(REAL *valores, BYTE *sucia, BYTE *sabida, INT32 &minimo, INT32 &maximo, TMandar mandar)
++{
++	if(minimo < 0) minimo = 0;
++	if(maximo > 256) maximo = 256;
++	INT32 i = minimo;
++	while(i < maximo)
++	{
++		if(sucia[i] == 0)
++		{
++			++i;
++			continue;
++		}
++		INT32 fin = i + 1, hueco = 0;
++		for(INT32 k = i + 1; k < maximo && hueco <= 2; ++k)
++		{
++			if(sucia[k])
++			{
++				fin = k + 1;
++				hueco = 0;
++			}
++			else
++				++hueco;
++		}
++		mandar(i, &valores[i * 4], fin - i);
++		for(INT32 k = i; k < fin; ++k)
++		{
++			sucia[k] = 0;
++			sabida[k] = 1;
++		}
++		i = fin;
++	}
++	minimo = 256;
++	maximo = 0;
++}
++
+ void CRuEngineD3D::ClearStateCache()
+ {
++	s_romNumSucios = 0;
++	memset(s_romVsSucia, 0, sizeof(s_romVsSucia));
++	memset(s_romVsSabida, 0, sizeof(s_romVsSabida));
++	memset(s_romPsSucia, 0, sizeof(s_romPsSucia));
++	memset(s_romPsSabida, 0, sizeof(s_romPsSabida));
++
+ 	// Set render targets to uninitialized values
+ 	for(INT32 i = 0; i < s_maxRenderTargets; ++i)
+ 	{
+@@ -2804,6 +2950,9 @@
+ 	// Create depth stencil surface object
+ 	CRuSurfaceD3D *surfaceObject = ruNEW CRuSurfaceD3D(depthStencilSurface);
+ 
++	// Runes Of Mods S2 (3 dic 2026): sin esto SelectDepthStencil no hace nada y se queda la profundidad de la pantalla
++	surfaceObject->SetEngine(this);
++
+ 	// Add to list of depth stencil surfaces
+ 	m_depthStencilSurfaces.Add(surfaceObject);
+ 
+@@ -3094,6 +3243,28 @@
+ 		if(FAILED(hr = m_d3dDevice->GetDeviceCaps(&m_d3dDeviceCaps)))
+ 			return NULL;
+ 
++		// Runes Of Mods B1a: dejar constancia de si el dispositivo va sobre DirectX 12
++		if(s_romDX12Asked)
++		{
++			static const GUID iid9On12 = { 0xe7fda234, 0xb589, 0x4049, { 0x94, 0x0d, 0x88, 0x78, 0x97, 0x75, 0x31, 0xc8 } };
++			IUnknown *dev9On12 = NULL;
++			if(SUCCEEDED(m_d3dDevice->QueryInterface(iid9On12, (void **) &dev9On12)) && dev9On12)
++			{
++				RomDX12Log("Dispositivo creado sobre DirectX 12 (D3D9On12).");
++				RomGfx_SetDX12Active(1);	// Runes Of Mods B2b
++				dev9On12->Release();
++
++				RomDLSS_SetDevice(m_d3dDevice);	// Runes Of Mods B4: para poder encender DLAA despues
++				// Runes Of Mods B2a: base de DLSS/DLAA (solo con el argumento "dlss")
++				if(RomDLSS_Asked())
++					RomDLSS_Startup(m_d3dDevice, presentParams.BackBufferWidth, presentParams.BackBufferHeight);
++			}
++			else
++			{
++				RomDX12Log("AVISO: el dispositivo NO es D3D9On12; se dibuja con DirectX 9.");
++			}
++		}
++
+ 		// Retrieve Direct3D's implicit swap chain
+ 		if(FAILED(hr = m_d3dDevice->GetSwapChain(0, &d3dSwapChain)))
+ 			return NULL;
+@@ -3101,6 +3272,7 @@
+ 		// Retrieve Direct3D's implicit depth stencil surface
+ 		if(FAILED(hr = m_d3dDevice->GetDepthStencilSurface(&m_defaultDepthStencilSurface)))
+ 			return NULL;
++		RomAO_ProfundidadNueva(m_d3dDevice, (void **) &m_defaultDepthStencilSurface);	// Runes Of Mods S7
+ 
+ 		// Create swap chain object
+ 		swapChain = ruNEW CRuSwapChainD3D(d3dSwapChain, TRUE);
+@@ -3224,6 +3396,9 @@
+ 		query->Release();
+ 	}
+ 
++	RomDLSS_BeforeReset();	// Runes Of Mods B4: que la tarjeta termine lo de DLAA
++	RomAO_Libera();			// Runes Of Mods S7: la profundidad legible y la textura de oclusion no sobreviven al reinicio
++
+ 	// Trigger device reset
+ 	RuEventArgs eventArgs = { NULL };
+ 	Event_DeviceReset().Trigger(&eventArgs);
+@@ -3251,6 +3426,7 @@
+ 	// Retrieve Direct3D's implicit depth stencil surface
+ 	if(FAILED(hr = m_d3dDevice->GetDepthStencilSurface(&m_defaultDepthStencilSurface)))
+ 		return FALSE;
++	RomAO_ProfundidadNueva(m_d3dDevice, (void **) &m_defaultDepthStencilSurface);	// Runes Of Mods S7
+ 
+ 	// Restore cursor
+ 	if(m_cursor_Texture)
+@@ -3582,66 +3758,53 @@
+ 
+ 	HRESULT result;
+ 
+-	// Flush render state changes
+-	for(INT32 i = 0; i < s_maxRenderStates; ++i)
+-	{
+-		if(m_renderStatesChanged[i])
+-		{
+-			// Set the render state
+-			result = m_d3dDevice->SetRenderState(static_cast<D3DRENDERSTATETYPE>(i), m_renderStates[i]);
+-
+-			// Reset render state changes flag
+-			m_renderStatesChanged[i] = FALSE;
+-		}
+-	}
+-
+-	// Flush texture and sampler state changes
+-	for(INT32 i = 0; i < s_maxStages; ++i)
+-	{
+-		for(INT32 j = 0; j < s_maxTextureStates; ++j)
+-		{
+-			if(m_textureStageStatesChanged[i][j])
+-			{
+-				// Set the state
+-				result = m_d3dDevice->SetTextureStageState(i, static_cast<D3DTEXTURESTAGESTATETYPE>(j), m_textureStageStates[i][j]);
+-
+-				// Reset changed flag
+-				m_textureStageStatesChanged[i][j] = FALSE;
+-			}
+-		}
+-
+-		for(INT32 j = 0; j < s_maxSamplerStates; ++j)
+-		{
+-			if(m_samplerStageStatesChanged[i][j])
+-			{
+-				// Set the state
+-				result = m_d3dDevice->SetSamplerState(i, static_cast<D3DSAMPLERSTATETYPE>(j), m_samplerStageStates[i][j]);
+-
+-				// Reset changed flag
+-				m_samplerStageStatesChanged[i][j] = FALSE;
+-			}
+-		}
+-	}
+-
+-	// Flush vertex shader constants
++	// Runes Of Mods: solo los estados apuntados como cambiados (antes recorria las tablas enteras en cada orden de dibujo)
++	for(INT32 n = 0; n < s_romNumSucios; ++n)
++	{
++		DWORD e = s_romSucios[n];
++		DWORD i = (e >> 8) & 0xFF, j = e & 0xFF;
++		switch(e >> 16)
++		{
++			case 0:
++				if(m_renderStatesChanged[j])
++				{
++					result = m_d3dDevice->SetRenderState(static_cast<D3DRENDERSTATETYPE>(j), m_renderStates[j]);
++					m_renderStatesChanged[j] = FALSE;
++				}
++				break;
++			case 1:
++				if(m_textureStageStatesChanged[i][j])
++				{
++					result = m_d3dDevice->SetTextureStageState(i, static_cast<D3DTEXTURESTAGESTATETYPE>(j), m_textureStageStates[i][j]);
++					m_textureStageStatesChanged[i][j] = FALSE;
++				}
++				break;
++			case 2:
++				if(m_samplerStageStatesChanged[i][j])
++				{
++					result = m_d3dDevice->SetSamplerState(i, static_cast<D3DSAMPLERSTATETYPE>(j), m_samplerStageStates[i][j]);
++					m_samplerStageStatesChanged[i][j] = FALSE;
++				}
++				break;
++		}
++	}
++	s_romNumSucios = 0;
++
++	// Flush vertex shader constants (solo los tramos que cambiaron de valor)
+ 	if(m_vsConstants_Max - m_vsConstants_Min > 0)
+ 	{
+-		result = m_d3dDevice->SetVertexShaderConstantF(m_vsConstants_Min, &m_vsConstants[m_vsConstants_Min * 4], m_vsConstants_Max - m_vsConstants_Min);
+-	}
+-
+-	// Clear vertex shader dirty range
+-	m_vsConstants_Min = 256;
+-	m_vsConstants_Max = 0;
++		IDirect3DDevice9 *dev = m_d3dDevice;
++		RomMandaConstantes(m_vsConstants, s_romVsSucia, s_romVsSabida, m_vsConstants_Min, m_vsConstants_Max,
++			[dev](INT32 desde, REAL *v, INT32 cuantos) { dev->SetVertexShaderConstantF(desde, v, cuantos); });
++	}
+ 
+ 	// Flush pixel shader constants
+ 	if(m_psConstants_Max - m_psConstants_Min > 0)
+ 	{
+-		result = m_d3dDevice->SetPixelShaderConstantF(m_psConstants_Min, &m_psConstants[m_psConstants_Min * 4], m_psConstants_Max - m_psConstants_Min);
+-	}
+-
+-	// Clear pixel shader dirty range
+-	m_psConstants_Min = 256;
+-	m_psConstants_Max = 0;
++		IDirect3DDevice9 *dev = m_d3dDevice;
++		RomMandaConstantes(m_psConstants, s_romPsSucia, s_romPsSabida, m_psConstants_Min, m_psConstants_Max,
++			[dev](INT32 desde, REAL *v, INT32 cuantos) { dev->SetPixelShaderConstantF(desde, v, cuantos); });
++	}
+ 
+ 	RUPROFILE_SAMPLE_END(m_probe_StateChanges, 3);
+ 
+@@ -3762,6 +3925,8 @@
+ 		{
+ 			++m_numStateChanges;
+ 
++			if(m_renderStatesChanged[state] == FALSE)
++				s_romSucios[s_romNumSucios++] = (DWORD) state;
+ 			m_renderStatesChanged[state] = TRUE;
+ 			m_renderStatesOK[state] = TRUE;
+ 			m_renderStates[state] = value;
+@@ -3797,6 +3962,8 @@
+ 		{
+ 			++m_numStateChanges;
+ 
++			if(m_textureStageStatesChanged[stage][state] == FALSE)
++				s_romSucios[s_romNumSucios++] = (1 << 16) | (stage << 8) | (DWORD) state;
+ 			m_textureStageStatesChanged[stage][state] = TRUE;
+ 			m_textureStageStatesOK[stage][state] = TRUE;
+ 			m_textureStageStates[stage][state] = value;
+@@ -3824,6 +3991,8 @@
+ 		{
+ 			++m_numStateChanges;
+ 
++			if(m_samplerStageStatesChanged[stage][state] == FALSE)
++				s_romSucios[s_romNumSucios++] = (2 << 16) | (stage << 8) | (DWORD) state;
+ 			m_samplerStageStatesChanged[stage][state] = TRUE;
+ 			m_samplerStageStatesOK[stage][state] = TRUE;
+ 			m_samplerStageStates[stage][state] = value;
+@@ -3955,12 +4124,20 @@
+ 
+ 	RUPROFILE_SAMPLE_BEGIN(m_probe_VSConstantChanges, 3);
+ 
+-	// Buffer the constant change
+-	RuMemcpy(&m_vsConstants[index * 4], constants, numConstants * 4 * sizeof(REAL));
+-
+-	// Update dirty range
+-	m_vsConstants_Min = min(m_vsConstants_Min, index);
+-	m_vsConstants_Max = max(m_vsConstants_Max, index + numConstants);
++	// Runes Of Mods: se apunta solo el registro cuyo valor cambia (o que la tarjeta aun no conoce)
++	if(index < 0 || index + numConstants > 256)
++		return D3DERR_INVALIDCALL;
++	for(INT32 k = 0; k < numConstants; ++k)
++	{
++		INT32 reg = index + k;
++		if(s_romVsSabida[reg] == 0 || memcmp(&m_vsConstants[reg * 4], &constants[k * 4], 4 * sizeof(REAL)) != 0)
++		{
++			RuMemcpy(&m_vsConstants[reg * 4], &constants[k * 4], 4 * sizeof(REAL));
++			s_romVsSucia[reg] = 1;
++			if(reg < m_vsConstants_Min) m_vsConstants_Min = reg;
++			if(reg + 1 > m_vsConstants_Max) m_vsConstants_Max = reg + 1;
++		}
++	}
+ 
+ 	RUPROFILE_SAMPLE_END(m_probe_VSConstantChanges, 3);
+ 
+@@ -3976,12 +4153,20 @@
+ 
+ 	RUPROFILE_SAMPLE_BEGIN(m_probe_PSConstantChanges, 3);
+ 
+-	// Buffer the constant change
+-	RuMemcpy(&m_psConstants[index * 4], constants, numConstants * 4 * sizeof(REAL));
+-
+-	// Update dirty range
+-	m_psConstants_Min = min(m_psConstants_Min, index);
+-	m_psConstants_Max = max(m_psConstants_Max, index + numConstants);
++	// Runes Of Mods: se apunta solo el registro cuyo valor cambia (o que la tarjeta aun no conoce)
++	if(index < 0 || index + numConstants > 256)
++		return D3DERR_INVALIDCALL;
++	for(INT32 k = 0; k < numConstants; ++k)
++	{
++		INT32 reg = index + k;
++		if(s_romPsSabida[reg] == 0 || memcmp(&m_psConstants[reg * 4], &constants[k * 4], 4 * sizeof(REAL)) != 0)
++		{
++			RuMemcpy(&m_psConstants[reg * 4], &constants[k * 4], 4 * sizeof(REAL));
++			s_romPsSucia[reg] = 1;
++			if(reg < m_psConstants_Min) m_psConstants_Min = reg;
++			if(reg + 1 > m_psConstants_Max) m_psConstants_Max = reg + 1;
++		}
++	}
+ 
+ 	RUPROFILE_SAMPLE_END(m_probe_PSConstantChanges, 3);
+ 
+@@ -4321,7 +4506,10 @@
+ {
+ 	CRuVertexBufferD3D *vertexBuffer = NULL;
+ 	IDirect3DVertexBuffer9 *vb = NULL;
+-	HRESULT result = m_d3dDevice->CreateVertexBuffer(size, D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY, 0, D3DPOOL_DEFAULT, &vb, NULL);
++	// Runes Of Mods B3-4: en memoria del programa para no esperar al controlador en cada Lock
++	HRESULT result = RomPerf_DynManaged()
++		? m_d3dDevice->CreateVertexBuffer(size, D3DUSAGE_WRITEONLY, 0, D3DPOOL_MANAGED, &vb, NULL)
++		: m_d3dDevice->CreateVertexBuffer(size, D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY, 0, D3DPOOL_DEFAULT, &vb, NULL);
+ 
+ 	if(result == D3D_OK)
+ 	{
+@@ -4354,7 +4542,10 @@
+ {
+ 	CRuIndexBufferD3D *indexBuffer = NULL;
+ 	IDirect3DIndexBuffer9 *ib = NULL;
+-	HRESULT result = m_d3dDevice->CreateIndexBuffer(size, D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY, D3DFMT_INDEX16, D3DPOOL_DEFAULT, &ib, NULL);
++	// Runes Of Mods B3-4: igual que los vertices
++	HRESULT result = RomPerf_DynManaged()
++		? m_d3dDevice->CreateIndexBuffer(size, D3DUSAGE_WRITEONLY, D3DFMT_INDEX16, D3DPOOL_MANAGED, &ib, NULL)
++		: m_d3dDevice->CreateIndexBuffer(size, D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY, D3DFMT_INDEX16, D3DPOOL_DEFAULT, &ib, NULL);
+ 
+ 	if(result == D3D_OK)
+ 	{
+@@ -4606,3 +4797,460 @@
+ // ************************************************************************************************************************************************************
+ 
+ #pragma managed(pop)
++
++// ---------------------------------------------------------------------------------------------------
++// Runes Of Mods S6 (3 dic 2026): lluvia y nieve dibujadas sobre el mundo, en toda la pantalla, con un
++// sombreador (sin texturas). Tres capas de cada una, a distinta escala y velocidad. Se llama despues de
++// DLAA y antes de la interfaz. Va directo al dispositivo: el estado se guarda en un bloque y se
++// devuelve tal cual, para no descuadrar la memoria de estados del motor.
++// No sabe de techos ni de profundidad: llueve igual bajo techo (sin hacer).
++#include "../../Renderer/RendererNode/RomSombra.h"
++
++void RomClima_Dibuja()
++{
++	// Sondeo para S7 (oclusion ambiental): se anota una vez si la profundidad del mundo se puede leer como textura.
++	{
++		static BOOL s_sondeado = FALSE;
++		IDirect3DDevice9 *sd = (g_ruEngineD3D && s_sondeado == FALSE) ? g_ruEngineD3D->GetD3DDevice() : NULL;
++		if(sd)
++		{
++			s_sondeado = TRUE;
++			char linea[256];
++			IDirect3D9 *d3d = NULL;
++			D3DDEVICE_CREATION_PARAMETERS cp;
++			IDirect3DSurface9 *z = NULL;
++			D3DSURFACE_DESC zd; memset(&zd, 0, sizeof(zd));
++			HRESULT hi = E_FAIL, hd = E_FAIL, hr = E_FAIL;
++			void *cont = NULL;
++			memset(&cp, 0, sizeof(cp));
++			sd->GetCreationParameters(&cp);
++			if(SUCCEEDED(sd->GetDirect3D(&d3d)) && d3d)
++			{
++				hi = d3d->CheckDeviceFormat(cp.AdapterOrdinal, cp.DeviceType, D3DFMT_X8R8G8B8, D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_TEXTURE, (D3DFORMAT) MAKEFOURCC('I','N','T','Z'));
++				hd = d3d->CheckDeviceFormat(cp.AdapterOrdinal, cp.DeviceType, D3DFMT_X8R8G8B8, D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_TEXTURE, (D3DFORMAT) MAKEFOURCC('D','F','2','4'));
++				hr = d3d->CheckDeviceFormat(cp.AdapterOrdinal, cp.DeviceType, D3DFMT_X8R8G8B8, D3DUSAGE_RENDERTARGET, D3DRTYPE_TEXTURE, D3DFMT_A16B16G16R16F);
++				d3d->Release();
++			}
++			if(SUCCEEDED(sd->GetDepthStencilSurface(&z)) && z)
++			{
++				z->GetDesc(&zd);
++				if(SUCCEEDED(z->GetContainer(IID_IDirect3DTexture9, &cont)) && cont) ((IUnknown *) cont)->Release();
++				z->Release();
++			}
++			_snprintf(linea, sizeof(linea) - 1, "sondeo S7: INTZ %s, DF24 %s, destino de 16 bits flotantes %s; profundidad del mundo formato %u, %ux%u, muestras %u, %s; dispositivo %s",
++				SUCCEEDED(hi) ? "si" : "no", SUCCEEDED(hd) ? "si" : "no", SUCCEEDED(hr) ? "si" : "no", (unsigned) zd.Format, zd.Width, zd.Height, (unsigned) zd.MultiSampleType,
++				cont ? "es textura" : "no es textura", (cp.BehaviorFlags & D3DCREATE_PUREDEVICE) ? "puro" : "no puro");
++			linea[sizeof(linea) - 1] = 0;
++			RomSombra_Log(linea);
++		}
++	}
++	if(g_romClima.px[2] < 0.01f && g_romClima.px[3] < 0.01f) return;
++	if(g_ruEngineD3D == NULL) return;
++	IDirect3DDevice9 *dev = g_ruEngineD3D->GetD3DDevice();
++	if(dev == NULL) return;
++
++	static IDirect3DVertexShader9 *s_vs = NULL;
++	static IDirect3DPixelShader9 *s_ps = NULL;
++	static BOOL s_intentado = FALSE;
++	if(s_intentado == FALSE)
++	{
++		s_intentado = TRUE;
++		const char *vsFuente =
++			"struct S { float4 p : POSITION; float2 uv : TEXCOORD0; };\n"
++			"S main(float4 p : POSITION, float2 uv : TEXCOORD0) { S o; o.p = float4(p.xy, 0.5f, 1.0f); o.uv = uv; return o; }\n";
++		const char *psFuente =
++			"float4 k : register(c0);\n"		// tiempo, lluvia, nieve, ancho / alto
++			"float4 k2 : register(c1);\n"		// brillo, 0, 0, 0
++			"float h1(float n) { return frac(sin(n * 127.1f) * 43758.5453f); }\n"
++			"float h2(float2 p) { return frac(sin(dot(p, float2(127.1f, 311.7f))) * 43758.5453f); }\n"
++			"float gota(float2 uv, float escala, float vel, float semilla)\n"
++			"{\n"
++			"	uv.x += uv.y * 0.10f;\n"
++			"	float gx = uv.x * escala * k.w;\n"
++			"	float col = floor(gx);\n"
++			"	float y = uv.y * escala * 0.12f - k.x * vel + h1(col + semilla) * 17.0f;\n"
++			"	float r = h2(float2(col, floor(y)) + semilla);\n"
++			"	float fx = frac(gx) - 0.5f - (r - 0.5f) * 0.6f;\n"
++			"	float fy = frac(y);\n"
++			"	float linea = saturate(1.0f - abs(fx) * 14.0f);\n"
++			"	float largo = saturate(fy * 3.0f) * saturate((1.0f - fy) * 1.5f);\n"
++			"	return linea * largo * step(r, k.y * 0.85f);\n"
++			"}\n"
++			"float copo(float2 uv, float escala, float vel, float semilla)\n"
++			"{\n"
++			"	float2 g = float2(uv.x * escala * k.w + sin(uv.y * 4.0f + k.x * 0.7f + semilla) * 0.5f, uv.y * escala - k.x * vel);\n"
++			"	float2 c = floor(g);\n"
++			"	float r = h2(c + semilla);\n"
++			"	float r2 = h2(c + semilla + 7.3f);\n"
++			"	float2 f = frac(g) - 0.5f - (float2(r, r2) - 0.5f) * 0.6f;\n"
++			"	float d = saturate(1.0f - length(f) * (6.0f + r * 5.0f));\n"
++			"	return d * d * step(r2, k.z * 0.75f + 0.05f);\n"
++			"}\n"
++			"float4 main(float2 uv : TEXCOORD0) : COLOR\n"
++			"{\n"
++			"	float ll = gota(uv, 60.0f, 17.0f, 1.0f) + gota(uv, 105.0f, 12.0f, 31.0f) * 0.7f + gota(uv, 170.0f, 9.0f, 67.0f) * 0.45f;\n"
++			"	float ni = copo(uv, 9.0f, 2.2f, 3.0f) + copo(uv, 17.0f, 3.2f, 41.0f) * 0.8f + copo(uv, 30.0f, 4.6f, 83.0f) * 0.6f;\n"
++			"	float al = saturate(ll) * 0.38f * saturate(k.y * 50.0f);\n"
++			"	float an = saturate(ni) * 0.85f * saturate(k.z * 50.0f);\n"
++			"	float a = max(al, an);\n"
++			"	float3 c = lerp(float3(0.78f, 0.83f, 0.93f), float3(1.0f, 1.0f, 1.0f), an / max(a, 0.0001f));\n"
++			"	return float4(c * k2.x, a);\n"
++			"}\n";
++		LPD3DXBUFFER codigo = NULL;
++		LPD3DXBUFFER errores = NULL;
++		if(D3DXCompileShader(vsFuente, (UINT) strlen(vsFuente), NULL, NULL, "main", "vs_3_0", 0, &codigo, &errores, NULL) == D3D_OK && codigo)
++			dev->CreateVertexShader((DWORD *) codigo->GetBufferPointer(), &s_vs);
++		else
++			RomSombra_Log(errores ? (const char *) errores->GetBufferPointer() : "clima: el vertice no compilo");
++		if(codigo) codigo->Release();
++		if(errores) errores->Release();
++		codigo = NULL; errores = NULL;
++		if(D3DXCompileShader(psFuente, (UINT) strlen(psFuente), NULL, NULL, "main", "ps_3_0", 0, &codigo, &errores, NULL) == D3D_OK && codigo)
++			dev->CreatePixelShader((DWORD *) codigo->GetBufferPointer(), &s_ps);
++		else
++			RomSombra_Log(errores ? (const char *) errores->GetBufferPointer() : "clima: el pixel no compilo");
++		if(codigo) codigo->Release();
++		if(errores) errores->Release();
++		RomSombra_Log((s_vs && s_ps) ? "clima: lluvia y nieve listas" : "clima: sin lluvia ni nieve en pantalla");
++	}
++	if(s_vs == NULL || s_ps == NULL) return;
++
++	// Tamano del destino actual (en un dispositivo "puro" no se puede preguntar la vista)
++	IDirect3DSurface9 *destino = NULL;
++	if(FAILED(dev->GetRenderTarget(0, &destino)) || destino == NULL) return;
++	D3DSURFACE_DESC d;
++	destino->GetDesc(&d);
++	destino->Release();
++	if(d.Width == 0 || d.Height == 0) return;
++
++	IDirect3DStateBlock9 *estado = NULL;
++	if(FAILED(dev->CreateStateBlock(D3DSBT_ALL, &estado)) || estado == NULL) return;
++
++	D3DVIEWPORT9 vista = { 0, 0, d.Width, d.Height, 0.0f, 1.0f };
++	dev->SetViewport(&vista);
++	dev->SetRenderState(D3DRS_ZENABLE, FALSE);
++	dev->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
++	dev->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
++	dev->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
++	dev->SetRenderState(D3DRS_SEPARATEALPHABLENDENABLE, FALSE);
++	dev->SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
++	dev->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
++	dev->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
++	dev->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
++	dev->SetRenderState(D3DRS_FOGENABLE, FALSE);
++	dev->SetRenderState(D3DRS_STENCILENABLE, FALSE);
++	dev->SetRenderState(D3DRS_SCISSORTESTENABLE, FALSE);
++	dev->SetRenderState(D3DRS_SRGBWRITEENABLE, FALSE);
++	dev->SetRenderState(D3DRS_COLORWRITEENABLE, 0x00000007);
++	dev->SetRenderState(D3DRS_FILLMODE, D3DFILL_SOLID);
++
++	float noche = RomSombra_Noche();
++	float k[8] = { (float) (GetTickCount() % 1000000) / 1000.0f, g_romClima.px[2], g_romClima.px[3], (float) d.Width / (float) d.Height,
++				   1.0f - 0.55f * noche, 0.0f, 0.0f, 0.0f };
++	// medio pixel: en Direct3D 9 el centro del pixel no coincide con el de la textura (aqui no hay textura; da igual)
++	float v[4][5] = { { -1.0f, 1.0f, 0.0f, 0.0f, 0.0f }, { 1.0f, 1.0f, 0.0f, 1.0f, 0.0f }, { -1.0f, -1.0f, 0.0f, 0.0f, 1.0f }, { 1.0f, -1.0f, 0.0f, 1.0f, 1.0f } };
++	dev->SetVertexShader(s_vs);
++	dev->SetPixelShader(s_ps);
++	dev->SetPixelShaderConstantF(0, k, 2);
++	dev->SetFVF(D3DFVF_XYZ | D3DFVF_TEX1);
++	dev->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, v, sizeof(v[0]));
++
++	estado->Apply();
++	estado->Release();
++}
++
++// ---------------------------------------------------------------------------------------------------
++// Runes Of Mods S7 (3 dic 2026): oclusion ambiental (sombras de contacto) leyendo la profundidad del mundo.
++// 1) La profundidad por omision del dispositivo (D24S8, que no se puede leer) se cambia al crear y al
++//    restaurar el dispositivo por una textura INTZ del mismo tamano (RomAO_ProfundidadNueva).
++// 2) Al terminar el mundo y antes de DLAA (RomAO_Dibuja): a media resolucion se calcula cuanto tapan a cada
++//    punto sus vecinos (12 muestras alrededor, con la normal sacada de la propia profundidad) y despues se
++//    multiplica sobre la imagen, suavizado con 16 lecturas.
++// Va directo al dispositivo; el estado se guarda en un bloque y se devuelve tal cual.
++// Ajustes: "ssao:enable", "ssao:strength", "ssao:radius", "ssao:debug" (1 = solo la oclusion).
++
++static IDirect3DTexture9 *s_romAOProf = NULL;		// profundidad del mundo, legible
++static IDirect3DTexture9 *s_romAOTex = NULL;		// oclusion a media resolucion
++static UINT s_romAOAncho = 0, s_romAOAlto = 0;
++
++void RomAO_Libera()
++{
++	if(s_romAOTex) { s_romAOTex->Release(); s_romAOTex = NULL; }
++	if(s_romAOProf) { s_romAOProf->Release(); s_romAOProf = NULL; }
++	s_romAOAncho = 0; s_romAOAlto = 0;
++	g_romAO.hayProfundidad = 0;
++}
++
++// superficie: la profundidad por omision que acaba de entregar el dispositivo. Si se puede, se suelta y se
++// devuelve en su lugar el nivel 0 de una textura INTZ igual de grande.
++void RomAO_ProfundidadNueva(void *dispositivo, void **superficie)
++{
++	IDirect3DDevice9 *dev = (IDirect3DDevice9 *) dispositivo;
++	IDirect3DSurface9 *vieja = superficie ? (IDirect3DSurface9 *) *superficie : NULL;
++	RomAO_Libera();
++	if(dev == NULL || vieja == NULL) return;
++	// Encendida por omision (3 dic 2026). Para volver a la profundidad de siempre: "no depth texture=1" en [runes of mods].
++	if(RomGfx_StartupKey("no depth texture") != 0) return;
++	D3DSURFACE_DESC d;
++	if(FAILED(vieja->GetDesc(&d)) || d.MultiSampleType != D3DMULTISAMPLE_NONE) { RomSombra_Log("oclusion: la profundidad lleva antialias de muestras; se queda como esta"); return; }
++
++	IDirect3D9 *d3d = NULL;
++	D3DDEVICE_CREATION_PARAMETERS cp;
++	memset(&cp, 0, sizeof(cp));
++	dev->GetCreationParameters(&cp);
++	const D3DFORMAT intz = (D3DFORMAT) MAKEFOURCC('I', 'N', 'T', 'Z');
++	BOOL sirve = FALSE;
++	if(SUCCEEDED(dev->GetDirect3D(&d3d)) && d3d)
++	{
++		sirve = SUCCEEDED(d3d->CheckDeviceFormat(cp.AdapterOrdinal, cp.DeviceType, D3DFMT_X8R8G8B8, D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_TEXTURE, intz));
++		d3d->Release();
++	}
++	if(sirve == FALSE) { RomSombra_Log("oclusion: la tarjeta no da profundidad legible (INTZ)"); return; }
++
++	IDirect3DTexture9 *tex = NULL;
++	IDirect3DSurface9 *nueva = NULL;
++	if(FAILED(dev->CreateTexture(d.Width, d.Height, 1, D3DUSAGE_DEPTHSTENCIL, intz, D3DPOOL_DEFAULT, &tex, NULL)) || tex == NULL
++		|| FAILED(tex->GetSurfaceLevel(0, &nueva)) || nueva == NULL)
++	{
++		if(tex) tex->Release();
++		RomSombra_Log("oclusion: no se pudo crear la profundidad legible");
++		return;
++	}
++	if(FAILED(dev->SetDepthStencilSurface(nueva)))
++	{
++		nueva->Release();
++		tex->Release();
++		RomSombra_Log("oclusion: el dispositivo no acepto la profundidad legible");
++		return;
++	}
++	vieja->Release();
++	*superficie = nueva;
++	s_romAOProf = tex;
++	s_romAOAncho = d.Width;
++	s_romAOAlto = d.Height;
++	g_romAO.hayProfundidad = 1;
++	char linea[120];
++	_snprintf(linea, sizeof(linea) - 1, "oclusion: profundidad legible de %u x %u", d.Width, d.Height);
++	linea[sizeof(linea) - 1] = 0;
++	RomSombra_Log(linea);
++}
++
++static IDirect3DPixelShader9 *RomAO_PS(IDirect3DDevice9 *dev, const char *fuente, const char *nombre)
++{
++	IDirect3DPixelShader9 *ps = NULL;
++	LPD3DXBUFFER codigo = NULL;
++	LPD3DXBUFFER errores = NULL;
++	if(D3DXCompileShader(fuente, (UINT) strlen(fuente), NULL, NULL, "main", "ps_3_0", 0, &codigo, &errores, NULL) == D3D_OK && codigo)
++		dev->CreatePixelShader((DWORD *) codigo->GetBufferPointer(), &ps);
++	else
++	{
++		RomSombra_Log(nombre);
++		RomSombra_Log(errores ? (const char *) errores->GetBufferPointer() : "no compilo");
++	}
++	if(codigo) codigo->Release();
++	if(errores) errores->Release();
++	return ps;
++}
++
++void RomAO_Dibuja()
++{
++	if(g_romAO.pedida == 0 || g_romAO.fuerza <= 0.0f || s_romAOProf == NULL || g_ruEngineD3D == NULL) return;
++	IDirect3DDevice9 *dev = g_ruEngineD3D->GetD3DDevice();
++	if(dev == NULL) return;
++
++	static IDirect3DVertexShader9 *s_vs = NULL;
++	static IDirect3DPixelShader9 *s_ps1 = NULL, *s_ps2 = NULL;
++	static BOOL s_intentado = FALSE;
++	if(s_intentado == FALSE)
++	{
++		s_intentado = TRUE;
++		const char *vsFuente =
++			"float4 k : register(c0);\n"		// xy = medio texel del destino
++			"struct S { float4 p : POSITION; float2 uv : TEXCOORD0; };\n"
++			"S main(float4 p : POSITION, float2 uv : TEXCOORD0) { S o; o.p = float4(p.xy, 0.5f, 1.0f); o.uv = uv + k.xy; return o; }\n";
++		const char *ps1Fuente =
++			"sampler2D prof : register(s0);\n"
++			"float4 proy : register(c0);\n"		// A, B (z de vista = B / (z guardada - A)), 1/m00, 1/m11
++			"float4 k : register(c1);\n"		// radio en el mundo, fuerza, lejos, 0
++			"float4 tam : register(c2);\n"		// 1/ancho, 1/alto de la profundidad; ancho, alto del destino
++			"float3 punto(float2 uv)\n"
++			"{\n"
++			"	float zb = tex2Dlod(prof, float4(uv, 0, 0)).r;\n"
++			"	float z = proy.y / min(zb - proy.x, -0.0000001f);\n"
++			"	return float3((uv.x * 2.0f - 1.0f) * proy.z * z, (1.0f - uv.y * 2.0f) * proy.w * z, z);\n"
++			"}\n"
++			"float4 main(float2 uv : TEXCOORD0, float2 vp : VPOS) : COLOR\n"
++			"{\n"
++			"	float3 P = punto(uv);\n"
++			"	if(k.w > 1.5f && k.w < 2.5f) { float4 zb0 = tex2Dlod(prof, float4(uv, 0, 0)); return float4(frac(P.z / 50.0f), saturate((1.0f - zb0.r) * 20.0f), zb0.r >= 0.99999f ? 1.0f : 0.0f, 1); }\n"
++			"	if(P.z > k.z * 0.92f) return float4(1, 1, 1, 1);\n"
++			"	float2 t = tam.xy * 2.0f;\n"
++			"	float3 dx1 = punto(uv + float2(t.x, 0)) - P;\n"
++			"	float3 dx0 = P - punto(uv - float2(t.x, 0));\n"
++			"	float3 dy1 = punto(uv + float2(0, t.y)) - P;\n"
++			"	float3 dy0 = P - punto(uv - float2(0, t.y));\n"
++			"	float3 dx = abs(dx1.z) < abs(dx0.z) ? dx1 : dx0;\n"
++			"	float3 dy = abs(dy1.z) < abs(dy0.z) ? dy1 : dy0;\n"
++			"	float3 N = normalize(cross(dy, dx));\n"
++			"	if(dot(N, P) > 0.0f) N = -N;\n"
++			"	if(k.w > 2.5f && k.w < 3.5f) return float4(N * 0.5f + 0.5f, 1);\n"
++			"	float cerca = 0.0f, sobre = 0.0f;\n"
++			"	float2 celda = fmod(floor(vp), 4.0f);\n"
++			"	float giro = (celda.x * 4.0f + celda.y) * 0.3927f + frac(celda.x * 0.37f + celda.y * 0.71f);\n"
++			"	float2 rot = float2(cos(giro), sin(giro));\n"
++			"	float radio = k.x * 0.5f / (proy.z * P.z);\n"		// radio en unidades de uv (horizontal)
++			"	radio = min(radio, 0.08f);\n"
++			"	float2 ruv = float2(radio, radio * proy.z / proy.w);\n"
++			"	float suma = 0.0f;\n"
++			"	for(int i = 0; i < 12; ++i)\n"
++			"	{\n"
++			"		float a = i * 2.3999632f;\n"
++			"		float r = sqrt((i + 0.5f) / 12.0f);\n"
++			"		float2 d = float2(cos(a), sin(a)) * r;\n"
++			"		d = float2(d.x * rot.x - d.y * rot.y, d.x * rot.y + d.y * rot.x);\n"
++			"		float3 v = punto(uv + d * ruv) - P;\n"
++			"		float l2 = dot(v, v);\n"
++			"		float l = sqrt(l2) + 0.0001f;\n"
++			"		suma += min((max(dot(N, v) - 0.06f * l - 0.0015f * P.z, 0.0f) * k.x) / (l2 + 0.02f * k.x * k.x), 1.5f) * saturate(1.0f - l2 / (k.x * k.x * 4.0f));\n"
++			"		cerca += saturate(1.0f - l2 / (k.x * k.x * 4.0f));\n"
++			"		sobre += saturate(dot(N, v) / l - 0.12f);\n"
++			"	}\n"
++			"	if(k.w > 3.5f) return float4(cerca / 12.0f, sobre / 12.0f, suma / 12.0f, 1);\n"
++			"	float ao = saturate(1.0f - suma / 12.0f * k.y * 1.1f);\n"
++			"	ao = lerp(ao, 1.0f, saturate((P.z / k.z - 0.35f) * 3.0f));\n"
++			"	return float4(ao, ao, ao, 1);\n"
++			"}\n";
++		const char *ps2Fuente =
++			"sampler2D ao : register(s0);\n"
++			"float4 tam : register(c0);\n"		// 1/ancho, 1/alto de la textura de oclusion; depuracion, 0
++			"float4 main(float2 uv : TEXCOORD0) : COLOR\n"
++			"{\n"
++			"	float s = 0.0f;\n"
++			"	for(int y = 0; y < 4; ++y)\n"
++			"		for(int x = 0; x < 4; ++x)\n"
++			"			s += tex2Dlod(ao, float4(uv + (float2(x, y) - 1.5f) * tam.xy, 0, 0)).r;\n"
++			"	s /= 16.0f;\n"
++			"	if(tam.z > 1.5f) return float4(tex2Dlod(ao, float4(uv, 0, 0)).rgb, 1);\n"
++			"	return float4(s, s, s, 1);\n"
++			"}\n";
++		LPD3DXBUFFER codigo = NULL;
++		LPD3DXBUFFER errores = NULL;
++		if(D3DXCompileShader(vsFuente, (UINT) strlen(vsFuente), NULL, NULL, "main", "vs_3_0", 0, &codigo, &errores, NULL) == D3D_OK && codigo)
++			dev->CreateVertexShader((DWORD *) codigo->GetBufferPointer(), &s_vs);
++		if(codigo) codigo->Release();
++		if(errores) errores->Release();
++		s_ps1 = RomAO_PS(dev, ps1Fuente, "oclusion: calculo");
++		s_ps2 = RomAO_PS(dev, ps2Fuente, "oclusion: mezcla");
++		RomSombra_Log((s_vs && s_ps1 && s_ps2) ? "oclusion: sombreadores listos" : "oclusion: sin sombreadores");
++	}
++	if(s_vs == NULL || s_ps1 == NULL || s_ps2 == NULL) return;
++
++	{
++		static int s_avisos = 0;
++		if(s_avisos < 2)
++		{
++			++s_avisos;
++			char linea[200];
++			_snprintf(linea, sizeof(linea) - 1, "oclusion: proyeccion m22 %.6f, m32 %.6f, 1/m00 %.4f, 1/m11 %.4f, lejos %.1f, radio %.1f, fuerza %.2f", g_romAO.proy[0], g_romAO.proy[1], g_romAO.proy[2], g_romAO.proy[3], g_romAO.lejos, g_romAO.radio, g_romAO.fuerza);
++			linea[sizeof(linea) - 1] = 0;
++			RomSombra_Log(linea);
++		}
++	}
++	UINT aw = s_romAOAncho / 2, ah = s_romAOAlto / 2;
++	if(aw == 0 || ah == 0) return;
++	if(s_romAOTex == NULL)
++	{
++		if(FAILED(dev->CreateTexture(aw, ah, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8, D3DPOOL_DEFAULT, &s_romAOTex, NULL)) || s_romAOTex == NULL)
++		{
++			s_romAOTex = NULL;
++			return;
++		}
++	}
++
++	// Solo sobre el destino del mundo del tamano de la profundidad (no en retratos ni vistas previas)
++	IDirect3DSurface9 *destino = NULL, *prof = NULL, *aoSup = NULL;
++	if(FAILED(dev->GetRenderTarget(0, &destino)) || destino == NULL) return;
++	D3DSURFACE_DESC dd;
++	destino->GetDesc(&dd);
++	if(dd.Width != s_romAOAncho || dd.Height != s_romAOAlto || FAILED(s_romAOTex->GetSurfaceLevel(0, &aoSup)) || aoSup == NULL)
++	{
++		destino->Release();
++		return;
++	}
++	dev->GetDepthStencilSurface(&prof);
++
++	IDirect3DStateBlock9 *estado = NULL;
++	if(FAILED(dev->CreateStateBlock(D3DSBT_ALL, &estado)) || estado == NULL)
++	{
++		aoSup->Release(); destino->Release(); if(prof) prof->Release();
++		return;
++	}
++
++	float v[4][5] = { { -1.0f, 1.0f, 0.0f, 0.0f, 0.0f }, { 1.0f, 1.0f, 0.0f, 1.0f, 0.0f }, { -1.0f, -1.0f, 0.0f, 0.0f, 1.0f }, { 1.0f, -1.0f, 0.0f, 1.0f, 1.0f } };
++
++	dev->SetRenderState(D3DRS_ZENABLE, FALSE);
++	dev->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
++	dev->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
++	dev->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
++	dev->SetRenderState(D3DRS_SEPARATEALPHABLENDENABLE, FALSE);
++	dev->SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
++	dev->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
++	dev->SetRenderState(D3DRS_FOGENABLE, FALSE);
++	dev->SetRenderState(D3DRS_STENCILENABLE, FALSE);
++	dev->SetRenderState(D3DRS_SCISSORTESTENABLE, FALSE);
++	dev->SetRenderState(D3DRS_SRGBWRITEENABLE, FALSE);
++	dev->SetRenderState(D3DRS_COLORWRITEENABLE, 0x0000000F);
++	dev->SetRenderState(D3DRS_FILLMODE, D3DFILL_SOLID);
++	dev->SetVertexShader(s_vs);
++	dev->SetFVF(D3DFVF_XYZ | D3DFVF_TEX1);
++	dev->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_POINT);
++	dev->SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_POINT);
++	dev->SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
++	dev->SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
++	dev->SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
++	dev->SetSamplerState(0, D3DSAMP_SRGBTEXTURE, FALSE);
++
++	// 1) oclusion a media resolucion; la profundidad se suelta del dispositivo mientras se lee
++	dev->SetDepthStencilSurface(NULL);
++	dev->SetRenderTarget(0, aoSup);
++	{
++		float kv[4] = { 0.5f / (float) aw, 0.5f / (float) ah, 0.0f, 0.0f };
++		float kp[12] = { g_romAO.proy[0], g_romAO.proy[1], g_romAO.proy[2], g_romAO.proy[3],
++						 g_romAO.radio, g_romAO.fuerza, g_romAO.lejos, (float) g_romAO.depura,
++						 1.0f / (float) s_romAOAncho, 1.0f / (float) s_romAOAlto, (float) aw, (float) ah };
++		dev->SetVertexShaderConstantF(0, kv, 1);
++		dev->SetPixelShader(s_ps1);
++		dev->SetPixelShaderConstantF(0, kp, 3);
++		dev->SetTexture(0, s_romAOProf);
++		dev->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, v, sizeof(v[0]));
++	}
++
++	// 2) se multiplica sobre la imagen (o la reemplaza, en la vista de prueba)
++	dev->SetRenderTarget(0, destino);
++	{
++		float kv[4] = { 0.5f / (float) s_romAOAncho, 0.5f / (float) s_romAOAlto, 0.0f, 0.0f };
++		float kp[4] = { 1.0f / (float) aw, 1.0f / (float) ah, (float) g_romAO.depura, 0.0f };
++		dev->SetVertexShaderConstantF(0, kv, 1);
++		dev->SetPixelShader(s_ps2);
++		dev->SetPixelShaderConstantF(0, kp, 1);
++		dev->SetTexture(0, s_romAOTex);
++		dev->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
++		dev->SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
++		dev->SetRenderState(D3DRS_COLORWRITEENABLE, 0x00000007);
++		if(g_romAO.depura == 0)
++		{
++			dev->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
++			dev->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ZERO);
++			dev->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_SRCCOLOR);
++		}
++		dev->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, v, sizeof(v[0]));
++	}
++	dev->SetTexture(0, NULL);
++	dev->SetDepthStencilSurface(prof);
++
++	estado->Apply();
++	estado->Release();
++	aoSup->Release();
++	destino->Release();
++	if(prof) prof->Release();
++}

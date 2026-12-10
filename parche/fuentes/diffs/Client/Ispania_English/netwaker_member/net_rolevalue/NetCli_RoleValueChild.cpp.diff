@@ -1,0 +1,15 @@
+--- a/Client/Ispania_English/netwaker_member/net_rolevalue/NetCli_RoleValueChild.cpp
++++ b/Client/Ispania_English/netwaker_member/net_rolevalue/NetCli_RoleValueChild.cpp
+@@ -262,6 +262,12 @@
+ 		g_pBagFrame->UpdateCooldown(0, 0);
+ 		g_pCharacterFrame->UpdateCooldown(0, 0);
+ 		g_pUi_SkillBook->UpdateCooldown(0, 0);
++	}
++	else if( ValueName >= EM_RoleValue_GMSkill && ValueName < EM_RoleValue_GMSkill + _MAX_SPSkill_COUNT_ )
++	{
++		// GMTAB-valor: cambio en la pestana Game Master
++		Role->TempData.UpdateInfo.ReSetTalbe = true;
++		CUI_SkillBook::SkillUpdate();
+ 	}
+ 	else if( ValueName >= EM_RoleValue_NormalMagic && ValueName < EM_RoleValue_NormalMagic + _MAX_NormalSkill_COUNT_ )
+ 	{

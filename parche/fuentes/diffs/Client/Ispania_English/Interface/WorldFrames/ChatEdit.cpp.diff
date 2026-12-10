@@ -1,0 +1,11 @@
+--- a/Client/Ispania_English/Interface/WorldFrames/ChatEdit.cpp
++++ b/Client/Ispania_English/Interface/WorldFrames/ChatEdit.cpp
+@@ -2352,7 +2352,7 @@
+ 		target = player;
+ 
+ 	RoleDataEx* Role = CNetGlobal::RoleData();
+-	for (int i = 0; i < _MAX_SPSkill_COUNT_ + _MAX_NormalSkill_COUNT_ + _MAX_NormalSkill_COUNT_; i++)
++	for (int i = 0; i < GMTAB_POS + GMTAB_SLOTS; i = GMTAB_SIGUIENTE(i))	// GMTAB-buscar
+ 	{
+ 		if (Role->PlayerTempData->Skill.AllSkill[i] != MagicID)
+ 			continue;

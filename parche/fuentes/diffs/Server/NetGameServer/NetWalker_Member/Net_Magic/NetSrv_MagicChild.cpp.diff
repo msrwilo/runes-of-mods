@@ -1,0 +1,67 @@
+--- a/Server/NetGameServer/NetWalker_Member/Net_Magic/NetSrv_MagicChild.cpp
++++ b/Server/NetGameServer/NetWalker_Member/Net_Magic/NetSrv_MagicChild.cpp
+@@ -413,6 +413,49 @@
+ 
+ void NetSrv_MagicChild::R_SetMagicPoint      ( BaseItemObject* OwnerObj , int MagicID , int MagicPos )
+ {
++	// GMTAB-tp: subir con puntos de talento una habilidad de la pestana Game Master (mismo calculo que abajo).
++	if( (unsigned)( MagicPos - GMTAB_POS ) < GMTAB_SLOTS )
++	{
++		RoleDataEx *GMOwner = OwnerObj->Role();
++		int GMk = MagicPos - GMTAB_POS;
++		if( GMTAB_ACTIVO( GMOwner ) == false || MagicID == 0 || GMOwner->PlayerTempData->Skill.AllSkill[ MagicPos ] != MagicID )
++		{
++			S_SetMagicPointResult( GMOwner->GUID() , MagicID , MagicPos , EM_MagicPointResult_IDandPosError );
++			return;
++		}
++		float	&GMLv = GMTAB_VALOR( GMOwner , GMTAB_LV( GMk ) );
++		int		&GMTp = GMOwner->TempData.Attr.Ability->TpExp;
++		GameObjDbStructEx* GMMagicDB = GetObjDB( MagicID );
++		if( GMMagicDB == NULL || GMTp == 0 )
++		{
++			S_SetMagicPointResult( GMOwner->GUID() , MagicID , MagicPos , EM_MagicPointResult_OtherError );
++			return;
++		}
++		if( GMMagicDB->MagicCol.MaxSkillLv <= int( GMLv ) )
++		{
++			S_SetMagicPointResult( GMOwner->GUID() , MagicID , MagicPos , EM_MagicPointResult_MaxLvError );
++			return;
++		}
++		int GMExpLv = RangeValue( int( GMLv ) + int( GMMagicDB->MagicCol.ExpTableRate ) - 1 , int( RoleDataEx::JobSkillExpTable.size() ) -1 , 0 );
++		int GMBase = int( RoleDataEx::JobSkillExpTable[ GMExpLv ] );
++		int GMNeed = int( GMBase * ( 1 + int( GMLv ) - GMLv ) + 0.9 );
++		if( GMTp >= GMNeed )
++		{
++			GMTp -= GMNeed;
++			GMLv = float( int( GMLv ) + 1 );
++		}
++		else if( GMBase > 0 )
++		{
++			GMLv = GMLv + float( GMTp ) / GMBase;
++			GMTp = 0;
++		}
++		GMOwner->Net_FixRoleValue( (RoleValueName_ENUM)( EM_RoleValue_GMSkill + GMTAB_LV( GMk ) ) , GMLv );
++		GMOwner->Net_FixRoleValue( EM_RoleValue_TpExp , float( GMTp ) );
++		S_SetMagicPointResult( GMOwner->GUID() , MagicID , MagicPos , EM_MagicPointResult_OK );
++		GMOwner->TempData.UpdateInfo.ReSetTalbe = true;
++		return;
++	}
++
+ 
+     RoleDataEx *Owner = OwnerObj->Role();
+ 
+@@ -821,4 +864,14 @@
+ 	MagicProcessClass::SpellMagic( Owner->GUID() , TargetID , PosX , PosY , PosZ  , BuffSkillID , BuffLv );	
+ 
+ 	S_BuffSkillResult( Owner->GUID() , true );
+-}+}
++
++// GMTAB-stubs (Claude, 6 dic 2026): el motor de dibujo (Rune.lib) ahora llama funciones del cliente (DLSS, clima,
++// sombras; chat de luces). Zone.exe no dibuja nunca: aqui van vacias solo para que enlace.
++void RomClima_Dibuja( void ) {}
++int RomDLSS_Wanted( void ) { return 0; }
++void RomAO_Dibuja( void ) {}
++void RomDLSS_HazN( int , float , float , float , float , float , float , float , float , float , float , float , float ) {}
++int RomDLSS_BeginWorld( const float* , const float* , float* , float* ) { return 0; }
++int RomDLSS_FrameJitter( float* , float* ) { return 0; }
++void RomDLSS_EndWorld( void ) {}

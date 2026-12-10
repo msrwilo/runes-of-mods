@@ -1,0 +1,33 @@
+--- a/Libraries/Union/RoleData/RoleBaseDef.h
++++ b/Libraries/Union/RoleData/RoleBaseDef.h
+@@ -540,6 +540,7 @@
+ 	EM_RoleValue_SPMagic				= 9000 ,   //�k�N����
+ 	EM_RoleValue_NormalMagic			= EM_RoleValue_SPMagic + _MAX_SPSkill_COUNT_ ,   //�k�N����
+ 
++	EM_RoleValue_GMSkill				= 9500 ,	// GMTAB-enum (Claude, 6 dic 2026): AbilityList[GM].SPSkill[0..199], pestana Game Master
+ 	EM_RoleValue_SuitWardrobe			= 10000 ,	//�Ǹ˦��o
+ 	EM_RoleValue_PetCard				= 11000	,	//�d���d��
+     //---------------------------------------------------------------------------------------
+@@ -1927,6 +1928,22 @@
+ //-------------------------------------------------------------------------------------
+ // �ثe�ҷ|�k�N���c
+ //-------------------------------------------------------------------------------------
++
++// GMTAB-defs (Claude, 6 dic 2026): pestana "Game Master" del libro de habilidades.
++// Las habilidades del GM se guardan en la fila AbilityList[EM_Vocation16].SPSkill (Job 15), que ninguna clase usa: [k] = habilidad del casillero k, [GMTAB_LV(k)] = su nivel, mas dos valores del gatito.
++// En el juego viven en Skill.LuaSkill (20 casilleros que el juego no usaba; posiciones 320 a 339 de AllSkill).
++#define GMTAB_SLOTS			_MAX_Lua_Skill_COUNT_
++#define GMTAB_POS			( _MAX_SPSkill_COUNT_ + _MAX_NormalSkill_COUNT_ + _MAX_NormalSkill_COUNT_ + _MAX_EQ_Skill_COUNT_ )
++#define GMTAB_LV(k)			( GMTAB_SLOTS + (k) )
++#define GMTAB_GATO_VEL		190
++#define GMTAB_GATO_TAM		191
++// GMTAB-tam3: tamano de las magias de tamano del GM (las de los datos: 0.5, 2 y 5) -> casillas 191, 192 y 193
++#define GMTAB_TAM_CASILLA(buff)	( (buff) == 500988 ? 191 : (buff) == 502724 ? 192 : (buff) == 502725 ? 193 : -1 )
++#define GMTAB_GATO_BUFF		500979
++#define GMTAB_ACTIVO(R)		( (R)->PlayerBaseData->ManageLV > EM_Management_Nornal && (R)->BaseData.Voc == EM_Vocation_GameMaster )	// GMTAB-v2: solo con la clase GM (Wilo, 6 dic)
++#define GMTAB_VALOR(R,i)	( (R)->PlayerBaseData->AbilityList[ EM_Vocation16 ].SPSkill[ (i) ] )	// GMTAB-v2: fila 15 (Job 15), sin clase; no choca con las del GM
++// Recorre 0..299 (clase) y 320..339 (pestana GM), saltando 300..319 (habilidades de equipo).
++#define GMTAB_SIGUIENTE(i)	( ( (i) + 1 == GMTAB_POS - _MAX_EQ_Skill_COUNT_ ) ? GMTAB_POS : (i) + 1 )
+ 
+ struct SkillStruct
+ {

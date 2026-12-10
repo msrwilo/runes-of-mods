@@ -1,0 +1,105 @@
+--- a/Libraries/Rune Engine/Rune/Engine/Manager/RuEngine_ResourceManager.cpp
++++ b/Libraries/Rune Engine/Rune/Engine/Manager/RuEngine_ResourceManager.cpp
+@@ -1,4 +1,5 @@
+ #include "../../Engine/Manager/RuEngine_ResourceManager.h"
++#include "../../Engine/Manager/RomPerf.h"	// Runes Of Mods B3
+ 
+ // Rune base renderer core
+ #include "../../Engine/Base/RuMaterialBase.h"
+@@ -1247,6 +1248,7 @@
+ 						return texture;
+ #endif //KALYDO
+ 					// not yet done
++					RomPerfScope romPerf("textura", canonicalTextureName);
+ 					IRuTexture *srcTexture = LoadTexture_Internal(canonicalTextureName);
+ 
+ 					if(srcTexture)
+@@ -1501,6 +1503,7 @@
+ 			break;
+ 		}
+ #endif // KALYDO
++		RomPerfScope romPerf("animacion", animationName);
+ 		IRuStream *srcStream = LoadStream_Internal(animationName);
+ 
+ 		if(srcStream)
+@@ -1562,6 +1565,7 @@
+ 			break;
+ 		}
+ #endif //KALYDO
++		RomPerfScope romPerf("animacion", animationName);
+ 		IRuStream *srcStream = LoadStream_Internal(animationName);
+ 
+ 		if(srcStream)
+@@ -1724,6 +1728,7 @@
+ 
+ 	ObjectDesc objDesc;
+ 	CRuEntity *returnedEntity = NULL;
++	RomPerfScope romPerf("entidad", entityName);
+ 
+ 	if(entityName == NULL || entityName[0] == NULL)
+ 	{
+@@ -2215,6 +2220,7 @@
+ 		if(dequeuedTexture)
+ 		{
+ 			// Perform texture conversion
++			RomPerfScope romPerf("textura a la tarjeta", dequeuedTextureKey);
+ 			ConvertTexture_Internal(static_cast<IRuTexture *>(dequeuedTexture), stubTexture, surfaceFormat, maxMipLevel);
+ 
+ 			// Release local reference to texture
+@@ -2241,6 +2247,7 @@
+ 
+ BOOL CRuEngine_ResourceManager::GarbageCollect(PTRVALUE userData)
+ {
++	RomPerfScope romPerf("recolector", "");
+ /*
+ 	char outputStr[2048];
+ 	sprintf(outputStr, "GC Status [obj %d, tex %d]\n", m_objectWorkQueue->ResultCount(), m_textureWorkQueue->ResultCount());
+@@ -2282,6 +2289,13 @@
+ 	sprintf(outputStr, "GC [%d textures @ %d] [%d objects @ %d]\n", m_gc_Texture.Count(), et0, m_gc_Object.Count(), et1);
+ 	OutputDebugString(outputStr);
+ */
++	if(RomPerf_On() && (m_gc_Object.Count() || m_gc_Texture.Count()))
++	{
++		char romTexto[96];
++		sprintf(romTexto, "%d modelos o efectos y %d texturas", m_gc_Object.Count(), m_gc_Texture.Count());
++		RomPerf_Note("recolector tiro", romTexto);
++	}
++
+ 	// Update last GC time
+ 	m_lastGCTime = t;
+ 
+@@ -2388,7 +2402,7 @@
+ 			// Update GC age
+ 			texDesc->m_gcAge += m_timeSinceLastGC;
+ 
+-			if(texDesc->m_gcAge > 20000)
++			if(texDesc->m_gcAge > (DWORD) RomPerf_CacheMs())
+ 			{
+ 				m_gc_Texture.Add(texDesc->m_texture);
+ 			}
+@@ -2406,7 +2420,7 @@
+ 	{
+ 		objDesc->m_gcAge += m_timeSinceLastGC;
+ 
+-		if(objDesc->m_gcAge > 20000)
++		if(objDesc->m_gcAge > (DWORD) RomPerf_CacheMs())
+ 		{
+ 			m_gc_Object.Add(objDesc->m_object);
+ 		}
+@@ -2417,7 +2431,7 @@
+ 		{
+ 			objDesc->m_gcAge += m_timeSinceLastGC;
+ 
+-			if(objDesc->m_gcAge > 20000)
++			if(objDesc->m_gcAge > (DWORD) RomPerf_CacheMs())
+ 			{
+ 				m_gc_Object.Add(objDesc->m_object);
+ 			}
+@@ -2486,6 +2500,7 @@
+ 
+ IRuStream *CRuEngine_ResourceManager::LoadStream_Internal(const char *streamName, bool boLoadAllData)
+ {
++	RomPerfScope romPerf("archivo", streamName);
+ 	m_filePackage_CS->Enter();
+ 
+ 	IRuStream *stream = m_filePackage->GetIRuStream(streamName, boLoadAllData);

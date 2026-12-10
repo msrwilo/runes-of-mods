@@ -1,0 +1,123 @@
+--- a/Libraries/Rune Engine/Rune/Engine/Manager/RuEngine_InstanceManager.cpp
++++ b/Libraries/Rune Engine/Rune/Engine/Manager/RuEngine_InstanceManager.cpp
+@@ -1,6 +1,18 @@
+ #include "../../Engine/Manager/RuEngine_InstanceManager.h"
+ 
+ #include "../../Engine/Texture/RuTextureUtility.h"
++#include "../../Engine/Manager/RomPerf.h"	// Runes Of Mods B3-3
++
++// Runes Of Mods B3-3: apunta en el medidor un paso de un bufer si paso de 1 ms
++static void RomBufer(const char *tipo, long long t0, UINT32 bytes, BOOL dinamico)
++{
++	if(t0 && RomPerf_Over(t0, 1.0f))
++	{
++		char texto[64];
++		sprintf(texto, "%u bytes%s", bytes, dinamico ? ", dinamico" : ", fijo");
++		RomPerf_Since(tipo, texto, t0);
++	}
++}
+ 
+ #pragma managed(push, off)
+ 
+@@ -261,7 +273,10 @@
+ 		if(vertexBuffer == NULL)
+ 		{
+ 			// Create vertex buffer
++			long long romT0 = RomPerf_On() ? RomPerf_Ticks() : 0;
+ 			vertexBuffer = vbIsDynamic ? m_engine->CreateDynamicVertexBuffer(requiredVBSize) : m_engine->CreateVertexBuffer(requiredVBSize);
++			RomBufer("crear bufer de vertices", romT0, requiredVBSize, vbIsDynamic);
++			RomPerf_Count(2, requiredVBSize);
+ 
+ 			// If vertex buffer creation failed, return
+ 			if(vertexBuffer == NULL)
+@@ -282,6 +297,18 @@
+ 			if(vertexBuffer->GetIteration() != mesh->GetMeshIteration())
+ 			{
+ 				// Iteration numbers are different, so re-instance the vertex buffer
++				// Runes Of Mods B3-3: un bufer fijo que la tarjeta puede estar usando no se bloquea: se cambia por uno nuevo
++				if(!vbIsDynamic && RomPerf_BufferRename())
++				{
++					IRuVertexBuffer *romNuevo = m_engine->CreateVertexBuffer(requiredVBSize);
++					if(romNuevo)
++					{
++						ruSAFE_RELEASE(vertexBuffer);
++						vertexBuffer = romNuevo;
++						vbPool->Replace(meshKey, meshKeyHash, vertexBuffer);
++						RomPerf_Count(3, requiredVBSize);
++					}
++				}
+ 				reinstanceVB = TRUE;
+ 			}
+ 		}
+@@ -292,7 +319,11 @@
+ 		// Re-instance if necessary
+ 		if(reinstanceVB)
+ 		{
++			long long romT1 = RomPerf_On() ? RomPerf_Ticks() : 0;
+ 			void *verticesOut = vertexBuffer->Lock();
++			RomBufer("bloquear bufer de vertices", romT1, requiredVBSize, vbIsDynamic);
++			RomPerf_Count(0, requiredVBSize);
++			romT1 = RomPerf_On() ? RomPerf_Ticks() : 0;
+ 
+ 			if(verticesOut)
+ 			{
+@@ -307,6 +338,7 @@
+ 				}
+ 
+ 				vertexBuffer->Unlock();
++				RomBufer("copiar vertices", romT1, requiredVBSize, vbIsDynamic);
+ 
+ 				// Update iteration number
+ 				vertexBuffer->SetIteration(mesh->GetMeshIteration());
+@@ -361,7 +393,10 @@
+ 	if(indexBuffer == NULL)
+ 	{
+ 		// Create index buffer
++		long long romT0 = RomPerf_On() ? RomPerf_Ticks() : 0;
+ 		indexBuffer = ibIsDynamic ? m_engine->CreateDynamicIndexBuffer(ibSize) : m_engine->CreateIndexBuffer(ibSize);
++		RomBufer("crear bufer de indices", romT0, ibSize, ibIsDynamic);
++		RomPerf_Count(2, ibSize);
+ 
+ 		// If index buffer creation failed, return
+ 		if(indexBuffer == NULL)
+@@ -382,6 +417,18 @@
+ 		if(indexBuffer->GetIteration() != meshTopology->GetIteration())
+ 		{
+ 			// Iteration numbers are different, so re-instance the index buffer
++			// Runes Of Mods B3-3: igual que con los vertices
++			if(!ibIsDynamic && RomPerf_BufferRename())
++			{
++				IRuIndexBuffer *romNuevo = m_engine->CreateIndexBuffer(ibSize);
++				if(romNuevo)
++				{
++					ruSAFE_RELEASE(indexBuffer);
++					indexBuffer = romNuevo;
++					m_ibHash->Replace(topologyKey, topologyKeyHash, indexBuffer);
++					RomPerf_Count(3, ibSize);
++				}
++			}
+ 			reinstanceIB = TRUE;
+ 		}
+ 	}
+@@ -393,7 +440,10 @@
+ 	if(reinstanceIB && meshTopology->GetIndices() && meshTopology->GetNumIndices() > 0)
+ 	{
+ 		// Lock index buffer
++		long long romT1 = RomPerf_On() ? RomPerf_Ticks() : 0;
+ 		UINT16 *indicesOut = reinterpret_cast<UINT16 *>(indexBuffer->Lock());
++		RomBufer("bloquear bufer de indices", romT1, ibSize, ibIsDynamic);
++		RomPerf_Count(1, ibSize);
+ 
+ 		if(indicesOut)
+ 		{
+@@ -404,7 +454,9 @@
+ 			indexBuffer->Unlock();
+ 
+ 			// Update iteration number
+-			indexBuffer->SetIteration(mesh->GetMeshIteration());
++			// Runes Of Mods B3-3: se compara contra la version de la topologia (arriba), asi que esa es la que se guarda.
++			// El original guardaba la de la malla: con mallas que cambian de vertices rellenaba los indices en cada cuadro.
++			indexBuffer->SetIteration(RomPerf_BufferRename() ? meshTopology->GetIteration() : mesh->GetMeshIteration());
+ 		}
+ 		else
+ 		{

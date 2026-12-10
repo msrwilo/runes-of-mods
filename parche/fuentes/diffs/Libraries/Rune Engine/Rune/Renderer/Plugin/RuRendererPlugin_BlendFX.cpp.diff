@@ -1,0 +1,306 @@
+--- a/Libraries/Rune Engine/Rune/Renderer/Plugin/RuRendererPlugin_BlendFX.cpp
++++ b/Libraries/Rune Engine/Rune/Renderer/Plugin/RuRendererPlugin_BlendFX.cpp
+@@ -13,6 +13,241 @@
+ ruRTTI_DEFINE_SUBCLASS(CRuRendererPlugin_BlendFX, IRuObject)
+ ruHEAP_DEFINE_SUBCLASS(CRuRendererPlugin_BlendFX, "CRuRendererPlugin_BlendFX", "IRuObject")
+ ruCLASSGUID_DEFINE(CRuRendererPlugin_BlendFX, 0xFCED5EDB, 0x93D34f24, 0x8392DF70, 0x9ADEC5E1)
++
++// ************************************************************************************************************************************************************
++
++// Runes Of Mods (5 dic 2026): follaje con borde suave.
++// El pelo no sale con dientes de sierra en DLAA porque el paperdoll le pone ruPARAMTYPE_MATERIAL_SMOOTHBLEND y este plugin
++// lo dibuja dos veces: opaco donde el alfa pasa de 250 y, encima, la orilla mezclada sin escribir profundidad.
++// Los modelos de vegetacion ya traen esa marca guardada, pero solo un tercio la tiene encendida (medido en los .ros).
++// Aqui se enciende para el resto, leyendo los datos del material y no objeto por objeto:
++//   - sombreador ruSHADER_STATIC (el pasto sembrado usa otro, que no obedece la prueba de alfa del material),
++//   - prueba de alfa "mayor que" con valor entre 1 y 249, sin mezcla ni translucidez propias,
++//   - textura difusa en una carpeta \vegetation\ o con tree, leaf, leaves, plant, bush o grass en el nombre.
++// Se apaga con rom_luces.ini, seccion [follaje], activo=0 (se lee una vez, al primer cuadro).
++
++#include <stdio.h>
++#include <string.h>
++
++struct RomFollajeVisto
++{
++	const IRuMaterial*					m_material;
++	DWORD								m_guid;
++	DWORD								m_cuando;
++	INT32								m_estado;				// 0 = todavia no se sabe, 1 = no es follaje, 2 = follaje ya marcado
++};
++
++static RomFollajeVisto					s_romFollajeVisto[4096];
++static INT32							s_romFollajeMarcados = 0;
++
++static void RomFollaje_Log(const char *texto)
++{
++	FILE *f = fopen("rom_luz.log", "a");
++	if(f)
++	{
++		fprintf(f, "follaje: %s\n", texto);
++		fclose(f);
++	}
++}
++
++static BOOL RomFollaje_Activo()
++{
++	static INT32 s_leido = 0;
++	static BOOL s_activo = TRUE;
++
++	if(s_leido == 0)
++	{
++		s_leido = 1;
++
++		// rom_luces.ini vive junto al ejecutable; si no existe o no trae la clave, queda encendido
++		char ruta[MAX_PATH + 32];
++		DWORD largo = GetModuleFileNameA(NULL, ruta, MAX_PATH);
++		if(largo > 0 && largo < MAX_PATH)
++		{
++			char *barra = strrchr(ruta, '\\');
++			if(barra)
++			{
++				strcpy(barra + 1, "rom_luces.ini");
++				s_activo = GetPrivateProfileIntA("follaje", "activo", 1, ruta) ? TRUE : FALSE;
++			}
++		}
++
++		RomFollaje_Log(s_activo ? "borde suave encendido" : "borde suave apagado por rom_luces.ini");
++	}
++
++	return s_activo;
++}
++
++// Devuelve 0 si todavia no se puede saber (textura sin cargar), 1 si no es follaje y 2 si lo es
++static INT32 RomFollaje_Clasifica(IRuMaterial *material, char *nombreOut, INT32 nombreOutSize)
++{
++	nombreOut[0] = 0;
++
++	// Con un sombreador prestado (resaltado, por ejemplo) no se decide nada
++	if(material->GetShaderOverride())
++	{
++		return 0;
++	}
++
++	IRuShader *shader = material->GetShader();
++	const char *shaderName = shader ? shader->GetShaderName() : NULL;
++	if(shaderName == NULL || strcmp(shaderName, "ruSHADER_STATIC") != 0)
++	{
++		return 1;
++	}
++
++	// Modo de prueba alfa y de mezcla del material
++	CRuParameterBlock *paramBlock = material->GetParameterBlock();
++	UINT64 param;
++
++	if(paramBlock->GetParameter(ruPARAMTYPE_MATERIAL_ALPHATESTMODE, param))
++	{
++		if(param != ruALPHATESTMODE_GREATER && param != ruALPHATESTMODE_GREATEREQUAL)
++		{
++			return 1;
++		}
++	}
++
++	// Sin valor propio vale el de fabrica del renderizador (150)
++	UINT32 alphaTestValue = 150;
++	if(paramBlock->GetParameter(ruPARAMTYPE_MATERIAL_ALPHATESTVALUE, param))
++	{
++		alphaTestValue = static_cast<UINT32>(param);
++	}
++
++	if(alphaTestValue == 0 || alphaTestValue >= 250)
++	{
++		return 1;
++	}
++
++	if(paramBlock->GetParameter(ruPARAMTYPE_MATERIAL_TRANSLUCENT, param) && param != 0)
++	{
++		return 1;
++	}
++
++	if(paramBlock->GetParameter(ruPARAMTYPE_MATERIAL_ALPHAMODE, param) && param != ruALPHAMODE_NORMAL)
++	{
++		return 1;
++	}
++
++	if(paramBlock->GetParameter(ruPARAMTYPE_MATERIAL_ZWRITEMODE, param) && param == ruZWRITEMODE_DISABLE)
++	{
++		return 1;
++	}
++
++	// Nombre de la textura difusa, en minusculas y con diagonales invertidas
++	IRuBaseTexture *texture = material->GetTexture(ruTEXCHANNEL_DIFFUSEMAP);
++	if(texture == NULL)
++	{
++		return 0;
++	}
++
++	const char *textureName = texture->GetTextureName();
++	if(textureName == NULL || textureName[0] == 0)
++	{
++		return 1;
++	}
++
++	char nombre[260];
++	INT32 k = 0;
++	for(; textureName[k] && k < 259; ++k)
++	{
++		char c = textureName[k];
++		if(c >= 'A' && c <= 'Z')
++		{
++			c = static_cast<char>(c + 32);
++		}
++		else if(c == '/')
++		{
++			c = '\\';
++		}
++		nombre[k] = c;
++	}
++	nombre[k] = 0;
++
++	// Lo que trae la palabra y no es planta: "streetlamp" contiene "tree"; la planta procesadora de Laprig y
++	// la carpeta varanas\plant son edificios; efectos, personajes y texturas de brillo se quedan fuera
++	static const char *excluye[] = { "\\fx\\", "\\character\\", "\\interface\\", "street", "processing_plant", "\\varanas\\plant\\", "_glow" };
++	for(INT32 i = 0; i < static_cast<INT32>(sizeof(excluye) / sizeof(excluye[0])); ++i)
++	{
++		if(strstr(nombre, excluye[i]) != NULL)
++		{
++			return 1;
++		}
++	}
++
++	static const char *incluye[] = { "\\vegetation\\", "tree", "leaf", "leaves", "plant", "bush", "grass" };
++	for(INT32 i = 0; i < static_cast<INT32>(sizeof(incluye) / sizeof(incluye[0])); ++i)
++	{
++		if(strstr(nombre, incluye[i]) != NULL)
++		{
++			// Para la bitacora, el final del nombre
++			const char *cola = (k > nombreOutSize - 1) ? nombre + k - (nombreOutSize - 1) : nombre;
++			strncpy(nombreOut, cola, nombreOutSize - 1);
++			nombreOut[nombreOutSize - 1] = 0;
++
++			return 2;
++		}
++	}
++
++	return 1;
++}
++
++// TRUE si el material es follaje: en ese caso le deja encendida la marca de borde suave y ya no vuelve a pasar por aqui
++static BOOL RomFollaje_Es(IRuMaterial *material)
++{
++	DWORD ahora = GetTickCount();
++	DWORD guid = material->GetGUID().HashCode();
++	RomFollajeVisto &visto = s_romFollajeVisto[(reinterpret_cast<size_t>(material) >> 4) & 4095];
++
++	if(visto.m_material == material && visto.m_guid == guid)
++	{
++		if(visto.m_estado == 2)
++		{
++			// Ya se habia marcado y alguien le quito la marca: se vuelve a poner sin reclasificar
++			// (su prueba de alfa ya esta en 250 y la clasificacion lo rechazaria)
++			material->GetParameterBlock()->SetParameter(ruPARAMTYPE_MATERIAL_SMOOTHBLEND, TRUE);
++			return TRUE;
++		}
++
++		// Ya se vio que no es follaje, o se pregunto hace menos de un segundo y la textura seguia sin cargar
++		if(visto.m_estado == 1 || (ahora - visto.m_cuando) < 1000)
++		{
++			return FALSE;
++		}
++	}
++
++	char nombre[72];
++	INT32 estado = RomFollaje_Clasifica(material, nombre, static_cast<INT32>(sizeof(nombre)));
++
++	visto.m_material = material;
++	visto.m_guid = guid;
++	visto.m_cuando = ahora;
++	visto.m_estado = estado;
++
++	if(estado != 2)
++	{
++		return FALSE;
++	}
++
++	// La marca queda en el material, igual que hace el paperdoll con el pelo
++	material->GetParameterBlock()->SetParameter(ruPARAMTYPE_MATERIAL_SMOOTHBLEND, TRUE);
++
++	++s_romFollajeMarcados;
++	if(s_romFollajeMarcados <= 80)
++	{
++		RomFollaje_Log(nombre);
++	}
++	else if((s_romFollajeMarcados % 500) == 0)
++	{
++		char linea[64];
++		_snprintf(linea, sizeof(linea) - 1, "van %d materiales marcados", s_romFollajeMarcados);
++		linea[sizeof(linea) - 1] = 0;
++		RomFollaje_Log(linea);
++	}
++
++	return TRUE;
++}
+ 
+ // ************************************************************************************************************************************************************
+ 
+@@ -67,6 +302,31 @@
+ 	CRuCamera *camera = submittedArgs->m_camera;
+ 	CRuEntity *entity = submittedArgs->m_entity;
+ 
++	// Runes Of Mods (3 dic 2026): el ajuste "smoothblend:enable" existia en las opciones pero nadie lo leia.
++	// Apagado, no se dibuja la segunda pasada de borde suave (pelo y cabeza): una orden de dibujo menos por pieza.
++	{
++		static DWORD s_romLeido = 0;
++		static BOOL s_romActivo = TRUE;
++		DWORD ahora = GetTickCount();
++		if(s_romLeido == 0 || ahora - s_romLeido > 500)
++		{
++			RuPropertyType romValor;
++			s_romLeido = ahora ? ahora : 1;
++			s_romActivo = TRUE;
++			if(g_ruEngineSettings->GetSetting("smoothblend:enable", romValor))
++			{
++				s_romActivo = boost::get<BOOL>(romValor);
++			}
++		}
++		if(s_romActivo == FALSE)
++		{
++			return TRUE;
++		}
++	}
++
++	// Runes Of Mods (5 dic 2026): el follaje tambien lleva borde suave (ver RomFollaje_Es, arriba)
++	BOOL romFollaje = RomFollaje_Activo();
++
+ 	if(entity->GetType().IsSubClassOf(IRuEntity_Renderable::Type()))
+ 	{
+ 		IRuEntity_Renderable *renderableEntity = static_cast<IRuEntity_Renderable *>(entity);
+@@ -77,14 +337,25 @@
+ 			IRuMesh *mesh = NULL;
+ 			IRuMaterial *material = NULL;
+ 
+-			if(renderableEntity->GetMesh(i, &mesh, &material))
++			if(renderableEntity->GetMesh(i, &mesh, &material) && mesh && material)
+ 			{
++				// Runes Of Mods (5 dic 2026): antes solo entraba el material que ya traia la marca; la vegetacion la trae
++				// guardada en apagado, asi que el material sin marca (o con ella apagada) se clasifica por sus datos
+ 				UINT64 param;
++				BOOL smoothBlend = FALSE;
++
+ 				if(material->GetParameterBlock()->GetParameter(ruPARAMTYPE_MATERIAL_SMOOTHBLEND, param))
+ 				{
+-					BOOL smoothBlend = static_cast<BOOL>(param);
+-
+-					if(smoothBlend != false)
++					smoothBlend = static_cast<BOOL>(param);
++				}
++
++				if(smoothBlend == FALSE && romFollaje)
++				{
++					smoothBlend = RomFollaje_Es(material);
++				}
++
++				{
++					if(smoothBlend != FALSE)
+ 					{
+ 						const CRuGUID &matGUID = material->GetGUID();
+ 

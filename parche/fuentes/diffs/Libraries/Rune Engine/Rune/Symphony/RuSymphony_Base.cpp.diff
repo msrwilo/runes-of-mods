@@ -1,0 +1,26 @@
+--- a/Libraries/Rune Engine/Rune/Symphony/RuSymphony_Base.cpp
++++ b/Libraries/Rune Engine/Rune/Symphony/RuSymphony_Base.cpp
+@@ -1,6 +1,7 @@
+ #include "../Symphony/RuSymphony_Base.h"
+ #include "../Core/Stream/RuStreamIO.h"
+ #include "../Engine/Manager/RuEngine_ResourceManager_Base.h"
++#include "../Engine/Manager/RomPerf.h"	// Runes Of Mods B3
+ #include <string.h>
+ #pragma managed(push, off)
+ // ************************************************************************************************************************************************************
+@@ -153,6 +154,7 @@
+ 	if (m_fmodSystem == NULL)
+ 		return NULL;
+ 
++	RomPerfScope romPerf("sonido", soundPath);
+ 	IRuStream* sampleStream = g_ruResourceManager->LoadStream(soundPath);
+ 	if (sampleStream == NULL)
+ 		return NULL;
+@@ -232,6 +234,7 @@
+ 	if (distance > maxThreshold)
+ 		return NULL;
+ 
++	RomPerfScope romPerf("sonido", soundPath);
+ 	IRuStream* sampleStream = g_ruResourceManager->LoadStream(soundPath);
+ 	if (sampleStream == NULL)
+ 		return NULL;

@@ -10,7 +10,7 @@ Create your own account after restoring.
 | `ROM_Global.bak` | `ROM_GlobalDB` | NPC placement |
 | `ROM_Import.bak` | `ROM_ImportDB` | diamond shop, bonuses |
 | `ROM_WorldLog.bak` | `ROM_WorldLog` | logs |
-| `ObjectEdit.bak` | `ObjectData` | item/NPC editor workbench (large, optional for playing) |
+| *(ObjectEdit.bak)* | `ObjectData` | editor workbench: separate optional package `ROM-Database-ObjectData`, not needed to play |
 
 ## Restore
 Install SQL Server Express (instance `SQLEXPRESS`), then in SSMS or `sqlcmd`, for each file:

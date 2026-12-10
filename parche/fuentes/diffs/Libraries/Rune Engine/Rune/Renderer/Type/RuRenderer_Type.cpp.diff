@@ -1,0 +1,27 @@
+--- a/Libraries/Rune Engine/Rune/Renderer/Type/RuRenderer_Type.cpp
++++ b/Libraries/Rune Engine/Rune/Renderer/Type/RuRenderer_Type.cpp
+@@ -5,6 +5,7 @@
+ */
+ 
+ #include "../../Renderer/Type/RuRenderer_Type.h"
++#include "../../Engine/Manager/RomPerf.h"	// Runes Of Mods B3-2
+ 
+ #pragma managed(push, off)
+ 
+@@ -455,7 +456,7 @@
+ {
+ 	// Trigger execute event on all descendants
+ 	CRuKeyHash<CRuGUID> triggerHash(128);
+-	this->RunExecuteTrigger(triggerHash, 0);
++	{ RomPerfScope romPerf("disparadores", ""); this->RunExecuteTrigger(triggerHash, 0); }
+ 
+ 	// Perform actual execution
+ 	CRuKeyHash<PTRVALUE> executionMap(128);
+@@ -511,6 +512,7 @@
+ 				if(m_runtime_ExecutionArray[i]->ReadyToExecute(executionMap))
+ 				{
+ 					// Execute node, add it to execution map, and remove it from the execution array
++					RomPerfScope romPerf("nodo", m_runtime_ExecutionArray[i]->GetType().GetTypeName());
+ 					m_runtime_ExecutionArray[i]->Execute(executionMap);
+ 					executionMap.Add(reinterpret_cast<PTRVALUE>(m_runtime_ExecutionArray[i]));
+ 					m_runtime_ExecutionArray[i] = NULL;

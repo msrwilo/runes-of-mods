@@ -1,0 +1,86 @@
+--- a/Libraries/Rune Engine/Rune/Scene/Terrain/RuEntity_Environment.cpp
++++ b/Libraries/Rune Engine/Rune/Scene/Terrain/RuEntity_Environment.cpp
+@@ -4,6 +4,7 @@
+ #include "../../Helper/RuHelper_Entity.h"
+ 
+ #include "../../Renderer/RuRenderer.h"
++#include "../../Renderer/RendererNode/RomSombra.h"	// Runes Of Mods S5
+ 
+ #pragma unmanaged
+ 
+@@ -206,11 +207,58 @@
+ 			}
+ 		}
+ 
++		// Runes Of Mods S5: el sol (de noche, la luna) recorre el cielo segun la hora del mundo.
++		// Cuando se ha movido medio grado se vuelven a aplicar las luces.
++		float romHacia[3];
++		BOOL romArco = RomSombra_Arco(romHacia) ? TRUE : FALSE;
++		{
++			static float s_romUltimo[3] = { 0.0f, 0.0f, 0.0f };
++			static BOOL s_romHabia = FALSE;
++			float romPunto = romHacia[0] * s_romUltimo[0] + romHacia[1] * s_romUltimo[1] + romHacia[2] * s_romUltimo[2];
++			if(romArco != s_romHabia || (romArco && romPunto < 0.99996f))
++			{
++				s_romHabia = romArco;
++				s_romUltimo[0] = romHacia[0]; s_romUltimo[1] = romHacia[1]; s_romUltimo[2] = romHacia[2];
++				++m_iteration;
++			}
++		}
++
++		// Runes Of Mods S6: con el cielo nublado (lluvia o nieve) el sol pesa menos y la niebla se acerca
++		float romNub = g_romClima.nublado;
++		{
++			static float s_romNubAntes = 0.0f;
++			if(fabs(romNub - s_romNubAntes) > 0.02f || (romNub != s_romNubAntes && (romNub <= 0.0f || romNub >= 1.0f)))
++			{
++				s_romNubAntes = romNub;
++				++m_iteration;
++			}
++		}
++
++		// Runes Of Mods C2 (3 dic 2026): la noche oscurece de verdad (el juego casi no la oscurecia). No en interiores cerrados.
++		float romOsc = RomOscuridad() * (g_romInterior ? 0.0f : 1.0f);	// noche o cueva (mazmorra)
++		{
++			static float s_romOscAntes = 0.0f;
++			if(fabs(romOsc - s_romOscAntes) > 0.01f || (romOsc != s_romOscAntes && (romOsc <= 0.0f || romOsc >= 0.85f)))
++			{
++				s_romOscAntes = romOsc;
++				{ static int s_n = 0; if(s_n < 40) { ++s_n; char l[96]; _snprintf(l, 95, "cueva: ambiente osc %.2f (aplica %d)", romOsc, (int) (m_iteration != m_lastApplyIteration)); l[95] = 0; RomSombra_Log(l); } }
++				++m_iteration;
++			}
++		}
++
+ 		// Apply lighting values into system
+ 		if(m_iteration != m_lastApplyIteration)
+ 		{
++			color_Ambient.m_r *= 1.0f - 0.72f * romOsc; color_Ambient.m_g *= 1.0f - 0.66f * romOsc; color_Ambient.m_b *= 1.0f - 0.50f * romOsc;
++			color_Primary.m_r *= 1.0f - 0.85f * romOsc; color_Primary.m_g *= 1.0f - 0.80f * romOsc; color_Primary.m_b *= 1.0f - 0.65f * romOsc;
++			color_Secondary.m_r *= 1.0f - 0.80f * romOsc; color_Secondary.m_g *= 1.0f - 0.75f * romOsc; color_Secondary.m_b *= 1.0f - 0.60f * romOsc;
++			color_Fog.m_r *= 1.0f - 0.70f * romOsc; color_Fog.m_g *= 1.0f - 0.66f * romOsc; color_Fog.m_b *= 1.0f - 0.52f * romOsc;
++			color_Specular = color_Specular * (1.0f - 0.60f * romOsc);
++			color_Primary = color_Primary * (1.0f - 0.55f * romNub);
++			color_Specular = color_Specular * (1.0f - 0.60f * romNub);
+ 			// Set light direction
+ 			m_envLight0->SetDirection(RuMathHelper_GenerateLightingVector(theta_Standard, phi_Standard));
++			if(romArco) m_envLight0->SetDirection(CRuVector3(-romHacia[0], -romHacia[1], -romHacia[2]));	// Runes Of Mods S5
+ 
+ 			// Make secondary light direction opposite primary light
+ 			REAL fraction = ruPI * 2.0f / 3.0f;
+@@ -241,6 +289,8 @@
+ 
+ 			fog_Start = fog_Start * m_camera->GetFarPlaneDistance();
+ 			fog_End = fog_End * m_camera->GetFarPlaneDistance();
++			fog_Start *= 1.0f - 0.75f * romNub;		// Runes Of Mods S6
++			fog_End *= 1.0f - 0.45f * romNub;
+ 
+ 			// Set fog parameters into the scene parameter block
+ 			if(m_fogOverride_Enable)
+@@ -263,6 +313,7 @@
+ 
+ 			// Set specular direction
+ 			g_ruRenderer->SetSpecularDirection(RuMathHelper_GenerateLightingVector(theta_Specular, phi_Specular) * -1.0f);
++			if(romArco) g_ruRenderer->SetSpecularDirection(CRuVector3(romHacia[0], romHacia[1], romHacia[2]));	// Runes Of Mods S5
+ 
+ 			// Set lighting prop
+ 			g_ruRenderer->SetLightingProp(m_lightFrame);

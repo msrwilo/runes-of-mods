@@ -1,0 +1,11 @@
+--- a/Libraries/Rune Engine/Rune/Renderer/RendererNode/RuRendererNode_RenderContext.h
++++ b/Libraries/Rune Engine/Rune/Renderer/RendererNode/RuRendererNode_RenderContext.h
+@@ -190,6 +190,8 @@
+ 
+ 	IRuObject*								GetRenderTarget();
+ 	BOOL									SetRenderTarget(IRuObject *renderTarget);
++	// Runes Of Mods (3 dic 2026): profundidad propia para destinos mas grandes que la pantalla (NULL = la de siempre). No toma referencia.
++	void									RomSetDepthStencilSurface(IRuSurface *superficie) { m_depthStencilSurface = superficie; }
+ 	BOOL									SetViewport(IRuViewport *viewport);
+ 	BOOL									SetDefaultClearParameters(DWORD clearFlags, RUCOLOR color, REAL z, DWORD stencil);
+ 	BOOL									SetScissorRect(CRuRectangle *scissorRect);

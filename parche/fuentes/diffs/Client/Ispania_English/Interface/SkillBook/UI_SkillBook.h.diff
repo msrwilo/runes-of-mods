@@ -1,0 +1,10 @@
+--- a/Client/Ispania_English/Interface/SkillBook/UI_SkillBook.h
++++ b/Client/Ispania_English/Interface/SkillBook/UI_SkillBook.h
+@@ -113,6 +113,7 @@
+ 		ST_SubJob,
+ 		ST_SP,
+ 		ST_Pet,
++		ST_GM,		// GMTAB-tipo: pestana Game Master (en Lua, tipo 6)
+ 		ST_Count,
+ 	};
+ 

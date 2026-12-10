@@ -1,0 +1,53 @@
+--- a/Client/Ispania_English/sprite/rolesprite.cpp
++++ b/Client/Ispania_English/sprite/rolesprite.cpp
+@@ -2,6 +2,17 @@
+ #include "sprite.h"
+ #include "../mainproc/NetGlobal.h"
+ #include "../ErrorList/errorlist.h"
++
++// GMTAB-tam (Claude, 6 dic 2026): tamano del gatito elegido por el GM en la pestana Game Master.
++// GameMain pone aqui la funcion que decide (este modulo no conoce al jugador).
++float (*g_GMTabEscalaBuff)( CRoleSprite* sprite, int buffID, float escala ) = NULL;
++static float GMTab_EscalaBuff( CRoleSprite* sprite, GameObjDbStruct* itemDB )
++{
++	float escala = itemDB->MagicBase.ModelSize;
++	if ( g_GMTabEscalaBuff )
++		escala = g_GMTabEscalaBuff( sprite, itemDB->GUID, escala );
++	return escala;
++}
+ //#include "../Tools/String/String.h"
+ 
+ #define JUMP_RISINGIMPULSE					60.0f
+@@ -5194,8 +5205,8 @@
+ 	}
+ 
+ 	// �Y��
+-	if ( itemDB->MagicBase.ModelSize != 1.0f ) {
+-		float scale = min(max(itemDB->MagicBase.ModelSize, 0.1f), 10.0f);
++	if ( GMTab_EscalaBuff( this, itemDB ) != 1.0f ) {
++		float scale = min(max(GMTab_EscalaBuff( this, itemDB ), 0.1f), 10.0f);
+ 
+ 		// �N�W�@�����Y�񪬺A����
+ 		ClearController(eSpriteController_Scale);
+@@ -5673,8 +5684,8 @@
+ 				}
+ 
+ 				// �Y��
+-				if ( itemDB->MagicBase.ModelSize != 1.0f ) {
+-					float scale = min(max(itemDB->MagicBase.ModelSize, 0.1f), 10.0f);
++				if ( GMTab_EscalaBuff( this, itemDB ) != 1.0f ) {
++					float scale = min(max(GMTab_EscalaBuff( this, itemDB ), 0.1f), 10.0f);
+ 					ClearController(eSpriteController_Scale);
+ 					AddController(eSpriteController_Scale, 1.0f, m_appnedScale, m_appnedScale/scale);
+ 				}
+@@ -5752,8 +5763,8 @@
+ 			}
+ 
+ 			// �Y��
+-			if ( itemDB->MagicBase.ModelSize != 1.0f ) {
+-				float scale = min(max(itemDB->MagicBase.ModelSize, 0.1f), 10.0f);
++			if ( GMTab_EscalaBuff( this, itemDB ) != 1.0f ) {
++				float scale = min(max(GMTab_EscalaBuff( this, itemDB ), 0.1f), 10.0f);
+ 				ClearController(eSpriteController_Scale);
+ 				AddController(eSpriteController_Scale, 1.0f, m_appnedScale, m_appnedScale/scale);
+ 			}

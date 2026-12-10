@@ -1,0 +1,445 @@
+--- a/Client/Ispania_English/mainproc/GameMain.cpp
++++ b/Client/Ispania_English/mainproc/GameMain.cpp
+@@ -2,6 +2,12 @@
+ #include <stdlib.h>  //Include for C Runtime Invalid Parameter Check (see MSDN: "_set_invalid_parameter_handler")
+ #include <process.h>
+ #include "GameMain.h"
++
++// Runes Of Mods S5 (3 dic 2026): minuto del ciclo de dia y noche para el motor (Rune\Renderer\RendererNode\RomSombra.h)
++void RomSombra_Hora(float minuto);
++float RomSombra_HoraModo();
++void RomCueva_Zona(int zona);	// Runes Of Mods etapa 2: mazmorras oscuras
++float g_romMinutoForzado = -1.0f;		// ROM_Hora(100 + minuto) lo fija; ROM_Hora(0 a 4) lo suelta
+ #include <shellapi.h>
+ #include <psapi.h>
+ #include "../netwaker_member/NetWakerClientInc.h"
+@@ -1231,6 +1237,11 @@
+ 	m_lastCastSpellTime = 0.0;
+ 
+ 	m_moveState.Bytes = 0;
++	m_padMoveX = 0.0f;
++	m_padLockId = 0;
++	m_padRecenter = false;
++	m_padMoveZ = 0.0f;
++	m_padWalk = false;
+ 
+ 	m_mouseMove.enable = false;
+ 	m_mouseMove.distance = 0.0f;
+@@ -1744,6 +1755,33 @@
+ 			else
+ 				m_timeGroup = 3;
+ 			break;
++		}
++
++		// Runes Of Mods S5: minuto del ciclo (0 a 240) para el arco del sol
++		{
++			float romMinuto;
++			if (g_romMinutoForzado >= 0.0f)
++			{
++				romMinuto = g_romMinutoForzado;
++				m_currentGameTime = (int)romMinuto;
++				m_timeGroup = romMinuto < 30.0f ? 0 : (romMinuto < 120.0f ? 1 : (romMinuto < 150.0f ? 2 : 3));
++			}
++			else if (m_timeGroupType == 0 && RomSombra_HoraModo() >= 0.0f)
++			{
++				romMinuto = RomSombra_HoraModo();
++				m_currentGameTime = (int)romMinuto;
++				m_timeGroup = romMinuto < 30.0f ? 0 : (romMinuto < 120.0f ? 1 : (romMinuto < 150.0f ? 2 : 3));
++			}
++			else if (m_timeGroupType >= 1 && m_timeGroupType <= 4)
++			{
++				static const float romMedio[4] = { 15.0f, 75.0f, 135.0f, 195.0f };
++				romMinuto = romMedio[m_timeGroupType - 1];
++			}
++			else
++			{
++				romMinuto = (float)((newTime->tm_hour * 3600 + newTime->tm_min * 60 + newTime->tm_sec) % 14400) / 60.0f;
++			}
++			RomSombra_Hora(romMinuto);
+ 		}
+ 
+ 		//�C���p����
+@@ -4006,6 +4044,7 @@
+ 		CBattleGroundOptionButtonFrame::LeaveBattleGroundGroup(m_zoneID);
+ 
+ 		m_zoneID = zoneID;
++		RomCueva_Zona(zoneID);
+ 
+ 		if (g_pRuGlobalEventManager)
+ 		{
+@@ -4939,6 +4978,235 @@
+ 			SendSystemMsgEx(g_ObjectData->GetString("SYS_FOLLOW_BEGIN"), targetName);
+ 		}
+ 	}
++}
++
++// --------------------------------------------------------------------------------------
++// Mando nativo: busca lo mas cercano que se pueda usar (botin, NPC, objeto de mision,
++// recurso) dentro de su alcance y hace lo mismo que el clic derecho sobre el.
++bool CGameMain::RomPadInteract()
++{
++	if (m_pPlayer == NULL || m_botLocked)
++		return false;
++
++	CRoleSprite* control = m_pPlayer->GetProxyControlSprite();
++	CRoleSprite* mount = m_pPlayer->GetMountSprite();
++	CRuVector3 position = (control) ? control->GetPos() : m_pPlayer->GetPos();
++	CRoleSprite* best = NULL;
++	float bestDistance = 0.0f;
++
++	for (map<int, CRoleSprite*>::iterator iter = m_spriteContainer.begin(); iter != m_spriteContainer.end(); iter++)
++	{
++		CRoleSprite* sprite = iter->second;
++		if (sprite == NULL || sprite == m_pPlayer || sprite == control || sprite == mount)
++			continue;
++		if (!sprite->GetCursorState())
++			continue;
++
++		float range = 0.0f;
++		if (sprite->GetCorpseState())
++			range = (float)_MAX_ROLE_TOUCH_RANGE_;
++		else
++		{
++			if (sprite->GetDeadState() || sprite->GetCanAttackState() || sprite->GetEnemyState())
++				continue;
++			if (sprite->GetTouchRange() != 0)
++				range = (float)sprite->GetTouchRange();
++			else
++			{
++				switch (sprite->GetCheckedStatus())
++				{
++				case eChecked_QuestNPC:
++				case eChecked_QuestObj:
++				case eChecked_Mine:
++				case eChecked_Herb:
++				case eChecked_Lumber:
++					range = sprite->GetClientTouchRange();
++					break;
++				default:
++					continue;
++				}
++			}
++		}
++
++		float distance = (sprite->GetPos() - position).Magnitude();
++		if (distance > range)
++			continue;
++		if (best == NULL || distance < bestDistance)
++		{
++			best = sprite;
++			bestDistance = distance;
++		}
++	}
++
++	if (best == NULL)
++		return false;
++
++	SetPlayerTarget(best);
++	OnClick(best);
++	return true;
++}
++
++// --------------------------------------------------------------------------------------
++// Mando nativo: con la camara libre el personaje puede quedar de espaldas; antes de
++// lanzar una habilidad se gira hacia el objetivo enemigo.
++void CGameMain::RomPadFaceTarget()
++{
++	if (m_pPlayer == NULL || m_isFreeCamera)
++		return;
++	CRoleSprite* target = m_pPlayer->GetTargetSprite();
++	if (target == NULL || target == m_pPlayer || !target->GetCanAttackState() || target->GetDeadState())
++		return;
++	CRoleSprite* control = m_pPlayer->GetProxyControlSprite();
++	if (control == NULL || control->IsImplement())
++		return;
++	CRuVector3 direction = target->GetPos() - control->GetPos();
++	direction.m_y = 0.0f;
++	if (direction.m_x * direction.m_x + direction.m_z * direction.m_z > 1.0f)
++		control->SetDirection(direction);
++}
++
++// --------------------------------------------------------------------------------------
++// Mando nativo: objetivo suave. Si no hay enemigo marcado (o force), toma al enemigo
++// vivo mas cercano al centro de la pantalla, delante de la camara.
++bool CGameMain::RomPadSoftTarget(bool force)
++{
++	if (m_pPlayer == NULL || m_pCamera == NULL)
++		return false;
++	CRoleSprite* target = m_pPlayer->GetTargetSprite();
++	if (!force && target && target != m_pPlayer && target->GetCanAttackState() && !target->GetDeadState())
++		return true;
++
++	CRoleSprite* control = m_pPlayer->GetProxyControlSprite();
++	CRoleSprite* mount = m_pPlayer->GetMountSprite();
++	CRuVector3 position = (control) ? control->GetPos() : m_pPlayer->GetPos();
++	CRuVector3 camF = m_pCamera->GetTargetPosition() - m_pCamera->GetCameraPosition();
++	float lf = sqrt(camF.m_x * camF.m_x + camF.m_z * camF.m_z);
++	if (lf < 0.0001f)
++		return false;
++	float fx = camF.m_x / lf, fz = camF.m_z / lf;
++
++	CRoleSprite* best = NULL;
++	float bestScore = 0.0f;
++	for (map<int, CRoleSprite*>::iterator iter = m_spriteContainer.begin(); iter != m_spriteContainer.end(); iter++)
++	{
++		CRoleSprite* sprite = iter->second;
++		if (sprite == NULL || sprite == m_pPlayer || sprite == control || sprite == mount)
++			continue;
++		if (!sprite->GetCanAttackState() || sprite->GetDeadState() || !sprite->GetCursorState())
++			continue;
++		CRuVector3 to = sprite->GetPos() - position;
++		float d = sqrt(to.m_x * to.m_x + to.m_z * to.m_z);
++		if (d > 350.0f || d < 0.001f)
++			continue;
++		float c = (to.m_x * fx + to.m_z * fz) / d;		// 1 = al centro
++		if (c < 0.3f && d > 40.0f)
++			continue;
++		float score = (1.0f - c) * 2.0f + d / 350.0f;
++		if (best == NULL || score < bestScore)
++		{
++			best = sprite;
++			bestScore = score;
++		}
++	}
++	if (best == NULL)
++		return false;
++	SetPlayerTarget(best);
++	return true;
++}
++
++// Mando nativo: R3 tocado. Fija al enemigo (la camara lo sigue) o lo suelta; sin
++// enemigo, regresa la camara detras del personaje.
++void CGameMain::RomPadLockToggle()
++{
++	if (m_padLockId != 0)
++	{
++		m_padLockId = 0;
++		return;
++	}
++	if (m_pPlayer && RomPadSoftTarget(false))
++	{
++		CRoleSprite* target = m_pPlayer->GetTargetSprite();
++		for (map<int, CRoleSprite*>::iterator iter = m_spriteContainer.begin(); iter != m_spriteContainer.end(); iter++)
++		{
++			if (iter->second == target)
++			{
++				m_padLockId = iter->first;
++				return;
++			}
++		}
++	}
++	m_padRecenter = true;
++}
++
++// Mando nativo: camara estilo Zelda. Sigue al enemigo fijado; si no, al correr de
++// lado gira poco a poco hacia alla y la altura vuelve sola a su angulo. La palanca
++// derecha siempre manda (rightIdle = segundos sin tocarla).
++void CGameMain::RomPadCamera(float elapsed, float rightIdle, float followRate, float pitchDefault, float pitchRate)
++{
++	if (m_pCamera == NULL || m_pPlayer == NULL || m_cameraControl || m_isFreeCamera)
++		return;
++	CRoleSprite* control = m_pPlayer->GetProxyControlSprite();
++	if (control == NULL || control->IsImplement())
++		return;
++
++	CRuVector3 camF = m_pCamera->GetTargetPosition() - m_pCamera->GetCameraPosition();
++	float len = camF.Magnitude();
++	float lf = sqrt(camF.m_x * camF.m_x + camF.m_z * camF.m_z);
++	CRuVector3 camR = m_pCamera->GetCameraRightVector();
++	float lr = sqrt(camR.m_x * camR.m_x + camR.m_z * camR.m_z);
++	if (len < 0.0001f || lf < 0.0001f || lr < 0.0001f)
++		return;
++	float fx = camF.m_x / lf, fz = camF.m_z / lf;
++	float rx = camR.m_x / lr, rz = camR.m_z / lr;
++	float theta = camF.m_y / len;
++	float yaw = 0.0f, pitch = 0.0f;
++
++	// Enemigo fijado: se suelta si muere, deja de ser enemigo o se aleja
++	CRoleSprite* lock = NULL;
++	if (m_padLockId != 0)
++	{
++		map<int, CRoleSprite*>::iterator iter = m_spriteContainer.find(m_padLockId);
++		if (iter != m_spriteContainer.end())
++			lock = iter->second;
++		if (lock == NULL || lock->GetDeadState() || !lock->GetCanAttackState() || (lock->GetPos() - control->GetPos()).Magnitude() > 700.0f)
++		{
++			lock = NULL;
++			m_padLockId = 0;
++		}
++	}
++	bool moving = (m_padMoveX != 0.0f || m_padMoveZ != 0.0f);
++
++	if (lock && rightIdle > 0.2f)
++	{
++		CRuVector3 to = lock->GetPos() - control->GetPos();
++		float a = atan2(to.m_x * rx + to.m_z * rz, to.m_x * fx + to.m_z * fz);
++		float k = 6.0f * elapsed; if (k > 1.0f) k = 1.0f;
++		yaw = -a * k;
++	}
++	else if (m_padRecenter)
++	{
++		CRuVector3 dir = control->GetDirection();
++		float a = atan2(dir.m_x * rx + dir.m_z * rz, dir.m_x * fx + dir.m_z * fz);
++		float k = 10.0f * elapsed; if (k > 1.0f) k = 1.0f;
++		yaw = -a * k;
++		pitch = (pitchDefault - theta) * k;
++		if (fabs(a) < 0.02f || rightIdle < 0.05f)
++			m_padRecenter = false;
++	}
++	else if (moving && rightIdle > 0.25f)
++	{
++		// Solo lo que se corre de lado gira la camara; correr hacia ella no la voltea
++		yaw = -followRate * m_padMoveX * elapsed;
++	}
++
++	if (!m_padRecenter && rightIdle > 1.5f && (moving || lock))
++	{
++		float k = pitchRate * elapsed; if (k > 1.0f) k = 1.0f;
++		pitch = (pitchDefault - theta) * k;
++	}
++
++	if (yaw != 0.0f || pitch != 0.0f)
++		RotateCamera(yaw, pitch, false);
+ }
+ 
+ // --------------------------------------------------------------------------------------
+@@ -7795,6 +8063,89 @@
+ 					//FollowSprite(NULL);		// ������H
+ 
+ 					controlSprite->SetMoveVector(controlSprite->ComputeMoveVector(forwardDelta, rightDelta), NEXT_MOVETIME);
++				}
++				// Mando nativo: palanca izquierda, direccion analogica respecto a la camara
++				else if (m_padMoveX == 0.0f && m_padMoveZ == 0.0f)
++				{
++					// Al soltar la palanca vuelve el modo de andar que tenia el jugador
++					if (m_padWalk)
++					{
++						m_padWalk = false;
++						if (m_pPlayer && m_pPlayer->GetWalkState() != m_moveState.walk)
++							m_pPlayer->SetWalkState(m_moveState.walk);
++					}
++				}
++				else
++				{
++					float padX = (effect.inverse == 0) ? m_padMoveX : -m_padMoveX;
++					float padZ = m_padMoveZ;
++
++					if (controlSprite->IsImplement())
++					{
++						float f = (padZ > 0.35f) ? 1.0f : ((padZ < -0.35f) ? -1.0f : 0.0f);
++						float r = (padX > 0.35f) ? 1.0f : ((padX < -0.35f) ? -1.0f : 0.0f);
++						// En vehiculo: mira hacia la camara y va en 8 direcciones, como con teclado
++						RotateCamera(0.000001f, 0.0f, true);
++						if (f != 0.0f || r != 0.0f)
++							controlSprite->SetMoveVector(controlSprite->ComputeMoveVector(f, r), NEXT_MOVETIME);
++					}
++					else if (m_pCamera)
++					{
++						// Estilo de juego de accion: el personaje corre hacia donde apunta la palanca,
++						// vista desde la camara, y gira hacia alla con suavidad. La camara queda libre.
++						float padLen = sqrt(padX * padX + padZ * padZ);
++						// Adelante y derecha de la camara, en el plano y con largo 1 (antes adelante
++						// med�a la distancia de la camara y dominaba sobre la derecha)
++						CRuVector3 camF = m_pCamera->GetTargetPosition() - m_pCamera->GetCameraPosition();
++						CRuVector3 camR = m_pCamera->GetCameraRightVector();
++						camF.m_y = 0.0f;
++						camR.m_y = 0.0f;
++						{
++							float lf = sqrt(camF.m_x * camF.m_x + camF.m_z * camF.m_z);
++							float lr = sqrt(camR.m_x * camR.m_x + camR.m_z * camR.m_z);
++							if (lf > 0.0001f) { camF.m_x /= lf; camF.m_z /= lf; }
++							if (lr > 0.0001f) { camR.m_x /= lr; camR.m_z /= lr; }
++						}
++						float wantX = camF.m_x * padZ + camR.m_x * padX;
++						float wantZ = camF.m_z * padZ + camR.m_z * padX;
++						float wantLen = sqrt(wantX * wantX + wantZ * wantZ);
++						CRuVector3 curDir = controlSprite->GetDirection();
++						float curLen = sqrt(curDir.m_x * curDir.m_x + curDir.m_z * curDir.m_z);
++						if (wantLen > 0.0001f)
++						{
++							wantX /= wantLen;
++							wantZ /= wantLen;
++							float newX = wantX;
++							float newZ = wantZ;
++							if (curLen > 0.0001f)
++							{
++								float curX = curDir.m_x / curLen;
++								float curZ = curDir.m_z / curLen;
++								float ang = atan2(curZ * wantX - curX * wantZ, curX * wantX + curZ * wantZ);
++								float maxStep = 12.0f * m_elapsedTime;		// radianes por segundo de giro
++								if (ang > maxStep || ang < -maxStep)
++								{
++									float a = (ang > 0.0f) ? maxStep : -maxStep;
++									newX = curX * cos(a) + curZ * sin(a);
++									newZ = -curX * sin(a) + curZ * cos(a);
++								}
++							}
++							controlSprite->SetDirection(CRuVector3(newX, 0.0f, newZ));
++
++							// Poca inclinacion = caminar; a fondo = correr
++							bool padWalk = m_padWalk ? (padLen < 0.60f) : (padLen < 0.45f);
++							m_padWalk = padWalk;
++							bool wantWalk = padWalk || m_moveState.walk;
++							if (m_pPlayer && m_pPlayer->GetWalkState() != wantWalk)
++								m_pPlayer->SetWalkState(wantWalk);
++
++							float padSpeed = controlSprite->GetMoveSpeed();
++							if (wantWalk)
++								padSpeed /= WALK_SLOW_SCALE;
++							CRuVector3 padVector(0.0f, 0.0f, padSpeed);
++							controlSprite->SetMoveVector(padVector, NEXT_MOVETIME);
++						}
++					}
+ 				}
+ 			}
+ 
+@@ -10599,7 +10950,7 @@
+ 
+ 	// �ˬd¾�~����
+ 	int skillIndex = -1;
+-	for (int i = 0; i < _MAX_SPSkill_COUNT_ + _MAX_NormalSkill_COUNT_ + _MAX_NormalSkill_COUNT_; i++)
++	for (int i = 0; i < GMTAB_POS + GMTAB_SLOTS; i = GMTAB_SIGUIENTE(i))	// GMTAB-buscar
+ 	{
+ 		if (roleData->PlayerTempData->Skill.AllSkill[i] == skillID)
+ 		{
+@@ -11513,7 +11864,7 @@
+ 
+ 		// �ˬd¾�~����
+ 		int skillIndex = -1;
+-		for (int i = 0; i < _MAX_SPSkill_COUNT_ + _MAX_NormalSkill_COUNT_ + _MAX_NormalSkill_COUNT_; i++)
++		for (int i = 0; i < GMTAB_POS + GMTAB_SLOTS; i = GMTAB_SIGUIENTE(i))	// GMTAB-buscar
+ 		{
+ 			if (roleData->PlayerTempData->Skill.AllSkill[i] == ID)
+ 			{
+@@ -11894,7 +12245,7 @@
+ 	int maxLv = -1;
+ 
+ 	// ���o�k�N�C�����د��޽s��
+-	for (int i = 0; i < _MAX_SPSkill_COUNT_ + _MAX_NormalSkill_COUNT_ + _MAX_NormalSkill_COUNT_; i++)
++	for (int i = 0; i < GMTAB_POS + GMTAB_SLOTS; i = GMTAB_SIGUIENTE(i))	// GMTAB-buscar
+ 	{
+ 		int magicID = CNetGlobal::RoleData()->PlayerTempData->Skill.AllSkill[i];
+ 		GameObjDbStructEx* objData = CNetGlobal::GetObj(magicID);
+@@ -14405,4 +14756,22 @@
+ 	}
+ }
+ 
+-#endif // KALYDO+#endif // KALYDO
++
++// GMTAB-tam (Claude, 6 dic 2026): tamano del gatito (buff 500979) elegido por el GM en la pestana Game Master.
++// Solo para la figura del propio jugador; 100 = tamano normal; sin valor = el de los datos.
++extern float (*g_GMTabEscalaBuff)( CRoleSprite* sprite, int buffID, float escala );
++static float GMTab_EscalaGato( CRoleSprite* sprite, int buffID, float escala )
++{
++	int casilla = GMTAB_TAM_CASILLA( buffID );	// GMTAB-tam3: cada magia de tamano con su propio valor
++	if ( casilla < 0 || g_pGameMain == NULL || sprite != g_pGameMain->GetPlayer() )
++		return escala;
++	RoleDataEx* role = CNetGlobal::RoleData();
++	if ( role == NULL || role->PlayerBaseData == NULL || !GMTAB_ACTIVO( role ) )
++		return escala;
++	float tam = GMTAB_VALOR( role , casilla );
++	if ( tam < 10 )
++		return escala;
++	return tam / 100.0f;
++}
++static struct GMTabArranque { GMTabArranque() { g_GMTabEscalaBuff = GMTab_EscalaGato; } } s_GMTabArranque;

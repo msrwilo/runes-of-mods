@@ -1,0 +1,46 @@
+--- a/Libraries/Rune Engine/Rune/Scene/FX/RuEntity_DecalShadow.cpp
++++ b/Libraries/Rune Engine/Rune/Scene/FX/RuEntity_DecalShadow.cpp
+@@ -445,6 +445,28 @@
+ 
+ 					// Do some tests with the camera.... probably inflate camera frustum planes and test against that
+ 
++					// Runes Of Mods (3 dic 2026): nitidez de la silueta configurable ("shadow:texture size": 128 original o 256)
++					{
++						static DWORD s_romLeido = 0;
++						static INT32 s_romTam = 128;
++						DWORD ahora = GetTickCount();
++						if(s_romLeido == 0 || ahora - s_romLeido > 500)
++						{
++							RuPropertyType romValor;
++							s_romLeido = ahora ? ahora : 1;
++							s_romTam = 128;
++							if(g_ruEngineSettings->GetSetting("shadow:texture size", romValor))
++							{
++								INT32 pedido = boost::get<INT32>(romValor);
++								s_romTam = (pedido >= 256) ? 256 : 128;	// 512 pediria un atlas de 2048, que no dibuja
++							}
++						}
++						if(m_textureView->GetViewWidth() != s_romTam)
++						{
++							m_textureView->SetViewSize(s_romTam, s_romTam);
++						}
++					}
++
+ 					BOOL result = g_ruResourceManager->RestoreRenderTargetView(m_textureView);
+ 
+ 					if(result)
+@@ -462,6 +484,14 @@
+ 						// Setup the render context
+ 						m_renderContext->SetParentRenderer(g_ruRenderer);
+ 						m_renderContext->SetRenderTarget(m_textureView);
++						{
++							// Runes Of Mods (3 dic 2026): el atlas de siluetas ahora mide 1024 y la profundidad de la pantalla
++							// puede ser mas chica (ventana de 800 x 600 al arrancar): lleva una propia.
++							static IRuSurface *s_romProfundidad = NULL;
++							if(s_romProfundidad == NULL)
++								s_romProfundidad = g_ruEngine->CreateDepthStencilSurface(1024, 1024, ruSURFACEFMT_D24S8);
++							m_renderContext->RomSetDepthStencilSurface(s_romProfundidad);
++						}
+ 						m_renderContext->PersistAcrossFrames(FALSE);
+ 
+ 						// Make the original render context dependent on this one

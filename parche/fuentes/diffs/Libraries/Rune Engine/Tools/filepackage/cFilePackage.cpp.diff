@@ -1,0 +1,58 @@
+--- a/Libraries/Rune Engine/Tools/filepackage/cFilePackage.cpp
++++ b/Libraries/Rune Engine/Tools/filepackage/cFilePackage.cpp
+@@ -597,6 +597,46 @@
+ 
+ // keyStr �ɮׯ��ަW��
+ // boLoadAllData ���J������
++// Runes Of Mods B3-5: recuerda si existe la carpeta suelta de primer nivel de un recurso
++#include <map>
++#include <string>
++static bool RomCarpetaSuelta(const char *dirStr, const char *keyStr)
++{
++	static CRITICAL_SECTION cs;
++	static volatile LONG listo = 0;
++	static std::map<std::string, bool> *vistas = NULL;
++	const char *p = keyStr;
++	while(*p && *p != '\\' && *p != '/')
++		++p;
++	if(*p == 0)
++		return true;	// archivo en la raiz: se pregunta como siempre
++	if(InterlockedCompareExchange(&listo, 1, 0) == 0)
++	{
++		InitializeCriticalSection(&cs);
++		vistas = new std::map<std::string, bool>();
++		InterlockedExchange(&listo, 2);
++	}
++	while(listo != 2)
++		Sleep(0);
++	std::string clave(dirStr);
++	clave.append(keyStr, p - keyStr);
++	for(size_t i = 0; i < clave.size(); ++i)
++		clave[i] = (char) tolower((unsigned char) clave[i]);
++	bool existe;
++	EnterCriticalSection(&cs);
++	std::map<std::string, bool>::iterator it = vistas->find(clave);
++	if(it != vistas->end())
++		existe = it->second;
++	else
++	{
++		DWORD a = GetFileAttributesA(clave.c_str());
++		existe = (a != INVALID_FILE_ATTRIBUTES) && (a & FILE_ATTRIBUTE_DIRECTORY);
++		(*vistas)[clave] = existe;
++	}
++	LeaveCriticalSection(&cs);
++	return existe;
++}
++
+ IRuStream* cFilePackage::GetIRuStream(const char* keyStr, bool boLoadAllData)
+ {
+ 	cFileObj* pFileObj = NULL;
+@@ -616,7 +656,7 @@
+ 	//	InitGlobalHashTable();
+ 	//}
+ 
+-	if (::PathFileExists(fullNameStr))
++	if (RomCarpetaSuelta(m_dirStr, keyStr) && ::PathFileExists(fullNameStr))
+ 	{
+ 		if (IsImageFile(keyStr))
+ 			pFileObj = new cImgFile();

@@ -1,0 +1,50 @@
+--- a/Libraries/Rune Engine/Rune/Renderer/RuRenderer.cpp
++++ b/Libraries/Rune Engine/Rune/Renderer/RuRenderer.cpp
+@@ -5,6 +5,8 @@
+ */
+ 
+ #include "../Renderer/RuRenderer.h"
++#include "../Renderer/RendererNode/RomSombra.h"	// Runes Of Mods S2
++#include "../Engine/Manager/RomPerf.h"	// Runes Of Mods B3-2
+ 
+ #pragma managed(push, off)
+ 
+@@ -282,10 +284,10 @@
+ void CRuRenderer::End()
+ {
+ 	// Call execute on root renderer node
+-	m_rootRendererNode->Execute();
++	{ RomPerfScope romPerf("ejecutar nodos", ""); m_rootRendererNode->Execute(); }
+ 
+ 	// Call end on root renderer node
+-	m_rootRendererNode->End();
++	{ RomPerfScope romPerf("cerrar nodos", ""); m_rootRendererNode->End(); }
+ 
+ 	// Detach all non-persistent nodes
+ 	m_rootRendererNode->DetachNonPersistentChildren();
+@@ -297,6 +299,9 @@
+ 
+ 	// Clear old lighting tree
+ 	m_lightTree->Clear();
++
++	// Runes Of Mods S2: se vuelve a buscar el sol entre las luces de la zona
++	RomSombra_SolReinicia();
+ 
+ 	// Parse the lighting prop and extract lights
+ 	m_entityStack.Clear();
+@@ -335,6 +340,15 @@
+ 
+ 			// Set light parameters
+ 			light->SetLight(((CRuEntity_Light *) curEntity)->GetLight());
++
++			// Runes Of Mods S2: la direccional mas fuerte que viene de arriba es el sol
++			{
++				const RuLightSettings &romLuz = light->GetLight();
++				if(romLuz.m_type == ruLIGHTTYPE_DIRECTIONAL)
++				{
++					RomSombra_Sol(-romLuz.m_direction.m_x, -romLuz.m_direction.m_y, -romLuz.m_direction.m_z, romLuz.m_diffuse.m_r * 0.30f + romLuz.m_diffuse.m_g * 0.59f + romLuz.m_diffuse.m_b * 0.11f);
++				}
++			}
+ 
+ 			// Append light to tree and increment light count
+ 			m_lightTree->AddEntity(light);

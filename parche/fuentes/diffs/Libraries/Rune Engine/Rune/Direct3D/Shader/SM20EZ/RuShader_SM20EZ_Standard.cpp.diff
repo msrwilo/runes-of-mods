@@ -1,0 +1,153 @@
+--- a/Libraries/Rune Engine/Rune/Direct3D/Shader/SM20EZ/RuShader_SM20EZ_Standard.cpp
++++ b/Libraries/Rune Engine/Rune/Direct3D/Shader/SM20EZ/RuShader_SM20EZ_Standard.cpp
+@@ -1,6 +1,12 @@
+ #include "../../../Direct3D/Shader/SM20EZ/RuShader_SM20EZ_Standard.h"
++#include "../../../Direct3D/Shader/SM20EZ/RomLuz.h"
+ 
+ #pragma managed(push, off)
++
++// Runes Of Mods S1 y S2: sombreadores de modelo 3 con luz por pixel y mapa de sombras (ver RomLuz.h)
++static IDirect3DVertexShader9 *s_romLuzVS = NULL;
++static IDirect3DPixelShader9 *s_romLuzPS = NULL;
++static IDirect3DVertexShader9 *s_romSombraVS = NULL;
+ 
+ // ************************************************************************************************************************************************************
+ 
+@@ -40,6 +46,13 @@
+ 		float2			uv0						: TEXCOORD0;														\n\
+ 		float2			uv1						: TEXCOORD1;														\n\
+ 		float1			fog						: TEXCOORD2;														\n\
++	#ifdef ROM_PIXEL				\n\
++		float3			romSol					: TEXCOORD3;				\n\
++		float4			romN					: TEXCOORD4;				\n\
++		float4			romVN					: TEXCOORD5;				\n\
++		float4			romVP					: TEXCOORD6;				\n\
++		float3			romL					: TEXCOORD7;				\n\
++	#endif				\n\
+ 	};																												\n\
+ 																													\n\
+ 	VS_OUTPUT main(const VS_INPUT v)																				\n\
+@@ -124,6 +137,24 @@
+ 																													\n\
+ 		output.uv1 = v.uv1;																							\n\
+ 																													\n\
++	#ifdef ROM_PIXEL				\n\
++		// Runes Of Mods S1 y S2: la luz la calcula el pixel; en las w viaja la posicion en el mundo				\n\
++		output.romN = float4(normal, worldPos.x);				\n\
++		output.romVN = float4(viewNormal, worldPos.y);				\n\
++					\n\
++		output.diffuse = v.diffuse * g_globalDiffuse;				\n\
++		output.specular = float4(0, 0, 0, 1);				\n\
++		output.romVP = float4(viewPos.xyz, worldPos.z);				\n\
++		output.romL = L;				\n\
++		output.romSol = mul(g_romSolMundo.xyz, (float3x3) g_viewTransform);				\n\
++	#ifdef ROM_SOMBRA				\n\
++		// mapa de sombras: posicion con la matriz propia (c20, c24, c31 = renglones X, Y, Z de mundo -> mapa)				\n\
++		float4 romW = float4(worldPos.xyz, 1.0f);				\n\
++		output.position = float4(dot(romW, g_romMX), dot(romW, g_romSolMundo), dot(romW, g_romMZ), 1.0f);				\n\
++		output.romL = output.position.zww;				\n\
++	#endif				\n\
++	#endif				\n\
++					\n\
+ 		return output;																								\n\
+ 	}																												\n\
+ 	";
+@@ -139,12 +170,21 @@
+ 																													\n\
+ 	struct PS_INPUT																									\n\
+ 	{																												\n\
++	#ifndef ROM_PIXEL				\n\
+ 		float4			position				: POSITION;															\n\
++	#endif				\n\
+ 		float4			diffuse					: COLOR0;															\n\
+ 		float4			specular				: COLOR1;															\n\
+ 		float2			uv0						: TEXCOORD0;														\n\
+ 		float2			uv1						: TEXCOORD1;														\n\
+ 		float1			fog						: TEXCOORD2;														\n\
++	#ifdef ROM_PIXEL				\n\
++		float3			romSol					: TEXCOORD3;				\n\
++		float4			romN					: TEXCOORD4;				\n\
++		float4			romVN					: TEXCOORD5;				\n\
++		float4			romVP					: TEXCOORD6;				\n\
++		float3			romL					: TEXCOORD7;				\n\
++	#endif				\n\
+ 	};																												\n\
+ 																													\n\
+ 	struct PS_OUTPUT																								\n\
+@@ -152,22 +192,45 @@
+ 		float4			color					: COLOR;															\n\
+ 	};																												\n\
+ 																													\n\
+-	PS_OUTPUT main(const PS_INPUT v)																				\n\
++	PS_OUTPUT main(const PS_INPUT romIn)																				\n\
+ 	{																												\n\
+ 		PS_OUTPUT output;																							\n\
++		PS_INPUT v = romIn;				\n\
++	#ifdef ROM_PIXEL				\n\
++		// S4: pendiente del claro-oscuro de la textura, con dos lecturas vecinas (ddx del valor leido sale a cuadritos)				\n\
++		float3 romLum = float3(0.30f, 0.59f, 0.11f);				\n\
++		float2 romUV = romIn.uv0.xy;				\n\
++		float romH = dot(tex2D(texDiffuse, romUV).xyz, romLum);				\n\
++		float2 romDH = float2(dot(tex2D(texDiffuse, romUV + ddx(romUV)).xyz, romLum), dot(tex2D(texDiffuse, romUV + ddy(romUV)).xyz, romLum)) - romH;				\n\
++		RomLuz(v.diffuse, v.specular, romIn.romN, romIn.romVN, romIn.romVP, romIn.romL, romIn.romSol, romDH);				\n\
++	#endif				\n\
+ 																													\n\
+ 		// Sample diffuse, gloss, and light map																		\n\
+ 		float4 diffuse = tex2D(texDiffuse, v.uv0);																	\n\
+ 		float4 gloss = tex2D(texGloss, v.uv0);																		\n\
+ 		float4 glow = tex2D(texGlow, v.uv0);																		\n\
+ 		float4 lightMap = tex2D(texLightMap, v.uv1);																\n\
++	#ifdef ROM_PIXEL				\n\
++		lightMap.xyz *= 1.0f - 0.85f * g_romNoche.w;	// etapa 2: el mapa de luz pintado de las mazmorras se baja con la oscuridad de cueva				\n\
++	#endif				\n\
+ 																													\n\
+ 		// Multiply albedo by vertex color																			\n\
+ 		diffuse.xyzw = diffuse.xyzw * v.diffuse.xyzw;																\n\
+ 																													\n\
+ 		// Add specular component and multiply by light map															\n\
++	#ifdef ROM_PIXEL				\n\
++		float3 romAlb = tex2D(texDiffuse, v.uv0).xyz;				\n\
++	#endif				\n\
+ 		diffuse.xyz = (diffuse.xyz + gloss.xyz * v.specular.xyz) * lightMap.xyz;									\n\
+ 																													\n\
++	#ifdef ROM_PIXEL				\n\
++		// la luz de cristales y antorchas no pasa por el mapa de luz pintado: se suma la parte que este le quito				\n\
++		diffuse.xyz += romAlb * g_romPunt * saturate(1.0f - lightMap.xyz);				\n\
++		// ventanas pintadas en la textura de los edificios: de noche los vidrios amarillos brillan				\n\
++		float3 romD = tex2D(texDiffuse, v.uv0).xyz;				\n\
++		float romV = saturate((romD.x - romD.z - 0.62f) * 6.0f) * step(0.8f, romD.x) * step(0.45f, romD.y);				\n\
++		diffuse.xyz += romD * (romV * g_romNoche.z * 1.6f);				\n\
++	#endif				\n\
+ 		// Add glow color																							\n\
+ 		diffuse.xyz = diffuse.xyz + glow.xyz;																		\n\
+ 																													\n\
+@@ -178,6 +241,9 @@
+ 		float4 fogColor = g_fogColor * diffuse.w;																	\n\
+ 																													\n\
+ 		// Interpolate between diffuse color and fog color															\n\
++	#ifdef ROM_PIXEL				\n\
++		diffuse.xyz = lerp(diffuse.xyz, g_romNieveColor * diffuse.w, g_romNieveK);				\n\
++	#endif				\n\
+ 		output.color = lerp(fogColor.xyzw, diffuse.xyzw, v.fog.xxxx);												\n\
+ 																													\n\
+ 		return output;																								\n\
+@@ -189,6 +255,9 @@
+ 
+ 	// Compile pixel shader
+ 	m_pixelShader = RuD3DCompilePixelShader(psSource, "main", "ps_2_0", NULL);
++
++	// Runes Of Mods S1 y S2
++	RomLuz_Compilar("objetos", vsSource, psSource, &s_romLuzVS, &s_romLuzPS, &s_romSombraVS);
+ }
+ 
+ CRuShader_SM20EZ_Static::~CRuShader_SM20EZ_Static()
+@@ -206,6 +275,9 @@
+ 		m_engine->SetVertexShader(m_vertexShader);
+ 		m_engine->SetPixelShader(m_pixelShader);
+ 		m_engine->SetVertexShaderConstants(0, m_shaderConstants, m_numBaseConstants);
++		// Runes Of Mods S1 y S2
++		RomLuz_Usar(m_engine, s_romLuzVS, s_romLuzPS, s_romSombraVS, m_shaderConstants,
++			m_material_Translucent ? 2.0f : (m_alphaTestEnabled ? m_alphaTestThreshold / 255.0f : 0.0f));
+ 		m_engine->SetPixelShaderConstants(0, m_pixelShaderConstants, m_numBasePixelShaderConstants);
+ 
+ 		m_engine->UseDefaultSamplerFilterState(0);

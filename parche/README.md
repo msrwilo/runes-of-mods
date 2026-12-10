@@ -11,7 +11,7 @@ This folder documents the **game-side** work (client, server, data) that ships a
 
 `plantillas/` has the English README of each package. `fuentes/` has the C++ work: **new files whole** (`fuentes/nuevos`, ours)
 and **unified diffs** against the original release (`fuentes/diffs`). `fuentes/INDEX.md` lists them, including the files we changed
-but could not diff because no pristine copy was kept (get Mupu's release and diff them, or ask).
+(the only ones left are NVIDIA SDK headers, which are NVIDIA's and are not redistributed: download them from NVIDIA).
 
 ## What we changed, by area
 - **Graphics** (`Libraries/Rune Engine/...`): `RomDLSS.cpp/.h` (NVIDIA NGX / DLAA), `RomLuz.h` (per-object dynamic lights fed by `luces.csv`),
