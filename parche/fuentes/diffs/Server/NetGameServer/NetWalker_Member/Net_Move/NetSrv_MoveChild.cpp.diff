@@ -1,0 +1,40 @@
+--- a/Server/NetGameServer/NetWalker_Member/Net_Move/NetSrv_MoveChild.cpp
++++ b/Server/NetGameServer/NetWalker_Member/Net_Move/NetSrv_MoveChild.cpp
+@@ -10,6 +10,10 @@
+ #include "../Net_Treasure/NetSrv_TreasureChild.h"
+ #include "../Net_BattleGround/NetSrv_BattleGround_Child.h"
+ #include <math.h>
++
++// Runes Of Mods (2026-11-23): definida en MainProc/Global.cpp
++bool RoM_CheckWalkToOffZone( RoleDataEx* Owner , float X , float Y , float Z , bool Force );
++int RoM_ZoneWaitBrake( RoleDataEx* Owner , float CliX , float CliZ , float& X , float& Y , float& Z );
+ #include "../../mainproc/PartyInfoList/PartyInfoList.h"
+ #include "../../mainproc/GuildHouseManage/GuildHousesClass.h"
+ #include "../../mainproc/luaPlot/LuaPlot_Hsiang.h"
+@@ -94,6 +98,16 @@
+     if( Owner->SecRoomID() == -1 )
+         return;
+ 	//--------------------------------------------------------------------------------------------------------------
++	// Runes Of Mods (paso 8d, 2026-11-23): mientras espera a que abra la zona destino no avanza.
++	// Si el cliente se alejo del punto de espera, se le devuelve ahi.
++	{
++		float RoMX = 0 , RoMY = 0 , RoMZ = 0;
++		int RoMBrake = RoM_ZoneWaitBrake( Owner , X , Z , RoMX , RoMY , RoMZ );
++		if( RoMBrake == 2 )
++			SetObjPos( Sender , RoMX , RoMY , RoMZ , Dir );
++		if( RoMBrake != 0 )
++			return;
++	}
+ 	if( Owner->TempData.Move.IsLockSetPos != false )
+ 	{
+ 		if(		FloatEQU( X , Owner->TempData.Move.LockSetPosX ) != false 
+@@ -226,6 +240,9 @@
+ 	Owner->TempData.Move.CliX = X;
+ 	Owner->TempData.Move.CliY = Y;
+ 	Owner->TempData.Move.CliZ = Z;
++
++	// Runes Of Mods (2026-11-23): si pisa suelo de una zona vecina apagada, se pide abrirla y se espera.
++	RoM_CheckWalkToOffZone( Owner , X , Y , Z , false );
+ 
+ 	float DropY = Owner->TempData.Move.BeginJumpY - Y;
+ 	float MoveSpeed = Owner->TempData.Attr.Fin.MoveSpeed; 

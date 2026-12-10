@@ -1,0 +1,10 @@
+--- a/Client/Ispania_English/tools/Cini/SimpleIni.h
++++ b/Client/Ispania_English/tools/Cini/SimpleIni.h
+@@ -215,6 +215,7 @@
+ #include <map>
+ #include <list>
+ #include <algorithm>
++#include <functional>	// Runes Of Mods (2 dic 2026): std::binary_function con MSVC v143
+ #include <stdio.h>
+ 
+ #ifdef SI_SUPPORT_IOSTREAMS

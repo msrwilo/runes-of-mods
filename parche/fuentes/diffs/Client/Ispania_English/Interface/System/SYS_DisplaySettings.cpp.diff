@@ -1,0 +1,254 @@
+--- a/Client/Ispania_English/Interface/System/SYS_DisplaySettings.cpp
++++ b/Client/Ispania_English/Interface/System/SYS_DisplaySettings.cpp
+@@ -67,6 +67,23 @@
+ 
+ int LuaFunc_PaperdollDetailSlider_SetValue(lua_State* L);
+ int LuaFunc_ViewDistanceSlider_SetValue(lua_State* L);
++// Runes Of Mods A1b
++int LuaFunc_ROM_SetFarViewDistance(lua_State* L);
++int LuaFunc_ROM_GetFarViewDistance(lua_State* L);
++// Runes Of Mods B2b
++int LuaFunc_ROM_GfxGet(lua_State* L);
++int LuaFunc_ROM_GfxSet(lua_State* L);
++int LuaFunc_ROM_GfxStartupGet(lua_State* L);
++int LuaFunc_ROM_GfxStartupSet(lua_State* L);
++int LuaFunc_ROM_GfxInfo(lua_State* L);
++// Runes Of Mods B3-2
++int LuaFunc_ROM_PerfGet(lua_State* L);
++int LuaFunc_ROM_PerfSet(lua_State* L);
++int LuaFunc_ROM_PerfNote(lua_State* L);
++// Runes Of Mods B4 (DLAA)
++int LuaFunc_ROM_DlssGet(lua_State* L);
++int LuaFunc_ROM_DlssSet(lua_State* L);
++int LuaFunc_ROM_Hora(lua_State* L);
+ int LuaFunc_WorldDetailSlider_SetValue(lua_State* L);
+ int LuaFunc_SkyDetailSlider_SetValue(lua_State* L);
+ int LuaFunc_TextureDetailSlider_SetValue(lua_State* L);
+@@ -168,6 +185,19 @@
+ 
+ 		lua_register(L, "PaperdollDetailSlider_SetValue",					LuaFunc_PaperdollDetailSlider_SetValue);
+ 		lua_register(L, "ViewDistanceSlider_SetValue",						LuaFunc_ViewDistanceSlider_SetValue);
++		lua_register(L, "ROM_SetFarViewDistance",							LuaFunc_ROM_SetFarViewDistance);
++		lua_register(L, "ROM_GetFarViewDistance",							LuaFunc_ROM_GetFarViewDistance);
++		lua_register(L, "ROM_GfxGet",										LuaFunc_ROM_GfxGet);
++		lua_register(L, "ROM_GfxSet",										LuaFunc_ROM_GfxSet);
++		lua_register(L, "ROM_GfxStartupGet",								LuaFunc_ROM_GfxStartupGet);
++		lua_register(L, "ROM_GfxStartupSet",								LuaFunc_ROM_GfxStartupSet);
++		lua_register(L, "ROM_GfxInfo",										LuaFunc_ROM_GfxInfo);
++		lua_register(L, "ROM_PerfGet",										LuaFunc_ROM_PerfGet);
++		lua_register(L, "ROM_PerfSet",										LuaFunc_ROM_PerfSet);
++		lua_register(L, "ROM_Hora",										LuaFunc_ROM_Hora);
++		lua_register(L, "ROM_PerfNote",										LuaFunc_ROM_PerfNote);
++		lua_register(L, "ROM_DlssGet",										LuaFunc_ROM_DlssGet);
++		lua_register(L, "ROM_DlssSet",										LuaFunc_ROM_DlssSet);
+ 		lua_register(L, "WorldDetailSlider_SetValue",						LuaFunc_WorldDetailSlider_SetValue);
+ 		lua_register(L, "SkyDetailSlider_SetValue",							LuaFunc_SkyDetailSlider_SetValue);
+ 		lua_register(L, "TextureDetailSlider_SetValue",						LuaFunc_TextureDetailSlider_SetValue);
+@@ -1312,3 +1342,207 @@
+ }
+ 
+ // ************************************************************************************************************************************************************
++
++// Runes Of Mods A1b: distancia de vista sin el tope de 3000, cambiable con el juego abierto.
++// ROM_SetFarViewDistance(n): 0 = original; de 3001 a 12000 = esa distancia. Devuelve la que quedo.
++int LuaFunc_ROM_SetFarViewDistance(lua_State* L)
++{
++	g_pGameMain->SetRomFarViewDistance((float)luaL_checknumber(L, 1));
++	g_pGameMain->SaveSystemVariables();
++	lua_pushnumber(L, g_pGameMain->GetRomFarViewDistance());
++	return 1;
++}
++
++// ROM_GetFarViewDistance(): devuelve la clave puesta y la distancia que usa la camara ahora.
++int LuaFunc_ROM_GetFarViewDistance(lua_State* L)
++{
++	lua_pushnumber(L, g_pGameMain->GetRomFarViewDistance());
++	lua_pushnumber(L, g_pGameMain->GetCameraFarPlane());
++	return 2;
++}
++
++// ************************************************************************************************************************************************************
++
++// Runes Of Mods B2b (2 dic 2026): funciones para el panel "Graficos avanzados" (addon RomGraficos).
++// Estan definidas en Rune\Direct3D\Engine\RomDLSS.cpp
++int  RomGfx_StartupKey(const char *clave);
++void RomGfx_SetStartupKey(const char *clave, int valor);
++int  RomGfx_DX12Active();
++int  RomDLSS_Available();
++
++// ROM_GfxGet(nombre): valor de un ajuste del motor (numero) y su tipo ("i" entero, "f" decimal).
++// Devuelve nil si el ajuste no existe todavia o es de otro tipo.
++int LuaFunc_ROM_GfxGet(lua_State* L)
++{
++	const char *nombre = luaL_checkstring(L, 1);
++	RuPropertyType valor;
++
++	if(g_ruEngineSettings && g_ruEngineSettings->GetSetting(nombre, valor))
++	{
++		if(valor.type() == typeid(INT32))
++		{
++			lua_pushnumber(L, boost::get<INT32>(valor));
++			lua_pushstring(L, "i");
++			return 2;
++		}
++		if(valor.type() == typeid(REAL))
++		{
++			lua_pushnumber(L, boost::get<REAL>(valor));
++			lua_pushstring(L, "f");
++			return 2;
++		}
++	}
++
++	lua_pushnil(L);
++	return 1;
++}
++
++// ROM_GfxSet(nombre, valor [, tipo]): cambia un ajuste del motor respetando el tipo que ya tiene
++// (el motor lee cada ajuste con un tipo fijo; con otro tipo se caeria). Si el ajuste no existe,
++// hace falta decir el tipo: "i" o "f". Devuelve true si lo cambio.
++int LuaFunc_ROM_GfxSet(lua_State* L)
++{
++	const char *nombre = luaL_checkstring(L, 1);
++	double numero = luaL_checknumber(L, 2);
++	const char *tipo = lua_isstring(L, 3) ? lua_tostring(L, 3) : "";
++	RuPropertyType valor;
++	bool hecho = false;
++
++	if(g_ruEngineSettings)
++	{
++		if(g_ruEngineSettings->GetSetting(nombre, valor))
++		{
++			if(valor.type() == typeid(INT32))
++			{
++				g_ruEngineSettings->SetSetting(nombre, (INT32) numero);
++				hecho = true;
++			}
++			else if(valor.type() == typeid(REAL))
++			{
++				g_ruEngineSettings->SetSetting(nombre, (REAL) numero);
++				hecho = true;
++			}
++		}
++		else if(tipo[0] == 'i')
++		{
++			g_ruEngineSettings->SetSetting(nombre, (INT32) numero);
++			hecho = true;
++		}
++		else if(tipo[0] == 'f')
++		{
++			g_ruEngineSettings->SetSetting(nombre, (REAL) numero);
++			hecho = true;
++		}
++	}
++
++	lua_pushboolean(L, hecho ? 1 : 0);
++	return 1;
++}
++
++// ROM_GfxStartupGet(clave): clave de arranque de [runes of mods] en client.config.ini (0 si no esta).
++int LuaFunc_ROM_GfxStartupGet(lua_State* L)
++{
++	lua_pushnumber(L, RomGfx_StartupKey(luaL_checkstring(L, 1)));
++	return 1;
++}
++
++// ROM_GfxStartupSet(clave, valor): la escribe. Solo se aceptan las claves conocidas. Actua al reiniciar el juego.
++int LuaFunc_ROM_GfxStartupSet(lua_State* L)
++{
++	const char *clave = luaL_checkstring(L, 1);
++	int valor = (int) luaL_checknumber(L, 2);
++	bool hecho = false;
++
++	if(strcmp(clave, "directx 12") == 0 || strcmp(clave, "dlss") == 0)
++	{
++		RomGfx_SetStartupKey(clave, valor ? 1 : 0);
++		hecho = true;
++	}
++
++	lua_pushboolean(L, hecho ? 1 : 0);
++	return 1;
++}
++
++// ROM_GfxInfo(): 1 si se esta dibujando sobre DirectX 12, y 1 si DLSS respondio que esta disponible.
++int LuaFunc_ROM_GfxInfo(lua_State* L)
++{
++	lua_pushnumber(L, RomGfx_DX12Active());
++	lua_pushnumber(L, RomDLSS_Available());
++	return 2;
++}
++
++// ************************************************************************************************************************************************************
++
++// Runes Of Mods B3-2 (2 dic 2026): ajustes contra tirones para el panel "Graficos avanzados".
++// Estan definidas en Rune\Engine\Manager\RomPerf.cpp
++int  RomPerf_Get(const char *nombre);
++void RomPerf_Set(const char *nombre, int valor);
++void RomPerf_Note(const char *tipo, const char *nombre);
++
++// ROM_PerfGet(nombre): valor de un ajuste contra tirones (ver RomPerf.h).
++int LuaFunc_ROM_PerfGet(lua_State* L)
++{
++	lua_pushnumber(L, RomPerf_Get(luaL_checkstring(L, 1)));
++	return 1;
++}
++
++// ROM_PerfSet(nombre, valor): lo cambia en vivo y lo guarda en client.config.ini. Devuelve el valor que quedo.
++int LuaFunc_ROM_PerfSet(lua_State* L)
++{
++	const char *nombre = luaL_checkstring(L, 1);
++	RomPerf_Set(nombre, (int) luaL_checknumber(L, 2));
++	lua_pushnumber(L, RomPerf_Get(nombre));
++	return 1;
++}
++
++// ROM_PerfNote(texto): deja una nota en rom_perf.log dentro del cuadro en curso (solo con el medidor encendido).
++int LuaFunc_ROM_PerfNote(lua_State* L)
++{
++	RomPerf_Note("nota", luaL_checkstring(L, 1));
++	return 0;
++}
++
++// ************************************************************************************************************************************************************
++
++// Runes Of Mods B4 (3 dic 2026): DLAA para el panel "Graficos avanzados".
++// Estan definidas en Rune\Direct3D\Engine\RomDLSS.cpp
++int  RomDLSS_Get(const char *nombre);
++void RomDLSS_Set(const char *nombre, int valor);
++
++// ROM_DlssGet(nombre): "dlaa" (0/1 pedido), "estado" (0 apagado, 1 dibujando, 2 falta DirectX 12, 3 no se pudo),
++// "ms" (centesimas de ms de procesador por cuadro) y los ajustes de prueba (ver RomDLSS.h).
++// Runes Of Mods S1 (3 dic 2026). ROM_Hora(n): fija la hora del mundo en este cliente.
++// 0 = la del reloj del juego, 1 = amanecer, 2 = dia, 3 = atardecer, 4 = noche. Sirve para probar luces y sombras.
++extern float g_romMinutoForzado;	// GameMain.cpp
++int LuaFunc_ROM_Hora(lua_State* L)
++{
++	int n = (int)luaL_checknumber(L, 1);
++	// S5: de 100 a 339 = minuto exacto del ciclo (100 + minuto); el sol queda en ese punto de su arco
++	if (n >= 100 && n < 340)
++	{
++		g_romMinutoForzado = (float)(n - 100);
++		if (g_pGameMain) g_pGameMain->SetTimeGroupType(0);
++		lua_pushnumber(L, n);
++		return 1;
++	}
++	g_romMinutoForzado = -1.0f;
++	if (n < 0 || n > 4) n = 0;
++	if (g_pGameMain) g_pGameMain->SetTimeGroupType(n);
++	lua_pushnumber(L, n);
++	return 1;
++}
++
++int LuaFunc_ROM_DlssGet(lua_State* L)
++{
++	lua_pushnumber(L, RomDLSS_Get(luaL_checkstring(L, 1)));
++	return 1;
++}
++
++// ROM_DlssSet(nombre, valor): lo cambia en vivo. Devuelve el valor que quedo.
++int LuaFunc_ROM_DlssSet(lua_State* L)
++{
++	const char *nombre = luaL_checkstring(L, 1);
++	RomDLSS_Set(nombre, (int) luaL_checknumber(L, 2));
++	lua_pushnumber(L, RomDLSS_Get(nombre));
++	return 1;
++}

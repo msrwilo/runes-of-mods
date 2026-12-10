@@ -1,0 +1,32 @@
+# Runes of Magic — Client Patch (game version @VER@)
+
+Modern graphics for the old Runes of Magic client. Unzip **over your game folder** (the one that contains `Resource\`), replacing files.
+**Back up your `Resource\Client.exe` and `Resource\client.config.ini` first.**
+
+## What is inside
+| File | What it does |
+|---|---|
+| `Resource\Client.exe` | Patched client (x64). Runs on DirectX 12 through a translation layer, per-object dynamic lights (spells, crystals, portals, lamps light up walls and ground), soft shadows, night/atmosphere changes, Xbox controller support, performance counters. |
+| `Resource\d3d9.dll`, `dxvk.conf` | DXVK (Direct3D 9 → Vulkan). Required. |
+| `Resource\nvngx_dlss.dll` | NVIDIA DLSS/DLAA library. Only used on GeForce RTX cards and only if `dlss=1`. |
+| `Resource\luces.csv` | The light list: which effect/object emits which colour and radius. Plain text, easy to edit. |
+| `Resource\gamepad.ini` | Controller buttons. |
+| `Resource\client.config.ini` | **Default settings = the author's current ones** (DirectX 12 on, DLAA on, far view 4000). Change them in game (graphics panel) or in the file. |
+| `Resource\RuneDev.ini` | Points the client to `127.0.0.1:21002` (a server on the same PC). **Edit `Ip=`** to join someone else's server. |
+| `Resource\interface\addons\Rom*` | In-game graphics panel and controller menu/bar layouts (our addons). |
+| `Resource\interface\addons\PanelGM, GM*` | Game-master tool addons (only useful if your account is GM). |
+
+## Install (3 steps)
+1. Install the base game (Mupu's release or any ROM client of the same version, @VER@).
+2. Unzip this patch over the game folder. Say **yes** to replace.
+3. Start `Resource\Client.exe`. Press the graphics-panel key in game to change options.
+
+## If something goes wrong
+- **Hangs at start / black screen with DLAA:** in `Resource\client.config.ini` set `dlss=0`. Still bad: set `directx 12=0`.
+- **Not an RTX card:** set `dlss=0` (everything else still works).
+- Logs: `Resource\rom_dx12.log`, `rom_luz.log`. Send them when reporting a bug.
+- Restore: put back your backed-up `Client.exe` and `client.config.ini`, and delete `d3d9.dll`.
+
+## Settings you can change (`[runes of mods]` section of `client.config.ini`)
+`directx 12` (1/0) · `dlss` (1 = DLAA anti-aliasing, 0 = off) · `far view distance` · `effect cache seconds` · `buffer rename`.
+More notes, source diffs and how it was built: https://github.com/msrwilo/runes-of-mods (folder `parche`).

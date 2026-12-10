@@ -1,0 +1,122 @@
+--- a/Libraries/Rune Engine/Rune/Scene/Terrain/RuEntityOptimalTerrain.cpp
++++ b/Libraries/Rune Engine/Rune/Scene/Terrain/RuEntityOptimalTerrain.cpp
+@@ -874,7 +874,23 @@
+ 	m_chunkHash = ruNEW CRuHashMap<DWORD, CRuOptimalTerrain_Chunk *>(1024);
+ 
+ 	// Create back drop queue
+-	m_backdropQueue = ruNEW CRuLRUQueue<INT32, CRuWorld_Backdrop *>(128, 256);
++	// Runes Of Mods A1: mas piezas de fondo en memoria si la vista es mas larga
++	UINT32 romBackdropQueueSize = 128;
++	{
++		RuPropertyType romValue;
++		if(g_ruEngineSettings->GetSetting("rom:far view distance", romValue))
++		{
++			REAL romFar = boost::get<REAL>(romValue);
++			if(romFar > 3000.0f)
++			{
++				REAL romRatio = (romFar + 1800.0f) / 4800.0f;
++				romBackdropQueueSize = static_cast<UINT32>(128.0f * romRatio * romRatio) + 16;
++			}
++		}
++	}
++	// Runes Of Mods A1b: como la distancia ya se cambia en vivo, cabe siempre lo de 12000
++	romBackdropQueueSize = 1100;
++	m_backdropQueue = ruNEW CRuLRUQueue<INT32, CRuWorld_Backdrop *>(romBackdropQueueSize, 256);
+ 
+ 	// Create work queues
+ 	m_chunkWorkQueue = ruNEW CRuThread_WorkQueue<INT32, CRuOptimalTerrain_Chunk *>(256, 256, 128);
+@@ -1795,66 +1811,38 @@
+ 	}
+ 
+ 	// Perform LOD fixup - make sure no chunk has a neighbor whose LOD is more than one level away
+-	for(INT32 i = 0; i < m_enumeratedChunks.Count(); ++i)
+-	{
+-		INT32 defaultLOD = m_enumeratedChunks[i]->GetLOD();
+-
+-		INT32 chunkKey = m_enumeratedChunks[i]->GetChunkKey();
+-		DWORD chunkKeyHash = RuGlobalHashGen().GetHashCode(chunkKey);
+-		INT32 x = (chunkKey >> 16) & 0x0000FFFF;
+-		INT32 z = chunkKey & 0x0000FFFF;
+-
+-		INT32 neighborKey_0 = ((x & 0x0000FFFF) << 16) | ((z - 1) & 0x0000FFFF);
+-		DWORD neighborKeyHash_0 = RuGlobalHashGen().GetHashCode(neighborKey_0);
+-
+-		INT32 neighborKey_1 = (((x + 1) & 0x0000FFFF) << 16) | (z & 0x0000FFFF);
+-		DWORD neighborKeyHash_1 = RuGlobalHashGen().GetHashCode(neighborKey_1);
+-
+-		INT32 neighborKey_2 = ((x & 0x0000FFFF) << 16) | ((z + 1) & 0x0000FFFF);
+-		DWORD neighborKeyHash_2 = RuGlobalHashGen().GetHashCode(neighborKey_2);
+-
+-		INT32 neighborKey_3 = (((x - 1) & 0x0000FFFF) << 16) | (z & 0x0000FFFF);
+-		DWORD neighborKeyHash_3 = RuGlobalHashGen().GetHashCode(neighborKey_3);
+-
+-		CRuOptimalTerrain_Chunk *neighborChunk = NULL;
+-
+-		if(m_enumeratedChunkHash->Get(neighborKey_0, neighborKeyHash_0, neighborChunk))
+-		{
+-			if(neighborChunk->GetLOD() - defaultLOD > 1)
++	// Runes Of Mods (3 dic 2026): una pasada por nivel en vez de volver a empezar la lista en cada correccion.
++	// El resultado es el mismo (cada pieza queda en el minimo entre su nivel y el de cualquier vecina + 1).
++	for(INT32 nivel = 0; nivel < 4; ++nivel)
++	{
++		for(INT32 i = 0; i < m_enumeratedChunks.Count(); ++i)
++		{
++			if(m_enumeratedChunks[i]->GetLOD() != nivel)
+ 			{
+-				neighborChunk->SetLOD(defaultLOD + 1);
+-				i = -1;
+ 				continue;
+ 			}
+-		}
+-
+-		if(m_enumeratedChunkHash->Get(neighborKey_1, neighborKeyHash_1, neighborChunk))
+-		{
+-			if(neighborChunk->GetLOD() - defaultLOD > 1)
++
++			INT32 chunkKey = m_enumeratedChunks[i]->GetChunkKey();
++			INT32 x = (chunkKey >> 16) & 0x0000FFFF;
++			INT32 z = chunkKey & 0x0000FFFF;
++
++			INT32 vecinas[4];
++			vecinas[0] = ((x & 0x0000FFFF) << 16) | ((z - 1) & 0x0000FFFF);
++			vecinas[1] = (((x + 1) & 0x0000FFFF) << 16) | (z & 0x0000FFFF);
++			vecinas[2] = ((x & 0x0000FFFF) << 16) | ((z + 1) & 0x0000FFFF);
++			vecinas[3] = (((x - 1) & 0x0000FFFF) << 16) | (z & 0x0000FFFF);
++
++			for(INT32 k = 0; k < 4; ++k)
+ 			{
+-				neighborChunk->SetLOD(defaultLOD + 1);
+-				i = -1;
+-				continue;
+-			}
+-		}
+-
+-		if(m_enumeratedChunkHash->Get(neighborKey_2, neighborKeyHash_2, neighborChunk))
+-		{
+-			if(neighborChunk->GetLOD() - defaultLOD > 1)
+-			{
+-				neighborChunk->SetLOD(defaultLOD + 1);
+-				i = -1;
+-				continue;
+-			}
+-		}
+-
+-		if(m_enumeratedChunkHash->Get(neighborKey_3, neighborKeyHash_3, neighborChunk))
+-		{
+-			if(neighborChunk->GetLOD() - defaultLOD > 1)
+-			{
+-				neighborChunk->SetLOD(defaultLOD + 1);
+-				i = -1;
+-				continue;
++				CRuOptimalTerrain_Chunk *neighborChunk = NULL;
++
++				if(m_enumeratedChunkHash->Get(vecinas[k], RuGlobalHashGen().GetHashCode(vecinas[k]), neighborChunk))
++				{
++					if(neighborChunk->GetLOD() - nivel > 1)
++					{
++						neighborChunk->SetLOD(nivel + 1);
++					}
++				}
+ 			}
+ 		}
+ 	}

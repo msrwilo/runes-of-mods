@@ -1,0 +1,20 @@
+--- a/Client/Ispania_English/mainproc/RuneDev.h
++++ b/Client/Ispania_English/mainproc/RuneDev.h
+@@ -111,6 +111,9 @@
+ 	CRuController_Camera*	GetCameraController()						{ return m_pRuCameraController; }
+ 	float					GetCameraNearPlane()						{ return m_cameraNearPlane; }
+ 	float					GetCameraFarPlane()							{ return m_cameraFarPlane; }
++	// Runes Of Mods A1b: distancia de vista sin tope, cambiable en vivo (0 = original)
++	float					GetRomFarViewDistance()						{ return m_romFarViewDistance; }
++	void					SetRomFarViewDistance(float v)				{ m_romFarViewDistance = (v < 3000.5f) ? 0.0f : ((v > 12000.0f) ? 12000.0f : v); }
+ 	float					GetCameraFOV()								{ return m_cameraFOV; }	
+ 	float					GetCameraMoveTime()							{ return m_cameraMoveTime; }
+ 	void					SetCameraFarPlane( float farPlane );
+@@ -416,6 +419,7 @@
+ 	float					m_cameraBackdropNearPlane;		// ���Y�I����Z
+ 	float					m_cameraBackdropFarPlane;		// ���Y�I�����Z
+ 	float					m_cameraTempFarPlane;			// �ȮɥH���Ȭ����Z
++	float					m_romFarViewDistance;			// Runes Of Mods A1: 0 = original (tope de 3000)
+ 	bool					m_cameraZoomLocked;				// ��w���Y���Z
+ 
+ 	bool					m_isSprite_Render;

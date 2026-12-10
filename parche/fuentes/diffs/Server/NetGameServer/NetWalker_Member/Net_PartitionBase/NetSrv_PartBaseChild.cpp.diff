@@ -1,0 +1,25 @@
+--- a/Server/NetGameServer/NetWalker_Member/Net_PartitionBase/NetSrv_PartBaseChild.cpp
++++ b/Server/NetGameServer/NetWalker_Member/Net_PartitionBase/NetSrv_PartBaseChild.cpp
+@@ -1,5 +1,8 @@
+ #include "../../NetWalker_Member/NetWakerGSrvInc.h"
+ #include "NetSrv_PartBaseChild.h"	
++
++// Runes Of Mods (2026-11-23): definida en MainProc/Global.cpp
++bool RoM_CheckWalkToOffZone( RoleDataEx* Owner , float X , float Y , float Z , bool Force );
+ //-------------------------------------------------------------------
+ bool    CNetSrv_PartBaseChild::Init()
+ {
+@@ -201,6 +204,13 @@
+ 	}
+ 	RoleDataEx* Owner = OwnerObj->Role();
+ 
++	// Runes Of Mods (2026-11-23): mientras espera a que abra la zona destino no se le regresa;
++	// y si esta sobre suelo de una zona vecina apagada, se pide abrirla en vez de regresarlo.
++	if( Owner->TempData.Sys.OnChangeZone == true )
++		return;
++	if( RoM_CheckWalkToOffZone( Owner , Owner->TempData.Move.CliX , Owner->TempData.Move.CliY , Owner->TempData.Move.CliZ , true ) )
++		return;
++
+ 	int ZoneID = GlobalBase::GetParallelZoneID( Owner->SelfData.RevZoneID ,  Owner->PlayerTempData->ParallelZoneID );
+ 	if( ZoneID == -1 )
+ 	{
