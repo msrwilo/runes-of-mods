@@ -8,7 +8,7 @@ VER = sys.argv[1] if len(sys.argv) > 1 else "UNKNOWN"
 NVLIC = ROM + r"\Original\SourceCodeVS2019\SDK\nvngx\LICENSE.txt"
 os.makedirs(OUT, exist_ok=True)
 OWN_ADDONS = ["RomBarrasLayout", "RomGraficos", "RomMapaBarras", "RomMenuPad", "RomVista",
-              "PanelGM", "GMRapido", "GM_Config", "GM_ObjEdit", "GM-Addon_test"]
+              "GM_Config", "GM_ObjEdit", "GM-Addon_test"]
 
 def tree(base, sub):
     for r, _, fs in os.walk(os.path.join(base, sub)):

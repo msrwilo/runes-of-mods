@@ -10,11 +10,17 @@ Modern graphics for the old Runes of Magic client. Unzip **over your game folder
 | `Resource\d3d9.dll`, `dxvk.conf` | DXVK (Direct3D 9 → Vulkan). Required. |
 | `Resource\nvngx_dlss.dll` | NVIDIA DLSS/DLAA library. Only used on GeForce RTX cards and only if `dlss=1`. |
 | `Resource\luces.csv` | The light list: which effect/object emits which colour and radius. Plain text, easy to edit. |
-| `Resource\gamepad.ini` | Controller buttons. |
+| `Resource\gamepad.ini` | **Native Xbox controller support** (XInput, no Xpadder needed): every button, stick and the camera feel are editable here. |
 | `Resource\client.config.ini` | **Default settings = the author's current ones** (DirectX 12 on, DLAA on, far view 4000). Change them in game (graphics panel) or in the file. |
 | `Resource\RuneDev.ini` | Points the client to `127.0.0.1:21002` (a server on the same PC). **Edit `Ip=`** to join someone else's server. |
 | `Resource\interface\addons\Rom*` | In-game graphics panel and controller menu/bar layouts (our addons). |
-| `Resource\interface\addons\PanelGM, GM*` | Game-master tool addons (only useful if your account is GM). |
+| `Resource\interface\addons\GM-Addon_test, GM_Config, GM_ObjEdit` | Game-master tool addons (only useful if your account is GM). |
+
+## Native controller support
+Plug in an Xbox-type pad and play: left stick moves, right stick turns a smooth camera that follows you (Zelda-style), triggers/bumpers/face
+buttons fire your action bars, and **menu mode** turns the sticks into a mouse cursor whenever a window is open (bag, map, shop, dialogs:
+A = click, X = right click, B = close). Area spells put the cursor on the enemy; casting turns you toward the target and picks the nearest enemy if none is marked.
+`Resource\gamepad.ini` has the button map and sensitivity; `enabled=0` turns it off. The `RomMenuPad` addon adds the pad-friendly menus.
 
 ## Install (3 steps)
 1. Install the base game (Mupu's release or any ROM client of the same version, @VER@).
