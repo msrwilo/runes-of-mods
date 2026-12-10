@@ -22,10 +22,11 @@ buttons fire your action bars, and **menu mode** turns the sticks into a mouse c
 A = click, X = right click, B = close). Area spells put the cursor on the enemy; casting turns you toward the target and picks the nearest enemy if none is marked.
 `Resource\gamepad.ini` has the button map and sensitivity; `enabled=0` turns it off. The `RomMenuPad` addon adds the pad-friendly menus.
 
-## Install (3 steps)
-1. Install the base game (Mupu's release or any ROM client of the same version, @VER@).
-2. Unzip this patch over the game folder. Say **yes** to replace.
-3. Start `Resource\Client.exe`. Press the graphics-panel key in game to change options.
+## Install (one click)
+1. Have the base game installed (Mupu's release or any ROM client, version @VER@).
+2. Unzip this patch anywhere and **double-click `INSTALL.bat`**. Pick your game folder (the one with `Resource` inside). It backs up what it replaces and copies everything.
+   No NVIDIA RTX card? It switches DLAA off for you.
+3. Start the game. **`UNINSTALL.bat`** puts everything back as it was.
 
 ## If something goes wrong
 - **Hangs at start / black screen with DLAA:** in `Resource\client.config.ini` set `dlss=0`. Still bad: set `directx 12=0`.

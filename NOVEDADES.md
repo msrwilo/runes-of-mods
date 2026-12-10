@@ -1,5 +1,8 @@
 # Novedades de Runes Of Mods
 
+## 0.16.1 — 10 dic 2026 (instalación sencilla)
+- **Ya no hace falta crear un `compilar.bat` vacío** al instalar el zip de GitHub. Si el programa vive en una carpeta `app`, su carpeta madre es la raíz y ahí se guarda `datos\` (así la actualización automática nunca la toca). Una prueba nueva lo cubre.
+
 ## 0.16.0 — 9 dic 2026 (se actualiza sola desde GitHub, lista para publicar)
 - **Actualización automática.** Al abrirse, la app pregunta a GitHub por el último release de `msrwilo/runes-of-mods`. Si trae una versión mayor y el archivo `RunesOfMods-app.zip`, aparece el botón «Actualizar a la versión X» junto al número de versión; al tocarlo baja el zip, cierra la app y la abre ya actualizada. Solo reemplaza la carpeta `app\`: ajustes, bitácora y respaldos (`datos\`) no se tocan. Sin internet o sin release, no pasa nada.
 - **Para publicar:** README en español e inglés, licencia MIT, `docs\` con el mapa del código, cómo publicar y los pendientes, y `publicar.ps1` que corre las pruebas, arma el zip y crea el release.

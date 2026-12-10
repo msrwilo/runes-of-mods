@@ -10,6 +10,9 @@ os.makedirs(OUT, exist_ok=True)
 OWN_ADDONS = ["RomBarrasLayout", "RomGraficos", "RomMapaBarras", "RomMenuPad", "RomVista",
               "GM_Config", "GM_ObjEdit", "GM-Addon_test"]
 
+INST = os.path.join(HERE, "instalador")
+def inst(*names): return [(os.path.join(INST, n), n) for n in names]
+
 def tree(base, sub):
     for r, _, fs in os.walk(os.path.join(base, sub)):
         for f in fs: yield os.path.join(r, f)
@@ -39,6 +42,7 @@ cl = [(RES + "\\" + f, "Resource\\" + f) for f in
 for a in OWN_ADDONS:
     for p in tree(RES, "interface\\addons\\" + a): cl.append((p, os.path.relpath(p, ROM)))
 cl.append((NVLIC, "LICENSES\\NVIDIA-DLSS-SDK-LICENSE.txt"))
+cl += inst("INSTALL.bat", "install.ps1", "UNINSTALL.bat", "uninstall.ps1")
 c = build("ROM-Client-Patch-" + VER, cl, [("README.md", read_text("plantillas/CLIENT-README.md")),
                                            ("NOTICE.md", read_text("plantillas/NOTICE.md"))])
 
@@ -51,14 +55,16 @@ for f in ["01887.lua", "gm_habilidades.lua", "gm_tab.lua", "gm_velocidad.lua", "
           "zz_runesofmods_dificultad.lua", "zz_runesofmods_zonas.lua"]: sv.append((RES + "\\luascript\\" + f, "Resource\\luascript\\" + f))
 for f in ["skillbook.lua", "skillbook.xml", "skillbookgm.lua", "skillbookgm.xml", "skillbookgm_datos.lua", "sys_settings.lua", "sys_settings.xml", "worldxml.toc"]:
     sv.append((RES + "\\interface\\worldxml\\" + f, "Resource\\interface\\worldxml\\" + f))
+sv += inst("INSTALL.bat", "install.ps1", "UNINSTALL.bat", "uninstall.ps1")
 s = build("ROM-Server-Patch-" + VER, sv, [("README.md", read_text("plantillas/SERVER-README.md")), ("NOTICE.md", read_text("plantillas/NOTICE.md"))])
 
 # ---- 3. clean database -------------------------------------------------------------------------------
 db = [(p, "databases\\" + os.path.basename(p)) for p in glob.glob(ROM + r"\Original\SQL\databases\*.bak") if not p.endswith("ObjectEdit.bak")]
 db += [(p, "scripts\\" + os.path.basename(p)) for p in glob.glob(ROM + r"\Original\SQL\scripts\*.sql")]
+db += inst("RESTORE-DATABASES.bat", "restore-databases.ps1")
 d = build("ROM-Database-" + VER, db, [("README.md", read_text("plantillas/DATABASE-README.md"))])
 
-o = build("ROM-Database-ObjectData-" + VER, [(ROM + r"\Original\SQL\databases\ObjectEdit.bak", "databases\\ObjectEdit.bak")],
+o = build("ROM-Database-ObjectData-" + VER, [(ROM + r"\Original\SQL\databases\ObjectEdit.bak", "databases\\ObjectEdit.bak")] + inst("RESTORE-DATABASES.bat", "restore-databases.ps1"),
           [("README.md", read_text("plantillas/OBJECTDATA-README.md"))])
 
 with open(os.path.join(OUT, "SHA256SUMS.txt"), "w") as f:

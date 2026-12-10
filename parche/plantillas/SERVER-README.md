@@ -16,10 +16,12 @@ Install the **Database** package first (see `ROM-Database`), then this one, then
 | `Resource\luascript\gm_*.lua`, `itemcreator.lua`, `01887.lua` | GM helpers (speed buttons, skills, item creation). |
 | `Resource\interface\worldxml\*` | Skill-book and settings UI tweaks. |
 
-## Install (3 steps)
-1. Restore the databases from the **Database** package (SQL Server Express, instance `SQLEXPRESS`).
-2. Unzip this patch over the folder; keep a copy of your old `Zone.exe` first (`Zone.exe` → `Zone.exe.orig`).
-3. Start the server (controller service / Monitor), or use the **Runes Of Mods** app (GitHub link below), which does it for you.
+## Install
+1. **Databases:** unzip the **ROM-Database** package, double-click `RESTORE-DATABASES.bat` (needs SQL Server Express, instance `SQLEXPRESS`; it never overwrites a database that exists).
+2. **This patch:** unzip it and double-click `INSTALL.bat`, pick your game folder. It backs up every file it replaces. `UNINSTALL.bat` undoes it.
+3. **Start it:** easiest with the **Runes Of Mods** app (it starts the server, opens zones and fixes the process list for you):
+   https://github.com/msrwilo/runes-of-mods/releases/latest
+Hosting for other people needs the usual server setup (SQL login `romuser`, ports, firewall): follow Mupu's server guide for that part.
 
 ## Known limits (honest list)
 - The first-zone mushroom dungeon next to Howling Mountains does not open from the teleport menu.

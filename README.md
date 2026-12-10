@@ -31,7 +31,7 @@ Capturas con datos de ejemplo (la app real muestra tus personajes, zonas y tiend
 
 ## Cómo instalarlo
 1. Baja `RunesOfMods-app.zip` del [último release](../../releases/latest).
-2. Descomprímelo en una carpeta `RunesOfMods\app` y agrega un archivo vacío `compilar.bat` en `RunesOfMods` (la app lo usa para saber dónde vive; se cambiará por algo mejor).
+2. Descomprímelo donde quieras (por ejemplo en una carpeta `RunesOfMods\app`). No hace falta nada más.
 3. Abre `app\RunesOfMods.exe` y sigue la preparación.
 
 ## Cómo compilarlo

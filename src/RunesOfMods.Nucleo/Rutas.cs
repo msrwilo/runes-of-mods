@@ -25,7 +25,7 @@ public sealed class Rutas
 
     /// <summary>
     /// Sube desde <paramref name="inicio"/> hasta encontrar compilar.bat.
-    /// Si no lo encuentra, usa la propia carpeta de inicio como raíz.
+    /// Si no lo encuentra, usa la carpeta madre de «app», o la propia carpeta de inicio.
     /// </summary>
     public static Rutas Buscar(string inicio)
     {
@@ -36,7 +36,12 @@ public sealed class Rutas
                 return new Rutas(dir.FullName);
             dir = dir.Parent;
         }
-        return new Rutas(Path.GetFullPath(inicio));
+        // Sin marcador (instalación descargada de GitHub): si el programa está en una carpeta «app»,
+        // la raíz es su carpeta madre, así «datos» queda fuera de lo que reemplaza la actualización.
+        var llana = new DirectoryInfo(Path.GetFullPath(inicio));
+        if (llana.Name.Equals("app", StringComparison.OrdinalIgnoreCase) && llana.Parent is not null)
+            return new Rutas(llana.Parent.FullName);
+        return new Rutas(llana.FullName);
     }
 
     public void CrearCarpetas()

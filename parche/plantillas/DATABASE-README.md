@@ -12,7 +12,9 @@ Create your own account after restoring.
 | `ROM_WorldLog.bak` | `ROM_WorldLog` | logs |
 | *(ObjectEdit.bak)* | `ObjectData` | editor workbench: separate optional package `ROM-Database-ObjectData`, not needed to play |
 
-## Restore
+## Restore (one click)
+Unzip, then double-click **`RESTORE-DATABASES.bat`**. It restores every `.bak` it finds into SQL Server Express (`.\SQLEXPRESS`) and **skips any database that already exists**. Manual way, if you prefer:
+
 Install SQL Server Express (instance `SQLEXPRESS`), then in SSMS or `sqlcmd`, for each file:
 ```sql
 RESTORE DATABASE [ROM_World] FROM DISK = N'C:\path\databases\ROM_World.bak' WITH REPLACE, STATS = 5;

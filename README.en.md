@@ -31,8 +31,8 @@ Screenshots use sample data (the real app shows your own characters, zones and s
 
 ## Install
 1. Download `RunesOfMods-app.zip` from the [latest release](../../releases/latest).
-2. Unzip it into `RunesOfMods\app` and add an empty `compilar.bat` in `RunesOfMods` (the app uses it to find its home; this will be replaced by something better).
-3. Run `app\RunesOfMods.exe` and follow the setup.
+2. Unzip it anywhere (for example into a folder called `RunesOfMods\app`). Nothing else to set up.
+3. Run `RunesOfMods.exe` and follow the setup. Direct link: https://github.com/msrwilo/runes-of-mods/releases/latest/download/RunesOfMods-app.zip
 
 ## Build
 You need the .NET 10 SDK. From the repository folder:
