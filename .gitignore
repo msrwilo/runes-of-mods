@@ -1,0 +1,12 @@
+bin/
+obj/
+app/
+datos/
+*.user
+.vs/
+
+dist/
+*.log
+herramientas/zonas/fuentes/00538-original.lua
+herramientas/zonas/fuentes/zones-plugin-original.lua
+__pycache__/

@@ -1,0 +1,353 @@
+/* Piezas base (§4 y §5). Una sola vez; las pantallas solo las usan. */
+
+/* Botones §4.2 */
+.boton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: var(--alto-control); padding: 0 20px; border-radius: var(--radio-control);
+  font: 600 var(--t-texto)/1 var(--fuente); cursor: pointer; border: 1px solid transparent;
+  transition: transform var(--mov) var(--curva), filter var(--mov) var(--curva), background var(--mov) var(--curva);
+}
+.boton:active { transform: scale(0.97); }
+.boton:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+.boton.principal { background: var(--boton-principal-fondo); color: var(--boton-principal-texto); }
+.boton.principal:hover { filter: brightness(1.06); }
+.boton.secundario { background: transparent; color: var(--texto); border-color: var(--borde-fuerte); }
+.boton.secundario:hover { background: var(--superficie); }
+.boton.peligroso { background: var(--peligro); color: var(--fondo); }
+.boton.peligroso:hover { filter: brightness(1.06); }
+
+/* Campos §4.3 */
+.campo { display: flex; flex-direction: column; gap: 6px; max-width: 640px; }
+.campo label { font-weight: 600; }
+.campo input {
+  height: var(--alto-control); padding: 0 14px; border-radius: var(--radio-control);
+  background: var(--superficie); color: var(--texto); border: 1px solid var(--borde-fuerte);
+  font: var(--t-texto) var(--fuente); outline: none;
+  transition: border-color var(--mov) var(--curva), box-shadow var(--mov) var(--curva);
+}
+/* Al escribir: contorno de 2 px en el acento (1 px borde + 1 px sombra para no mover el texto) */
+.campo input:focus { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento); }
+.campo.error input { border-color: var(--peligro); box-shadow: 0 0 0 1px var(--peligro); }
+.campo .mensaje-error { display: none; align-items: center; gap: 6px; color: var(--peligro); font-size: 15px; }
+.campo.error .mensaje-error { display: flex; }
+
+/* Selector §4.3 y §6: se ve como campo, flecha chevron-down, lista en superficie alta */
+.selector { position: relative; }
+.selector > button {
+  width: 100%; height: var(--alto-control); padding: 0 12px 0 14px; display: flex; align-items: center; gap: 8px;
+  border-radius: var(--radio-control); background: var(--superficie); color: var(--texto);
+  border: 1px solid var(--borde-fuerte); font: var(--t-texto) var(--fuente); text-align: left; cursor: pointer;
+}
+.selector > button .valor { flex: 1; }
+.selector > button .icono { transition: transform var(--mov) var(--curva); }
+.selector.abierto > button { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento); }
+.selector.abierto > button .icono { transform: rotate(180deg); }
+.selector ul {
+  position: absolute; z-index: 10; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 6px; list-style: none;
+  background: var(--superficie-alta); border: 1px solid var(--borde); border-radius: var(--radio-control);
+  opacity: 0; transform: translateY(-6px); pointer-events: none;
+  transition: opacity var(--mov) var(--curva), transform var(--mov) var(--curva);
+}
+.selector.abierto ul { opacity: 1; transform: none; pointer-events: auto; }
+.selector li {
+  height: var(--alto-fila); display: flex; align-items: center; padding: 0 10px; border-radius: 6px; cursor: pointer;
+}
+.selector li:hover, .selector li.activo { background: var(--superficie); }
+.selector li[aria-selected="true"] { color: var(--acento); font-weight: 600; }
+
+/* Tarjeta §4.1 */
+.tarjeta {
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-panel);
+  padding: 20px; display: flex; flex-direction: column; gap: 8px;
+}
+.tarjeta.elegible { cursor: pointer; transition: border-color var(--mov) var(--curva), background var(--mov) var(--curva); }
+.tarjeta.elegible:hover { border-color: var(--borde-fuerte); }
+.tarjeta.elegida { background: var(--superficie-alta); border-color: var(--acento); }
+.datos { display: flex; gap: 16px; color: var(--texto-2); font-size: 15px; }
+
+/* Estado con icono y palabra (§2.1) */
+.estado { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.estado .icono { width: var(--icono-min); height: var(--icono-min); }
+.estado.exito { color: var(--exito); }
+.estado.aviso { color: var(--aviso); }
+.estado.peligro { color: var(--peligro); }
+.estado.apagado { color: var(--apagado); }
+
+/* Hoja §4.2 y §7.2: sube desde abajo */
+.velo {
+  position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center;
+  background: rgba(21, 19, 18, 0.6); opacity: 0; transition: opacity var(--mov) var(--curva);
+}
+.velo.visible { opacity: 1; }
+.hoja {
+  width: min(560px, 100% - 48px); margin-bottom: 24px; padding: 24px;
+  background: var(--superficie-alta); border: 1px solid var(--borde); border-radius: var(--radio-panel);
+  display: flex; flex-direction: column; gap: 16px;
+  transform: translateY(110%); transition: transform var(--mov) var(--curva);
+}
+.velo.visible .hoja { transform: none; }
+.hoja .acciones { display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end; }
+@media (prefers-reduced-motion: reduce) { .hoja { transform: none; } }
+
+/* Avisos que aparecen y se van §5.5 (clase «notificacion» para no chocar con el estado «aviso»): abajo a la derecha, entran desde la derecha */
+.notificaciones { position: fixed; right: 24px; bottom: 24px; z-index: 60; display: flex; flex-direction: column; gap: 12px; align-items: flex-end; }
+.notificacion {
+  min-width: 320px; max-width: 420px; padding: 12px 12px 12px 16px; display: flex; align-items: center; gap: 12px;
+  background: var(--superficie-alta); border: 1px solid var(--borde); border-radius: var(--radio-panel);
+  transform: translateX(120%); opacity: 0;
+  transition: transform var(--mov) var(--curva), opacity var(--mov) var(--curva);
+}
+.notificacion.visible { transform: none; opacity: 1; }
+.notificacion .texto { flex: 1; }
+.notificacion button { width: 32px; height: 32px; border: 0; background: transparent; color: var(--texto-2); border-radius: 6px; display: grid; place-items: center; cursor: pointer; }
+.notificacion button:hover { background: var(--superficie); color: var(--texto); }
+@media (prefers-reduced-motion: reduce) { .notificacion { transform: none; } }
+
+/* Utilidades de acomodo */
+.fila { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.pila { display: flex; flex-direction: column; gap: 16px; }
+.seccion { display: flex; flex-direction: column; gap: 16px; padding: 24px 0; border-bottom: 1px solid var(--borde); }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.vacio { color: var(--texto-2); padding: 24px 0; }
+
+/* Lista de pasos con avance. Pieza que falta en la guía: mientras, renglones de tabla con icono y palabra de estado (brief) */
+.pasos { list-style: none; margin: 0; padding: 0; border: 1px solid var(--borde); border-radius: var(--radio-panel); overflow: hidden; }
+.pasos li {
+  height: var(--alto-control); display: flex; align-items: center; gap: 12px; padding: 0 16px;
+  border-bottom: 1px solid var(--borde); color: var(--texto-2);
+  transition: background var(--mov) var(--curva), color var(--mov) var(--curva);
+}
+.pasos li:last-child { border-bottom: 0; }
+.pasos li.actual { background: var(--superficie); color: var(--texto); }
+.pasos li .numero { width: 20px; color: var(--texto-apagado); font-weight: 600; }
+.pasos li .titulo { flex: 1; font-weight: 600; }
+.estado.acento { color: var(--acento); }
+.icono.acento { color: var(--acento); }
+
+/* Renglones de piezas encontradas y listas llanas con icono */
+.piezas, .lista-llana { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.piezas li { display: flex; align-items: center; gap: 16px; min-height: var(--alto-fila); }
+.piezas li .estado { width: 96px; }
+.lista-llana li { display: flex; align-items: flex-start; gap: 12px; padding: 6px 0; }
+.lista-llana li .icono { margin-top: 3px; color: var(--acento); }
+.ruta { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--radio-control);
+  background: var(--superficie); border: 1px solid var(--borde); font-family: var(--fuente-mono); font-size: 15px; }
+.nota { padding: 12px 16px; border-radius: var(--radio-control); background: var(--superficie); border: 1px solid var(--borde); color: var(--texto-2); }
+.nota .boton { margin-left: auto; }
+
+/* Tarjeta de personaje */
+.tarjeta.personaje h3 { font-size: var(--t-tarjeta); }
+.tarjeta .dato { display: flex; align-items: center; gap: 8px; color: var(--texto-2); }
+.fila.entre { justify-content: space-between; }
+.hoja.ancha { width: min(760px, 100% - 48px); }
+.hoja .rejilla { max-height: 50vh; overflow: auto; padding: 2px; }
+
+/* Zonas (paso 7, brief): tarjetas de 20 px, cifras de ancho fijo; buscador y resultados en renglones de 40 px */
+.tarjeta.zona h3 { font-size: var(--t-tarjeta); }
+.tarjeta.zona .fila .boton { margin-top: 4px; }
+.tarjeta.zona.cerrando { opacity: 0.7; }
+/* Filtros de zonas en dos niveles (0.7.2). Mínimo 15 px de texto y 44 px de alto en lo que se pulsa (brief, comprobaciones) */
+.filtros { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+.filtros[hidden], .subfiltro[hidden] { display: none; }
+/* Nivel 1: región. Una sola barra de segmentos; el elegido se rellena */
+.segmentos { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; width: fit-content; max-width: 100%; border: 1px solid var(--borde); border-radius: var(--radio-panel); background: var(--superficie); }
+.segmento { height: var(--alto-control); padding: 0 16px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: var(--radio-control); background: transparent; color: var(--texto-2); font: inherit; font-weight: 600; cursor: pointer; transition: background var(--mov) var(--curva), color var(--mov) var(--curva), transform 120ms var(--curva); }
+.segmento:hover { background: var(--superficie-alta); color: var(--texto); }
+.segmento:active { transform: scale(0.97); }
+.segmento[aria-pressed="true"] { background: var(--boton-principal-fondo); color: var(--boton-principal-texto); }
+/* Nivel 2: grupos de la región elegida. Sangrados bajo una línea; pestañas de texto con raya, sin borde ni relleno */
+.subfiltro { margin-left: 20px; padding-left: 20px; border-left: 2px solid var(--borde-fuerte); display: flex; flex-direction: column; gap: 4px; }
+.subfiltro .rotulo { color: var(--texto-apagado); font-size: 15px; }
+.pestanas { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.pestana { height: var(--alto-control); padding: 0 2px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--texto-2); font: inherit; cursor: pointer; transition: color var(--mov) var(--curva), border-color var(--mov) var(--curva); }
+.pestana:hover { color: var(--texto); }
+.pestana[aria-pressed="true"] { color: var(--texto); border-bottom-color: var(--acento); font-weight: 600; }
+.segmento .cuenta, .pestana .cuenta { font-weight: 400; font-size: 15px; opacity: 0.75; }
+/* Encabezados de sección: «Candara › Instancia» */
+.seccion-zonas + .seccion-zonas { margin-top: 24px; }
+.titulo-grupo { display: flex; align-items: baseline; gap: 12px; margin: 0 0 12px; font-size: 18px; font-weight: 600; }
+.titulo-grupo .de-region { color: var(--texto-apagado); font-weight: 400; }
+.titulo-grupo .cuenta-grupo { color: var(--texto-apagado); font-size: 15px; font-weight: 400; }
+.resultados li.encabezado { display: block; min-height: 0; padding: 12px 16px 4px; background: var(--superficie); }
+.resultados li.encabezado:hover { background: var(--superficie); }
+.resultados li.encabezado .titulo-grupo { margin: 0; font-size: 16px; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.con-icono { position: relative; display: flex; }
+.con-icono > .icono { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--texto-2); pointer-events: none; }
+.con-icono input { flex: 1; padding-left: 44px; }
+.resultados { list-style: none; margin: 0; padding: 0; border: 1px solid var(--borde); border-radius: var(--radio-panel); overflow: hidden; max-width: 760px; }
+.resultados li { min-height: var(--alto-fila); display: flex; align-items: center; gap: 12px; padding: 6px 8px 6px 16px; border-bottom: 1px solid var(--borde); }
+.resultados li:last-child { border-bottom: 0; }
+.resultados li:hover { background: var(--superficie); }
+.resultados li .numero { width: 40px; color: var(--texto-apagado); font-weight: 600; }
+.resultados li .nombre { flex: 1; }
+.resultados li .boton { height: 36px; padding: 0 14px; }
+.resultados li.vacio, .resultados li.pista { padding: 12px 16px; }
+
+/* Bitácora (paso 9). Renglones de tabla de 40 px (§4) con hora, estado con icono y palabra, y frase.
+   Los que traen detalle se despliegan; el detalle va en letra mono sobre superficie. */
+.bitacora .dia h2 { font-size: var(--t-tarjeta); margin: 8px 0 8px; }
+.renglones { list-style: none; margin: 0; padding: 0; border: 1px solid var(--borde); border-radius: var(--radio-panel); overflow: hidden; }
+.renglon { border-bottom: 1px solid var(--borde); }
+.renglon:last-child { border-bottom: 0; }
+.renglon .cabeza {
+  width: 100%; min-height: var(--alto-fila); display: flex; align-items: center; gap: 12px; padding: 8px 16px;
+  background: transparent; border: 0; color: var(--texto); font: var(--t-tabla) var(--fuente); text-align: left;
+}
+button.cabeza { cursor: pointer; transition: background var(--mov) var(--curva); }
+button.cabeza:hover { background: var(--superficie); }
+.renglon .hora { min-width: 72px; flex: none; white-space: nowrap; color: var(--texto-apagado); font-variant-numeric: tabular-nums; }
+.renglon .estado { width: 104px; flex: none; }
+.renglon .frase { flex: 1; min-width: 0; }
+.renglon .zona { flex: none; color: var(--texto-2); font-size: 14px; padding: 2px 8px; border: 1px solid var(--borde); border-radius: 999px; }
+.renglon .flecha { flex: none; color: var(--texto-2); transition: transform var(--mov) var(--curva); }
+.renglon [aria-expanded="true"] .flecha { transform: rotate(180deg); }
+.renglon.error { box-shadow: inset 3px 0 0 var(--peligro); }
+.renglon.aviso { box-shadow: inset 3px 0 0 var(--aviso); }
+.renglon .detalle { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; padding: 0 16px 16px 104px; }
+.renglon .detalle[hidden] { display: none; }
+.renglon .detalle pre {
+  width: 100%; max-height: 280px; overflow: auto; margin: 0; padding: 12px 14px; white-space: pre-wrap; word-break: break-word;
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-control);
+  font: 14px/1.5 var(--fuente-mono); color: var(--texto-2);
+}
+
+/* Ajustes (paso 9). Barra de «cambios sin guardar»: pegada abajo mientras haya cambios.
+   Pieza resuelta por Claude, por confirmar en el chat de la guía. */
+
+.ajustes .seccion:last-of-type { border-bottom: 0; }
+.ajustes .pista { max-width: 640px; margin: 8px 0 0; }
+.barra-cambios {
+  position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px; background: var(--superficie-alta); border: 1px solid var(--borde-fuerte); border-radius: var(--radio-panel);
+  animation: entrar var(--mov) var(--curva);
+}
+.barra-cambios[hidden] { display: none; }
+.barra-cambios .texto { flex: 1; font-weight: 600; }
+
+/* Novedades: NOVEDADES.md dentro de una hoja ancha, con su propio desplazamiento */
+.novedades { max-height: 45vh; overflow: auto; padding-right: 8px; color: var(--texto-2); }
+.novedades h3 { color: var(--texto); font-size: var(--t-texto); margin: 20px 0 8px; }
+.novedades h3:first-child { margin-top: 0; }
+.novedades ul { margin: 0 0 4px; padding-left: 20px; }
+.novedades li { margin: 4px 0; }
+.novedades b { color: var(--texto); }
+.novedades code { font: 14px var(--fuente-mono); background: var(--superficie); padding: 1px 5px; border-radius: 4px; }
+
+/* Conexiones (paso 9, tanda B) */
+.vacio.centro { align-items: center; text-align: center; padding: 48px 0; gap: 8px; }
+.vacio.centro h2 { margin: 0; color: var(--texto); }
+.vacio.centro > .icono { width: 48px; height: 48px; color: var(--texto-2); }
+.tarjeta.conexion.tuya { border-color: var(--acento); }
+.chip-tuya { padding: 2px 10px; border-radius: 999px; background: var(--acento); color: var(--fondo); font-size: 13px; font-weight: 700; }
+.datos-conexion li { color: var(--texto-2); padding: 2px 0; }
+
+/* Tienda y Festividades (M6 y M7, 5 dic 2026) */
+.herramientas { align-items: flex-end; }
+.herramientas .buscador { flex: 1; min-width: 220px; }
+.herramientas[hidden] { display: none; }
+/* Tienda: categorías a la izquierda, cuadrícula al centro, detalle a la derecha */
+.tienda-cuerpo { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr) minmax(260px, 340px); gap: 16px; align-items: start; }
+.tienda-categorias { display: flex; flex-direction: column; gap: 2px; padding: 8px; max-height: 68vh; overflow: auto; border: 1px solid var(--borde); border-radius: var(--radio-control); background: var(--superficie); }
+.tienda-categorias h2 { margin: 4px 8px 6px; font-size: 16px; color: var(--texto-2); }
+.cat-boton { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: var(--alto-control); padding: 6px 12px; border: 0; border-radius: var(--radio-control); background: transparent; color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.cat-boton:hover { background: var(--superficie-alta); }
+.cat-boton[aria-pressed="true"] { background: var(--boton-principal-fondo); color: var(--boton-principal-texto); }
+.cat-boton .cuenta { font-size: 15px; opacity: 0.75; }
+.cat-boton.hija { padding-left: 28px; }
+.tienda-centro { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.tienda-cuadricula { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.carta-articulo { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 6px; padding: 12px; text-align: left; border: 1px solid var(--borde); border-radius: var(--radio-control); background: var(--superficie); color: var(--texto); font: inherit; cursor: pointer; }
+.carta-articulo:hover { border-color: var(--borde-fuerte); }
+.carta-articulo[aria-pressed="true"] { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento); }
+.carta-articulo .marco-icono, .tienda-detalle .marco-icono { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--radio-control); background: var(--superficie-alta); color: var(--texto-2); }
+.carta-articulo .nombre { font-weight: 600; overflow-wrap: anywhere; }
+.carta-articulo .precio { font-size: 15px; color: var(--texto-2); }
+.tienda-detalle { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--borde); border-radius: var(--radio-control); background: var(--superficie); position: sticky; top: 0; }
+.tienda-detalle h2 { margin: 0; font-size: 20px; overflow-wrap: anywhere; }
+.tienda-detalle h3 { margin: 0; font-size: 16px; color: var(--texto-2); }
+.tienda-detalle .acciones-detalle { display: flex; flex-wrap: wrap; gap: 8px; }
+.tienda-detalle .precios { gap: 8px; }
+.tienda-detalle .campo { max-width: none; }
+.tienda-detalle .nota[hidden], .tienda-detalle [hidden] { display: none; }
+@media (max-width: 1100px) { .tienda-cuerpo { grid-template-columns: minmax(180px, 220px) minmax(0, 1fr); } .tienda-detalle { grid-column: 1 / -1; position: static; } }
+.chip-precio { padding: 2px 10px; border-radius: 999px; background: var(--superficie-alta); border: 1px solid var(--borde); font-size: 15px; }
+.agregar-articulo .acciones [hidden] { display: none; }
+.agregar-articulo .objetos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 40vh; overflow: auto; }
+.resultado-objeto { width: 100%; display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px 14px; border-radius: var(--radio-control); border: 1px solid var(--borde); background: var(--superficie); color: var(--texto); font: inherit; cursor: pointer; }
+.resultado-objeto:hover { border-color: var(--borde-fuerte); }
+.resultado-objeto.elegido { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento); }
+.precios-campos .campo { flex: 1; min-width: 160px; }
+.tarjeta.festividad { display: flex; flex-direction: column; gap: 12px; }
+.tarjeta.festividad .nota { flex-wrap: wrap; }
+
+/* Ajustes de zona (5 dic 2026): hoja ancha con un campo por clave del .ini. Mismas piezas de siempre: segmentos, .campo, .pista, .nota. */
+.ajustes-zona { display: flex; flex-direction: column; gap: 16px; max-height: 60vh; overflow: auto; padding: 2px; }
+.ajustes-zona .campo { max-width: none; }
+.ajustes-zona .campos { display: flex; flex-direction: column; gap: 16px; }
+.ajustes-zona .campo .fila input { width: 140px; }
+.ajustes-zona .campo .fila .boton { height: var(--alto-control); }
+.ajustes-zona .campo input:disabled { opacity: 0.6; }
+.ajustes-zona .pista.origen { color: var(--texto-2); }
+
+/* Tienda: imagen del objeto en lugar del icono general (5 dic 2026, chat 4) */
+.marco-icono img { width: 100%; height: 100%; object-fit: contain; image-rendering: auto; display: block; }
+.carta-articulo .marco-icono, .tienda-detalle .marco-icono { overflow: hidden; }
+.cat-boton .nombre-cat { overflow-wrap: anywhere; }
+.cat-boton.grupo-cat { font-weight: 600; }
+
+/* Addons (6 dic 2026): tarjetas por grupo, mismas piezas de siempre (tarjeta, estado, nota, botón) */
+.seccion-addons { display: flex; flex-direction: column; gap: 12px; }
+.seccion-addons + .seccion-addons { margin-top: 12px; }
+.seccion-addons h2 { margin: 0; font-size: 18px; color: var(--texto-2); }
+.tarjeta.addon { gap: 12px; }
+.tarjeta.addon .que { margin: 0; color: var(--texto); overflow-wrap: anywhere; }
+.tarjeta.addon .acciones-detalle { display: flex; margin-top: auto; }
+.tarjeta.addon .nota { flex-wrap: wrap; }
+.addons .rejilla { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+
+.tarjeta.addon [hidden] { display: none !important; }
+
+.tarjeta.addon.hijo { margin-left: 24px; border-left: 3px solid var(--acento, var(--borde)); }
+.tarjeta.addon .acciones-detalle { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Tienda: el árbol de categorías no se aprieta (6 dic 2026). Los botones no se encogen aunque haya muchos; el texto largo baja de renglón y la lista se desplaza. */
+.tienda-categorias > * { flex-shrink: 0; }
+.cat-boton { height: auto; align-items: flex-start; line-height: 1.3; padding-top: 8px; padding-bottom: 8px; }
+.cat-boton .nombre-cat { flex: 1; min-width: 0; }
+.cat-boton .cuenta { flex-shrink: 0; }
+.cat-boton.hija { margin-left: 12px; width: calc(100% - 12px); border-left: 2px solid var(--borde); border-radius: 0 var(--radio-control) var(--radio-control) 0; padding-left: 14px; }
+
+/* Zonas sin mapa (6 dic 2026): recuadro rojo «Falta el mapa» con la pieza «estado peligro» de la guía. */
+.sin-mapa .resultados li { gap: 12px; }
+.sin-mapa .recuadro-falta { margin-left: auto; flex-shrink: 0; }
+.sin-mapa .nombre .secundario { font-weight: 400; }
+
+/* Personajes (6 dic 2026): tarjetas de personaje agrupadas por cuenta, con sus botones abajo. */
+.seccion-personajes { display: flex; flex-direction: column; gap: 12px; }
+.seccion-personajes h2 { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 18px; }
+.tarjeta.personaje.ficha { display: flex; flex-direction: column; gap: 8px; }
+.tarjeta.personaje.ficha .chips { gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.tarjeta.personaje.ficha .acciones-detalle { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+
+/* Tienda 0.15: qué no sale en el juego, arrastrar a una categoría y editar categorías */
+.boton.icono-solo { min-width: var(--alto-control); padding: 0 8px; justify-content: center; background: transparent; color: var(--texto-2); border-color: transparent; }
+.boton.icono-solo:hover { color: var(--texto); border-color: var(--borde-fuerte); }
+.boton.icono-solo.peligro:hover { color: var(--peligro); border-color: var(--peligro); }
+.boton.icono-solo[aria-pressed="true"] { color: var(--acento); border-color: var(--acento); }
+.cat-cabeza h2 { margin: 0; }
+.cat-fila { display: flex; align-items: center; gap: 2px; }
+.cat-fila > .cat-boton { flex: 1; min-width: 0; }
+.cat-fila.hija > .cat-boton { padding-left: 28px; }
+.campo-cat { flex: 1; min-width: 0; min-height: var(--alto-control); padding: 4px 10px; border: 1px solid var(--acento); border-radius: var(--radio-control); background: var(--superficie); color: var(--texto); font: inherit; }
+.cat-boton.nueva { justify-content: flex-start; color: var(--texto-2); }
+.cat-boton.nueva:hover { color: var(--texto); }
+.marca-oculta { display: inline-flex; color: var(--peligro); flex-shrink: 0; }
+.cat-boton.oculta-juego .nombre-cat { text-decoration: line-through; text-decoration-color: var(--peligro); }
+.cat-boton[aria-pressed="true"] .marca-oculta { color: inherit; }
+.cat-boton.soltar { outline: 2px dashed var(--acento); outline-offset: -2px; background: var(--superficie-alta); }
+.carta-articulo { position: relative; }
+.carta-articulo.oculta-juego { border-style: dashed; border-color: var(--peligro); }
+.carta-articulo .marca-oculta { position: absolute; top: 8px; right: 8px; }
+.carta-articulo.arrastrando { opacity: 0.5; }
+.carta-articulo[draggable="true"] { cursor: grab; }

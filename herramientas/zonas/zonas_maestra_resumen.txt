@@ -1,0 +1,8 @@
+Zonas en la tabla: 236 (sin contar 727 ranuras vacías)
+Por región: Candara 85, Sin región 39, Zandorya 28, Archipielago De Shataem 21, Gerador 20, Balanzasar 18, Kolydia 12, AtlasBG 8, Inicio 5
+Por tipo: Instancia 109, Zona 38, Casa de jugador 29, PvP 18, Instancia De Evento 16, Instancia Mundial 15, Sin tipo 4, Otros 4, Home 3
+En el controlador: 171; en el plugin: 135; en la habilidad del GM: 12
+Sin punto de llegada: 400, 354, 66, 194, 200, 215, 216, 217, 218, 219, 220, 357, 300, 359, 192, 125, 124, 931, 196, 350, 305, 306, 307, 303, 133, 191, 178, 179, 180, 930, 933, 34, 934, 935, 936, 257, 181, 182, 183, 184, 185, 186, 187, 188, 189, 254, 255, 256, 402, 440, 441, 442, 443, 444, 445, 448, 308, 446, 432, 430, 411, 447, 431, 450, 945, 449, 932, 937, 938, 939, 940, 941, 942, 943, 944, 946, 947, 948, 949, 950, 951, 952, 953, 954, 955, 956, 957, 704
+En el controlador pero no en el plugin: 400, 401, 196, 350, 305, 306, 307, 303, 133, 191, 33, 34, 35, 36, 37, 38, 181, 182, 183, 184, 185, 186, 187, 188, 189, 254, 255, 256, 402, 440, 441, 442, 443, 444, 445, 448
+En el plugin pero no en el controlador: 
+Región escrita distinto en el controlador: 

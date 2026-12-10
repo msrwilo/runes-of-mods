@@ -1,0 +1,33 @@
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--fondo); color: var(--texto);
+  font-family: var(--fuente); font-size: var(--t-texto); line-height: 1.5; font-weight: 400;
+  font-variant-numeric: tabular-nums;          /* §3.3 cifras de ancho fijo */
+  -webkit-font-smoothing: antialiased;
+  user-select: none; overflow: hidden;
+}
+h1, h2, h3 { margin: 0; font-weight: 700; line-height: 1.2; }
+h1 { font-size: var(--t-pantalla); }
+h2 { font-size: var(--t-seccion); }
+h3 { font-size: var(--t-tarjeta); }
+p { margin: 0; }
+.pista { font-size: 15px; color: var(--texto-apagado); }
+.secundario { color: var(--texto-2); }
+
+.icono {
+  width: var(--icono); height: var(--icono); flex: none;
+  fill: none; stroke: currentColor; stroke-width: var(--trazo-icono);
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.icono.chico { width: var(--icono-min); height: var(--icono-min); }
+.gira { animation: girar 1s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .gira { animation-duration: 2.5s; } }
+
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-thumb { background: var(--borde); border-radius: 6px; border: 3px solid var(--fondo); }
+::-webkit-scrollbar-track { background: transparent; }

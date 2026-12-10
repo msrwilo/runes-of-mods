@@ -1,0 +1,79 @@
+/* Fichas de la guía de diseño de Tlaltícpac (21 nov 2026), piel unificada.
+   No inventar valores aquí: si falta uno, se pide al chat de la guía. */
+
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 400; font-display: block;
+  src: url("../fuentes/atkinson-hyperlegible-next-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 600; font-display: block;
+  src: url("../fuentes/atkinson-hyperlegible-next-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 700; font-display: block;
+  src: url("../fuentes/atkinson-hyperlegible-next-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 400; font-display: block;
+  src: url("../fuentes/atkinson-hyperlegible-next-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 600; font-display: block;
+  src: url("../fuentes/atkinson-hyperlegible-next-latin-ext-600-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 700; font-display: block;
+  src: url("../fuentes/atkinson-hyperlegible-next-latin-ext-700-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Atkinson Hyperlegible Mono"; font-weight: 400; font-display: block;
+  src: url("../fuentes/atkinson-hyperlegible-mono-latin-400-normal.woff2") format("woff2"); }
+
+:root {
+  /* §2.2 Neutros */
+  --fondo: #151312;
+  --superficie: #1E1B19;
+  --superficie-alta: #292522;
+  --borde: #3A3531;
+  --borde-fuerte: #7A726A;
+  --texto: #EDE8E2;
+  --texto-2: #B5ADA4;
+  --texto-apagado: #9A9289;
+
+  /* §2.3 y §4.2 Piel Tlaltícpac (unificada) */
+  --acento: #E3D5BF;
+  --boton-principal-fondo: #E3D5BF;
+  --boton-principal-texto: #151312;
+
+  /* §2.4 Franja de cinco colores: Vayú, Ha', Balam-Ku, Yum Kaax, Vajrapani */
+  --franja-1: #3E9BD9; --franja-2: #00E0CA; --franja-3: #FFC857; --franja-4: #B3934E; --franja-5: #FF5C8A;
+  --franja-alto: 3px;
+
+  /* §2.5 Estados */
+  --peligro: #F4634E;
+  --exito: #6FCF7C;
+  --aviso: #F2A03D;
+  --apagado: #9A9289;
+
+  /* §3 Tipografía */
+  --fuente: "Atkinson Hyperlegible Next", sans-serif;
+  --fuente-mono: "Atkinson Hyperlegible Mono", monospace;
+  --t-pantalla: 34px; --t-seccion: 26px; --t-tarjeta: 20px; --t-texto: 16px; --t-tabla: 15px;
+
+  /* §4 Formas y medidas */
+  --radio-panel: 12px;
+  --radio-control: 8px;
+  --alto-control: 44px;
+  --alto-fila: 40px;
+  --menu-ancho: 240px;
+  --icono: 24px;
+  --icono-min: 20px;
+  --trazo-icono: 1.5;
+
+  /* §7.1 Movimiento de la piel Tlaltícpac: 300 ms, resorte suave sin rebote visible */
+  --mov: 300ms;
+  --curva: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Ruso y chino: Atkinson Hyperlegible no trae esos alfabetos; se usan las fuentes de Windows
+   (Segoe UI para cirílico, Microsoft YaHei para chino simplificado). Decisión pendiente de diseño. */
+:root:lang(ru) { --fuente: "Atkinson Hyperlegible Next", "Segoe UI", sans-serif; }
+:root:lang(zh) { --fuente: "Atkinson Hyperlegible Next", "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif; }
+
+/* §7 Movimiento reducido: solo fundidos de 100 ms */
+@media (prefers-reduced-motion: reduce) {
+  :root { --mov: 100ms; --curva: linear; }
+}

@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/RunesOfMods.Nucleo/RunesOfMods.Nucleo.csproj" />
+  <Project Path="src/RunesOfMods.App/RunesOfMods.App.csproj" />
+  <Project Path="src/RunesOfMods.Pruebas/RunesOfMods.Pruebas.csproj" />
+</Solution>

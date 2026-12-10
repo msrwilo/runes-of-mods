@@ -1,0 +1,96 @@
+/* Ventana: franja, barra de título propia, menú de módulos y contenido (§2.4, §4.4) */
+.app { position: relative; display: grid; grid-template-rows: var(--franja-alto) 44px 1fr; height: 100vh; }
+
+.franja { display: grid; grid-template-columns: repeat(5, 1fr); }
+.franja span:nth-child(1) { background: var(--franja-1); }
+.franja span:nth-child(2) { background: var(--franja-2); }
+.franja span:nth-child(3) { background: var(--franja-3); }
+.franja span:nth-child(4) { background: var(--franja-4); }
+.franja span:nth-child(5) { background: var(--franja-5); }
+
+.barra {
+  display: flex; align-items: center; gap: 12px; padding-left: 16px;
+  background: var(--fondo); border-bottom: 1px solid var(--borde);
+}
+.barra .nombre { font-weight: 600; }
+.barra .arrastre { flex: 1; align-self: stretch; }
+.barra .ventana { display: flex; align-self: stretch; }
+/* Botones de ventana: copian el tiempo de Windows (respuesta inmediata), no el de la piel.
+   Excepción pedida por Wilo el 21 nov 2026; pendiente de anotar en la guía (§8). */
+.barra .ventana button {
+  width: 48px; border: 0; background: transparent; color: var(--texto-2);
+  display: grid; place-items: center; cursor: default;
+}
+.barra .ventana button:hover { background: var(--superficie-alta); color: var(--texto); }
+.barra .ventana button.cerrar:hover { background: var(--peligro); color: var(--fondo); }
+
+/* Píldora de estado (§5.5): punto, icono y palabra */
+.pildora {
+  display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px 0 10px;
+  border-radius: 16px; border: 1px solid var(--borde); background: var(--superficie);
+  color: var(--texto); font: 600 15px/1 var(--fuente); cursor: pointer;
+  transition: border-color var(--mov) var(--curva);
+}
+.pildora:hover { border-color: var(--borde-fuerte); }
+.pildora .punto { width: 8px; height: 8px; border-radius: 50%; background: var(--color-estado, var(--apagado)); }
+.pildora .icono { width: var(--icono-min); height: var(--icono-min); color: var(--color-estado, var(--apagado)); }
+
+.cuerpo { display: grid; grid-template-columns: var(--menu-ancho) 1fr; min-height: 0;
+  transition: grid-template-columns var(--mov) var(--curva); }
+.cuerpo.plegado { grid-template-columns: 72px 1fr; }
+
+.menu { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-right: 1px solid var(--borde); overflow: hidden; }
+.menu button {
+  display: flex; align-items: center; gap: 12px; height: var(--alto-control); padding: 0 12px;
+  border: 0; border-radius: var(--radio-control); background: transparent; color: var(--texto-2);
+  font: 600 var(--t-texto) var(--fuente); text-align: left; white-space: nowrap; cursor: pointer;
+  transition: background var(--mov) var(--curva), color var(--mov) var(--curva);
+}
+.menu button:hover { background: var(--superficie); color: var(--texto); }
+/* Selección de la piel unificada: superficie alta; el acento solo en el icono activo (§6) */
+.menu button[aria-current="page"] { background: var(--superficie-alta); color: var(--texto); }
+.menu button[aria-current="page"] .icono { color: var(--acento); }
+.menu .espacio { flex: 1; }
+.plegado .menu .etiqueta { opacity: 0; }
+.menu .etiqueta { transition: opacity var(--mov) var(--curva); }
+
+.contenido { overflow: auto; padding: 32px 40px; min-width: 0; }
+.pantalla { max-width: 960px; animation: entrar var(--mov) var(--curva); }
+@keyframes entrar { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { @keyframes entrar { from { opacity: 0; } } }
+
+/* Borde de arriba para cambiar el tamaño (los otros tres los da Windows) */
+.borde-arriba { position: absolute; z-index: 5; top: 0; left: 0; right: 0; height: 5px;
+  display: grid; grid-template-columns: 10px 1fr 10px; }
+.borde-arriba [data-lado="arriba"] { cursor: ns-resize; }
+.borde-arriba [data-lado="arriba-izq"] { cursor: nwse-resize; }
+.borde-arriba [data-lado="arriba-der"] { cursor: nesw-resize; }
+.maximizada .borde-arriba { display: none; }
+
+/* Preparación: sin menú de módulos, una columna centrada de 640 px (brief, §5.2) */
+.cuerpo.sin-menu { grid-template-columns: 0 1fr; }
+.cuerpo.sin-menu .menu { visibility: hidden; padding: 0; border: 0; }
+.pantalla.ancha { max-width: none; }
+.columna { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+.acciones-pie { display: flex; align-items: center; gap: 12px; padding-top: 8px; border-top: 1px solid var(--borde); padding-top: 24px; }
+.acciones-pie .espacio { flex: 1; }
+.acciones-pie [hidden] { display: none; }
+
+/* Inicio: el estado grande al centro de la atención (brief) */
+.estado-grande { display: flex; align-items: center; gap: 12px; }
+.estado-grande .icono { color: var(--color-estado); }
+.inicio .tarjeta { max-width: 480px; }
+.inicio .botones [hidden] { display: none; }
+
+/* Inicio con el encendido (paso 5) */
+.inicio .frase-estado:empty { display: none; }
+.inicio .pasos.en-inicio { max-width: 640px; }
+.pasos li .titulo .detalle { display: block; font-weight: 400; font-size: 14px; color: var(--texto-2); line-height: 1.3; }
+.pasos li:has(.detalle) { height: auto; min-height: var(--alto-control); padding-top: 8px; padding-bottom: 8px; }
+.pasos li.fallo .titulo .detalle { color: var(--peligro); }
+.inicio .construccion { max-width: 640px; border-style: dashed; }
+.inicio .construccion .lista-llana .icono { color: var(--texto-2); }
+.inicio .diferencias .icono { color: var(--aviso); }
+.inicio .construccion > .fila { flex-wrap: nowrap; align-items: flex-start; }
+.inicio .construccion > .fila .icono { flex: none; margin-top: 3px; }
+.inicio .construccion .boton { margin-left: 0; }

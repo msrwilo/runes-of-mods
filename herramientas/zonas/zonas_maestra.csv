@@ -1,0 +1,237 @@
+﻿orden;zona;nombre;propia;region;tipo;madre;dificultad;estado;mapa;privada;ini;controlador;en_plugin;en_habilidad_gm;clave;clave_nombre;llegada_x;llegada_y;llegada_z;fuente_llegada;puerta_zona;puerta_x;puerta_y;puerta_z
+1;400;Residencia;;Inicio;Home;;;1_funciona;wdb\house\house_player.wdb;sí;sí;sí;;;;ZONE_DEFAULT;;;;;;;;
+2;401;Castillo De Gremio;;Inicio;Home;;;1_funciona;wdb\house\house_guild_001.wdb;sí;sí;sí;;;;ZONE_HOUSE_GUILD_001;264;6;-246;revivir (base);;;;
+3;354;eventdgn_training_grounds;;Inicio;Instancia De Evento;401;;2_con_mapa_ini_sin_controlador;wdb\event_dungeon\eventdgn_training_grounds.wdb;sí;sí;;;;;ZONE_EVENTDGN_TRAINING_GROUNDS;;;;;401;264;6;-246
+4;1;Montañas Aulladoras;;Inicio;Home;;;1_funciona;wdb\world\world.wdb;;sí;sí;ZONE;ZONE_HINTERVALE, ZONE_ROGSHIRE;ZONE_WAILING MOUNTAINS;ZONE_WAILING MOUNTAINS;-1180.0;40.0;-5524.0;plugin;;;;
+5;66;Tutorial;;Inicio;Sin tipo;1;;3_con_mapa_sin_arranque;wdb\tutorial\tutorial.wdb;sí;;;;;;ZONE_TUTORIAL;;;;;1;-3781;216;-8534
+6;2;Fuente Plateada;;Candara;Zona;;;1_funciona;wdb\world\world.wdb;;sí;sí;ZONE;ZONE_VARANAS;ZONE_SILVERSPRING;ZONE_SILVERSPRING;2316.0;10.0;1144.0;plugin;;;;
+7;194;dgn_chaotic_vortex_realm_vile;;Candara;Instancia;2;;2_con_mapa_ini_sin_controlador;wdb/dungeon/dgn_chaotic_vortex_realm_vile.wdb;sí;sí;;;;;ZONE_DGN_CHAOTIC_VORTEX_REALM_VILE;;;;;2;2235;59;1849
+8;200;dgn_cavern_of_trials;;Candara;Instancia;2;;2_con_mapa_ini_sin_controlador;wdb\dungeon\dgn_cavern_of_trials.wdb;sí;sí;;;;;ZONE_DGN_CAVERN_OF_TRIALS;;;;;2;3905;49;-785
+9;215;dgn_mirror_world01;;Candara;Instancia;2;;3_con_mapa_sin_arranque;wdb\dungeon\dgn_mirror_world_01.wdb;sí;;;;;;;;;;;2;5795;50;-2930
+10;216;dgn_mirror_world01;;Candara;Instancia;2;;3_con_mapa_sin_arranque;wdb\dungeon\dgn_mirror_world_01.wdb;sí;;;;;;;;;;;2;5795;50;-2930
+11;217;dgn_mirror_world01;;Candara;Instancia;2;;3_con_mapa_sin_arranque;wdb\dungeon\dgn_mirror_world_01.wdb;sí;;;;;;;;;;;2;5795;50;-2930
+12;218;dgn_mirror_world02;;Candara;Instancia;2;;3_con_mapa_sin_arranque;wdb\dungeon\dgn_mirror_world_02.wdb;sí;;;;;;;;;;;2;5795;50;-2930
+13;219;dgn_mirror_world02;;Candara;Instancia;2;;3_con_mapa_sin_arranque;wdb\dungeon\dgn_mirror_world_02.wdb;sí;;;;;;;;;;;2;5795;50;-2930
+14;220;dgn_mirror_world02;;Candara;Instancia;2;;3_con_mapa_sin_arranque;wdb\dungeon\dgn_mirror_world_02.wdb;sí;;;;;;;;;;;2;5795;50;-2930
+15;357;eventdgn_secret_garden;;Candara;Instancia De Evento;2;;3_con_mapa_sin_arranque;wdb/event_dungeon/eventdgn_secret_garden.wdb;sí;;;;;;ZONE_EVENTDGN_SECRET_GARDEN;;;;;2;2443;38;860
+16;3;Costa Cuervo;;Candara;Zona;;;1_funciona;wdb\world\world.wdb;;sí;sí;ZONE;ZONE_DUST HOLD;ZONE_RAVENFELL;ZONE_RAVENFELL;13855.0;26.7;6748.0;plugin;;;;
+17;4;Valle De Aslan;;Candara;Zona;;;1_funciona;wdb\world\world.wdb;;sí;sí;ZONE;ZONE_ARGENFALL;ZONE_ASLAN;ZONE_ASLAN;-5917.0;592.8;2887.0;plugin;;;;
+18;5;Tierras Altas De Ystra;;Candara;Zona;;;1_funciona;wdb\world\world.wdb;;sí;sí;ZONE;ZONE_HAROLFE TRADING POST;ZONE_HYBORA HIGHLANDS;ZONE_HYBORA HIGHLANDS;-14466.8;755.6;-169.9;plugin;;;;
+19;300;eventdgn_crimson_nightmare;;Candara;Instancia De Evento;5;;2_con_mapa_ini_sin_controlador;wdb\event_dungeon\eventdgn_crimson_nightmare.wdb;sí;sí;;;;;ZONE_EVENTDGN_CRIMSON_NIGHTMARE;;;;;5;-20876;1252;701
+20;6;Cañón Polvadera del Diablo;;Candara;Zona;;;1_funciona;wdb\world\world.wdb;;sí;sí;ZONE;ZONE_OBSIDIAN BASTION;ZONE_DUSTBLOOM CANYON;ZONE_DUSTBLOOM CANYON;-20459.8;-190.3;6506.5;plugin;;;;
+21;359;dgn_cavern_of_trials1;;Candara;Instancia;6;;3_con_mapa_sin_arranque;wdb\dungeon\dgn_cavern_of_trials.wdb;sí;;;;;;ZONE_DGN_CAVERN_OF_TRIALS;;;;;6;-13507;-630;4571
+22;192;bg_world_battle_01;;Candara;PvP;6;;2_con_mapa_ini_sin_controlador;wdb\battleground\bg_world_battle_01.wdb;sí;sí;;;;;ZONE_BG_WORLD_BATTLE_01;;;;;6;-23198;-259;4435
+23;7;Costa de los Lamentos;;Candara;Zona;;;1_funciona;wdb\world\world.wdb;;sí;sí;ZONE;ZONE_BOULDERWIND;ZONE_WEEPING COAST;ZONE_WEEPING COAST;19672.0;11.0;21906.9;plugin;;;;
+24;8;Tierras Salvajes;;Candara;Zona;;;1_funciona;wdb\world\world.wdb;;sí;sí;ZONE;ZONE_THE GREEN TOWER;ZONE_SAVAGE LANDS;ZONE_SAVAGE LANDS;5924.0;188.6;20751.0;plugin;;;;
+25;9;Volcán Aotulia;;Candara;Zona;;;1_funciona;wdb\world\world.wdb;;sí;sí;ZONE;ZONE_TITANS HILL;ZONE_MOUNT AL TURAJ;ZONE_MOUNT AL TURAJ;-11207.0;972.2;26316.0;plugin;;;;
+26;125;dgn_naga_acropolis_lair;;Candara;Instancia;9;;2_con_mapa_ini_sin_controlador;wdb\dungeon\dgn_naga_acropolis_lair.wdb;sí;sí;;;;;ZONE_DGN_NAGA_ACROPOLIS_LAIR;;;;;9;-20935;1758;40772
+27;124;dgn_naga_acropolis_zurhidon;;Candara;Instancia;9;;2_con_mapa_ini_sin_controlador;wdb\dungeon\dgn_naga_acropolis_zurhidon.wdb;sí;sí;;;;;ZONE_DGN_NAGA_ACROPOLIS_ZURHIDON;;;;;9;-18510;1149;35832
+28;10;Estepas De Sascilia;;Candara;Zona;;;1_funciona;wdb\world\world.wdb;;sí;sí;ZONE;ZONE_AYEN CARAVAN;ZONE_SASCILIA STEPPES;ZONE_SASCILIA STEPPES;-38730.0;0.0;1543.0;plugin;;;;
+29;11;Macizo Del Colmillo De Dragón;;Candara;Zona;;;1_funciona;wdb\world\world.wdb;;sí;sí;ZONE;ZONE_LAGO;ZONE_DRAGONFANG RIDGE;ZONE_DRAGONFANG RIDGE;-29454.0;253.0;-17630.0;plugin;;;;
+30;12;Isla De Los Elfos;;Candara;Zona;;;1_funciona;wdb\world\world.wdb;;sí;sí;ZONE;ZONE_STONES FURLOUGH;ZONE_ELVEN CITADEL;ZONE_ELVEN CITADEL;28525.4;294.8;3489.1;plugin;;;;
+31;13;Costa De Las Oportunidades;;Candara;Zona;;;1_funciona;wdb\world\world_3.wdb;;sí;sí;ZONE;;ZONE_Z13_PELICO_COAST;ZONE_Z13_PELICO_COAST;-6325.4;161.3;-3914.3;plugin;;;;
+32;14;Xaviera;;Candara;Zona;;;1_funciona;wdb\world\world_3.wdb;;sí;sí;ZONE;;ZONE_Z14_XAVIERA;ZONE_Z14_XAVIERA;982.6;324.7;13358.4;plugin;;;;
+33;31;Cavernas De Yrvandis;;Candara;Zona;;;1_funciona;wdb/dungeon/ifantrish_crypt.wdb;;sí;sí;ZONE;;ZONE_Z31_IFANTRISH_CRYPT;ZONE_Z31_IFANTRISH_CRYPT;2267.8;1554.1;-382.2;plugin;;;;
+34;931;default;;Candara;Casa de jugador;31;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;31;-180;0;374
+35;80;Fortaleza Subterránea Botafuego;;Candara;Zona;;;1_funciona;wdb/dungeon/inst_fireboot_fortress.wdb;;sí;sí;ZONE;;ZONE_INST_FIREBOOT_FORTRESS;ZONE_INST_FIREBOOT_FORTRESS;3022.0;1113.2;4268.0;plugin;;;;
+36;100;Tutorial;;Candara;Instancia;1;;1_funciona;wdb\tutorial\tutorial.wdb;sí;sí;sí;INSTANCE;;ZONE_TUTORIAL;ZONE_TUTORIAL;3225.7;0.3;3747.1;plugin;1;-3781;216;-8534
+37;101;Caverna De Pruebas;;Candara;Instancia;1;;1_funciona;wdb\dungeon\dgn_cavern_of_trials.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_CAVERN_OF_TRIALS;ZONE_DGN_CAVERN_OF_TRIALS;436.0;450.1;1053.0;plugin;1;1673.0;-145.2;-5114.0
+38;212;Distrito Sur De Taffrock;;Candara;Instancia;31;;1_funciona;wdb/dungeon/dgn_taffrock_southside.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_TAFFROCK_SOUTHSIDE;ZONE_DGN_TAFFROCK_SOUTHSIDE;2400.0;2979.2;-3927.6;plugin;31;5970.0;1430.4;5777.9
+39;250;Sótano Del Molino De Viento;;Candara;Instancia;1;;1_funciona;wdb\tile_dungeon\tiledgn_windmill_basement.wdb;sí;sí;sí;INSTANCE;;ZONE_TILEDGN_WINDMILL_BASEMENT;ZONE_TILEDGN_WINDMILL_BASEMENT;2425.0;16.1;256.0;plugin;1;-1284.0;61.3;-5613.0
+40;251;Cámara Arcana De Sathkur;;Candara;Instancia;10;;1_funciona;wdb\tile_dungeon\tiledgn_laskotar_arcane_chamber.wdb;sí;sí;sí;INSTANCE;;ZONE_TILEDGN_LASKOTAR_ARCANE_CHAMBER;ZONE_TILEDGN_LASKOTAR_ARCANE_CHAMBER;1423.0;42.0;1055.0;plugin;10;-38264.0;-129.1;-3176.0
+41;102;Abadía Abandonada;;Candara;Instancia;2;;1_funciona;wdb\dungeon\dgn_forlorn_monastary.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_FORLORN_MONASTARY;ZONE_DGN_FORLORN_MONASTARY;1334.0;318.9;2911.0;plugin;2;-1722.0;-479.4;2111.0
+42;103;Necrópolis De Los Espejos;;Candara;Instancia;4;;1_funciona;wdb\dungeon\dgn_reliquary_of_reflections.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_RELIQUARY_OF_REFLECTIONS;ZONE_DGN_RELIQUARY_OF_REFLECTIONS;725.0;-147.7;940.0;plugin;4;-3905.0;384.2;-840.0
+43;104;Altar Místico;;Candara;Instancia;5;;1_funciona;wdb\dungeon\dgn_mystic_altar.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_MYSTIC_ALTAR;ZONE_DGN_MYSTIC_ALTAR;568.0;983.2;1785.0;plugin;5;-14650.0;1589.2;-14990.0
+44;106;Templo De Pasper;;Candara;Instancia;10;;1_funciona;wdb\dungeon\dgn_borsburs.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_BORSBURS;ZONE_DGN_BORSBURS;2800.0;78.6;3000.0;plugin;10;-42554.0;168.7;2276.4
+45;107;Templo De Kalin;;Candara;Instancia;6;;1_funciona;wdb\dungeon\dgn_kleeon_temple.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_KLEEON_TEMPLE;ZONE_DGN_KLEEON_TEMPLE;4714.7;679.8;824.3;plugin;6;-18560.5;-778.7;12451.2
+46;252;Guarida De Los Ciclopes;;Candara;Instancia;11;;1_funciona;wdb\tile_dungeon\tiledgn_citadel_agriza.wdb;sí;sí;sí;INSTANCE;;ZONE_TILEDGN_CITADEL_AGRIZA;ZONE_TILEDGN_CITADEL_AGRIZA;1923.0;48.0;1081.0;plugin;11;-38160.0;1061.8;-9345.0
+47;108;Cueva Del Tesoro;;Candara;Instancia;3;;1_funciona;wdb\dungeon\dgn_the_treasure_trove.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_THE_TREASURE_TROVE;ZONE_DGN_THE_TREASURE_TROVE;3155.0;710.6;664.0;plugin;3;11644.0;22.2;2243.0
+48;110;Cuevas Yermas;;Candara;Instancia;1;;1_funciona;wdb\dungeon\dgn_wretched_grotto.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_WRETCHED_GROTTO;ZONE_DGN_WRETCHED_GROTTO;1765.0;249.8;1371.0;plugin;1;-4645.0;41.2;-2966.0
+49;113;Ruinas Del Reino De Los Enanos (Fácil);;Candara;Instancia;11;Fácil;1_funciona;wdb\dungeon\dgn_mulgrum_relic.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_MULGRUM_RELIC;ZONE_DGN_MULGRUM_RELIC;4296.5;228.6;2549.0;plugin;11;-20368.4;1035.3;-21153.7
+50;114;Ruinas Del Reino De Los Enanos;;Candara;Instancia;11;;1_funciona;wdb\dungeon\dgn_mulgrum_relic.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_MULGRUM_RELIC;ZONE_DGN_MULGRUM_RELIC;4296.5;228.6;2549.0;plugin;11;-20368.4;1035.3;-21153.7
+51;126;Corazón Del Océano (Fácil);;Candara;Instancia;7;Fácil;1_funciona;wdb\dungeon\dgn_echoes_of_the_sea.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_ECHOES_OF_THE_SEA_EASY;ZONE_DGN_ECHOES_OF_THE_SEA_EASY;2346.0;663.0;3338.0;plugin;7;17460;13;19313
+52;115;Corazón Del Océano;;Candara;Instancia;7;;1_funciona;wdb\dungeon\dgn_echoes_of_the_sea.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_ECHOES_OF_THE_SEA;ZONE_DGN_ECHOES_OF_THE_SEA;2346.0;663.0;3338.0;plugin;7;24712.0;6.2;19245.0
+53;116;Origen;;Candara;Instancia;4;;1_funciona;wdb\dungeon\dgn_the_origin.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_THE_ORIGIN;ZONE_DGN_THE_ORIGIN;828.0;263.2;963.0;plugin;4;-11724.0;118.5;8629.0
+54;123;Salón De Los Supervivientes (Fácil);;Candara;Instancia;2;Fácil;1_funciona;wdb\dungeon\dgn_hall_of_survivors.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_HALL_OF_SURVIVORS_EASY;ZONE_DGN_HALL_OF_SURVIVORS_EASY;-1472.0;1437.2;-2596.0;plugin;2;1999;-28;10897
+55;117;Salón De Los Supervivientes;;Candara;Instancia;2;;1_funciona;wdb\dungeon\dgn_hall_of_survivors.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_HALL_OF_SURVIVORS;ZONE_DGN_HALL_OF_SURVIVORS;-1472.0;1437.2;-2596.0;plugin;2;3629.0;-44.7;11499.0
+56;118;Cueva Del Dragón De Agua;;Candara;Instancia;1;;1_funciona;wdb\dungeon\dgn_moonspring_hollow.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_MOONSPRING_HOLLOW;ZONE_DGN_MOONSPRING_HOLLOW;-102.2;670.3;-2148.0;plugin;1;2424.0;-219.0;-5431.0
+57;119;Guarida Del Demonio Dragón;;Candara;Instancia;9;;1_funciona;wdb\dungeon\dgn_dragons_nest.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_DRAGONS_NEST;ZONE_DGN_DRAGONS_NEST;3407.0;1501.3;3462.0;plugin;9;-18430.0;903.7;27013.0
+58;120;Fortaleza Zurhidon;;Candara;Instancia;9;;1_funciona;wdb\dungeon\dgn_naga_acropolis_zurhidon.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_NAGA_ACROPOLIS_ZURHIDON;ZONE_DGN_NAGA_ACROPOLIS_ZURHIDON;604.0;1006.5;435.0;plugin;9;-21305.0;1264.9;40390.0
+59;122;Salón Del Principe Demonio;;Candara;Instancia;9;;1_funciona;wdb\dungeon\dgn_naga_acropolis_lair.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_NAGA_ACROPOLIS_LAIR;ZONE_DGN_NAGA_ACROPOLIS_LAIR;-282.0;755.1;714.0;plugin;9;-21015.0;1971.4;41020.0
+60;196;Pasillo De Tierra;;Candara;Instancia;81;;1_funciona;wdb\dungeon\dgn_the_origin.wdb;sí;;apagada;;;;ZONE_DGN_THE_ORIGIN1;;;;;81;480;-25;-883
+61;197;Pasillo De Agua;;Candara;Instancia;81;;1_funciona;wdb\dungeon\dgn_echoes_of_the_sea.wdb;sí;;apagada;INSTANCE;;ZONE_DGN_ECHOES_OF_THE_SEA_AC2;ZONE_DGN_ECHOES_OF_THE_SEA_AC2;2393.1;658.6;3334.1;plugin;81;480;-25;-883
+62;198;Pasillo De Fuego;;Candara;Instancia;81;;1_funciona;wdb\dungeon\dgn_dragons_nest.wdb;sí;;apagada;INSTANCE;;ZONE_DGN_DRAGONS_NEST_AC2;ZONE_DGN_DRAGONS_NEST_AC2;3433.4;1505.7;3433.0;plugin;81;480;-25;-883
+63;199;Pasillo Del Caos;;Candara;Instancia;81;;1_funciona;wdb/dungeon/dgn_chaotic_vortex_realm_vile.wdb;sí;;apagada;INSTANCE;;ZONE_DGN_CHAOTIC_VORTEX_REALM_VILE_AC2;ZONE_DGN_CHAOTIC_VORTEX_REALM_VILE_AC2;269.1;-150.1;99.7;plugin;81;480;-25;-883
+64;201;Galería Sangrienta;;Candara;Instancia Mundial;2;;1_funciona;wdb\tile_dungeon\tiledgn_bloody_gallery.wdb;sí;sí;sí;WORLDINSTANCE;;ZONE_TILEDGN_BLOODY_GALLERY;ZONE_TILEDGN_BLOODY_GALLERY;2732.0;59.8;1430.0;plugin;2;-151.0;36.7;2640.0
+65;205;Corredor De La Resurección (Ystra);;Candara;Instancia Mundial;;;1_funciona;wdb\tile_dungeon\tiledgn_hybora_labyrinth_01.wdb;sí;sí;sí;WORLDINSTANCE;;ZONE_TILEDGN_HYBORA_LABYRINTH_01;ZONE_TILEDGN_HYBORA_LABYRINTH_01;1810.1;368.9;1254.0;plugin;;;;
+66;206;Pasillo De La Guardia (Ystra);;Candara;Instancia Mundial;;;1_funciona;wdb\tile_dungeon\tiledgn_hybora_labyrinth_02.wdb;sí;sí;sí;WORLDINSTANCE;;ZONE_TILEDGN_HYBORA_LABYRINTH_02;ZONE_TILEDGN_HYBORA_LABYRINTH_02;3364.0;368.9;1614.0;plugin;;;;
+67;207;Refugio Real (Ystra);;Candara;Instancia Mundial;;;1_funciona;wdb\tile_dungeon\tiledgn_hybora_labyrinth_03.wdb;sí;sí;sí;WORLDINSTANCE;;ZONE_TILEDGN_HYBORA_LABYRINTH_03;ZONE_TILEDGN_HYBORA_LABYRINTH_03;4822.0;342.5;1258.1;plugin;;;;
+68;109;Habitación General (Ystra);;Candara;Instancia Mundial;206;;1_funciona;wdb\tile_dungeon\tiledgn_hybora_labyrinth_boss.wdb;sí;sí;sí;WORLDINSTANCE;;ZONE_HYBORA_LABYRINTH_BOSS_01;ZONE_HYBORA_LABYRINTH_BOSS_01;1235.5;288.3;1512.9;plugin;206;3367;365;1830
+69;111;Habitación Del Lider (Ystra);;Candara;Instancia Mundial;207;;1_funciona;wdb\tile_dungeon\tiledgn_hybora_labyrinth_boss.wdb;sí;sí;sí;WORLDINSTANCE;;ZONE_HYBORA_LABYRINTH_BOSS_02;ZONE_HYBORA_LABYRINTH_BOSS_02;1218.5;404.3;4817.9;plugin;207;4822;339;1467
+70;112;Sala De La Familia Real (Ystra);;Candara;Instancia Mundial;207;;1_funciona;wdb\tile_dungeon\tiledgn_hybora_labyrinth_boss.wdb;sí;sí;sí;WORLDINSTANCE;;ZONE_HYBORA_LABYRINTH_BOSS_03;ZONE_HYBORA_LABYRINTH_BOSS_03;4576.4;308.4;1445.1;plugin;207;4822;339;1467
+71;105;Cámara De La Reina Kal Turok;;Candara;Instancia Mundial;6;;1_funciona;wdb\dungeon\dgn_kalturok_queen_chamber.wdb;sí;sí;sí;WORLDINSTANCE;;ZONE_DGN_KALTUROK_QUEEN_CHAMBER;ZONE_DGN_KALTUROK_QUEEN_CHAMBER;1480.0;393.9;1209.0;plugin;6;-18550.0;-1004.4;6437.0
+72;208;La Pesadilla de Varanas;;Candara;Instancia Mundial;2;;1_funciona;wdb\dungeon\dgn_varanas_dreamscape.wdb;sí;sí;sí;WORLDINSTANCE;;ZONE_DGN_VARANAS_DREAMSCAPE;ZONE_DGN_VARANAS_DREAMSCAPE;780.0;117.3;-1747.0;plugin;2;2275;60;1806
+73;190;Falla De Bolinthya;;Candara;Instancia Mundial;;;1_funciona;wdb\battleground\bg_world_battle_01.wdb;sí;sí;sí;WORLDINSTANCE;;ZONE_BG_WORLD_BATTLE_01;ZONE_BG_WORLD_BATTLE_01;2244.0;0.0;-2460.0;plugin;;;;
+74;81;Arena Arcana;;Candara;Instancia Mundial;;;1_funciona;wdb\battleground\bg_arcane_arena.wdb;;;apagada;WORLDINSTANCE;;ZONE_BG_ARCANE_ARENA_01_AC2;ZONE_BG_ARCANE_ARENA_01_AC2;-1.4;-106.6;2.3;plugin;;;;
+75;121;Vortice De Arena;;Candara;Instancia Mundial;3;;1_funciona;wdb\dungeon\dgn_sand_vortex.wdb;sí;sí;sí;WORLDINSTANCE;;ZONE_DGN_SAND_VORTEX;ZONE_DGN_SAND_VORTEX;-579.0;-96.0;102.0;plugin;3;13666;212;8838
+76;301;Jardín De Los Hongos;;Candara;Instancia De Evento;1;;1_funciona;wdb\event_dungeon\eventdgn_myconid_farm.wdb;sí;sí;sí;BUSINESSINSTANCE;;ZONE_EVENTDGN_MYCONID_FARM;ZONE_EVENTDGN_MYCONID_FARM;1114.0;-1.0;1075.0;plugin;1;-1953.0;191.5;-7700.0
+77;351;Mazmorra De Malatina;;Candara;Instancia De Evento;2;;1_funciona;wdb\event_dungeon\eventdgn_maladinas_illusion.wdb;sí;sí;sí;BUSINESSINSTANCE;;ZONE_EVENTDGN_MALADINAS_ILLUSION;ZONE_EVENTDGN_MALADINAS_ILLUSION;2519.0;9.2;2593.0;plugin;2;4871;104;-1885
+78;353;Recorrido Del Terror De Malatina;;Candara;Instancia De Evento;2;;1_funciona;wdb\event_dungeon\eventdgn_maladinas_illusion_2.wdb;sí;sí;sí;BUSINESSINSTANCE;;ZONE_EVENTDGN_MALADINAS_ILLUSION_2;ZONE_EVENTDGN_MALADINAS_ILLUSION_2;4081.6;18.7;3335.8;plugin;2;4871;104;-1885
+79;350;Carrera Del Corredor De Viento;;Candara;Instancia De Evento;2;;1_funciona;wdb\event_dungeon\eventdgn_racetrack_01.wdb;sí;sí;sí;;;;ZONE_EVENTDGN_RACETRACK_01;;;;;2;3215;54;-515
+80;352;Minas Goblin;;Candara;Instancia De Evento;4;;1_funciona;wdb\event_dungeon\eventdgn_goblin_mines.wdb;sí;sí;sí;BUSINESSINSTANCE;;ZONE_EVENTDGN_GOBLIN_MINES;ZONE_EVENTDGN_GOBLIN_MINES;1904.7;308.0;2230.2;plugin;4;-5852.6;572.2;3326.3
+81;355;Tesoros Legendarios;;Candara;Instancia De Evento;10;;1_funciona;wdb\event_dungeon\eventdgn_ancient_relic.wdb;sí;sí;sí;BUSINESSINSTANCE;;ZONE_EVENTDGN_ANCIENT_RELIC;ZONE_EVENTDGN_ANCIENT_RELIC;4271.2;34.3;4086.4;plugin;10;-35785.7;147.5;5438.2
+82;305;Nuevo Salón De Bodas 1;;Candara;Instancia De Evento;2;;1_funciona;wdb/event_dungeon/eventdgn_wedding_hall2.wdb;sí;sí;sí;;;;ZONE_WEDDING_HALL_2;;;;;2;4677;109;-2220
+83;306;Nuevo Salón De Bodas 2;;Candara;Instancia De Evento;2;;1_funciona;wdb/event_dungeon/eventdgn_wedding_hall2.wdb;sí;sí;sí;;;;ZONE_WEDDING_HALL_2;;;;;2;4677;109;-2220
+84;307;Nuevo Salón De Bodas 3;;Candara;Instancia De Evento;2;;1_funciona;wdb/event_dungeon/eventdgn_wedding_hall2.wdb;sí;sí;sí;;;;ZONE_WEDDING_HALL_2;;;;;2;4677;109;-2220
+85;360;Campo De Entrenamiento De Andor;;Candara;Instancia De Evento;2;;1_funciona;wdb/event_dungeon/eventdgn_andor_training_range.wdb;sí;sí;sí;BUSINESSINSTANCE;;ZONE_ANDOR_TRAINING_RANGE;ZONE_ANDOR_TRAINING_RANGE;-37.2;961.6;324.8;plugin;2;4947;109;-1920
+86;361;Casa Mágica De Lyliya;;Candara;Instancia De Evento;2;;1_funciona;wdb\event_dungeon\eventdgn_find_the_difference.wdb;sí;sí;sí;BUSINESSINSTANCE;;ZONE_EVENTDGN_FIND_THE_DIFFERENCE;ZONE_EVENTDGN_FIND_THE_DIFFERENCE;3802.0;3013.5;3760.0;plugin;2;4829;103;-1875
+87;302;Espíritu De La Cumbre Tempestad;;Candara;Instancia De Evento;6;;1_funciona;wdb\event_dungeon\eventdgn_wind_wild_animus.wdb;sí;sí;sí;BUSINESSINSTANCE;;ZONE_EVENTDGN_WIND_WILD_ANIMUS;ZONE_EVENTDGN_WIND_WILD_ANIMUS;1268.0;686.0;1266.0;plugin;6;-23794.0;-167.9;1419.0
+88;356;País De Los Sueños Milenario;;Candara;Otros;2;;1_funciona;wdb\event_dungeon\eventdgn_ancient_dream.wdb;sí;sí;sí;OTHER;;ZONE_EVENTDGN_ANCIENT_DREAM;ZONE_EVENTDGN_ANCIENT_DREAM;4927.7;8.4;935.0;plugin;2;2275;55;1806
+89;303;Salón De Bodas;;Candara;Otros;2;;1_funciona;wdb\event_dungeon\eventdgn_wedding_hall.wdb;sí;sí;sí;;;;ZONE_EVENTDGN_WEDDING_HALL;;;;;2;4677;109;-2220
+90;304;Rancho Miller;;Candara;Otros;;;1_funciona;wdb/event_dungeon/eventdgn_pet_system.wdb;sí;sí;sí;OTHER;;ZONE_EVENTDGN_PET_SYSTEM;ZONE_EVENTDGN_PET_SYSTEM;4029.7;2.0;3426.2;plugin;;;;
+91;15;Colinas Del Trueno;;Zandorya;Zona;;;1_funciona;wdb\world\world_2.wdb;;sí;sí;ZONE;;ZONE_THUNDERHOOF_MESA;ZONE_THUNDERHOOF_MESA;-4261.0;12.4;5050.0;plugin;;;;
+92;16;Bosque Sur De Janost;;Zandorya;Zona;;;1_funciona;wdb\world\world_2.wdb;;sí;sí;ZONE;;ZONE_SOUTH_JENOTAR_FOREST;ZONE_SOUTH_JENOTAR_FOREST;-5982.0;-148.8;21609.0;plugin;;;;
+93;17;Bosque Norte De Janost;;Zandorya;Zona;;;1_funciona;wdb\world\world_2.wdb;;sí;sí;ZONE;;ZONE_NORTHERN_JANOST_FOREST;ZONE_NORTHERN_JANOST_FOREST;3571.6;113.5;31635.7;plugin;;;;
+94;18;Desierto De Limo;;Zandorya;Zona;;;1_funciona;wdb\world\world_2.wdb;;sí;sí;ZONE;;ZONE_LYMOR_DESERT;ZONE_LYMOR_DESERT;3085.2;84.9;47603.9;plugin;;;;
+95;19;Tierra De La Desgracia;;Zandorya;Zona;;;1_funciona;wdb\world\world_2.wdb;;sí;sí;ZONE;;ZONE_SINISTER_LANDS;ZONE_SINISTER_LANDS;-2894.1;118.9;49658.0;plugin;;;;
+96;20;Colinas Carmesí;;Zandorya;Zona;;;1_funciona;wdb\world\world_2.wdb;;sí;sí;ZONE;;ZONE_Z20_RED_HILLS;ZONE_Z20_RED_HILLS;-16445.3;611.9;41033.7;plugin;;;;
+97;21;Bahía De Tergothen;;Zandorya;Zona;;;1_funciona;wdb\world\world_2.wdb;;sí;sí;ZONE;;ZONE_TATURIN_GULF;ZONE_TATURIN_GULF;-26338.6;-106.3;29778.8;plugin;;;;
+98;128;Mazmorras De Dalanis (Fácil);;Zandorya;Instancia;15;Fácil;1_funciona;wdb\dungeon\dgn_daelanis_jail.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_DAELANIS_JAIL_EASY;ZONE_DGN_DAELANIS_JAIL_EASY;1793.0;433.3;2880.0;plugin;15;-3813;20;5117
+99;127;Mazmorras De Dalanis;;Zandorya;Instancia;15;;1_funciona;wdb\dungeon\dgn_daelanis_jail.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_DAELANIS_JAIL;ZONE_DGN_DAELANIS_JAIL;1793.0;433.3;2880.0;plugin;15;-3813;20;5117
+100;131;Arena De Warnorken (Fácil);;Zandorya;Instancia;16;Fácil;1_funciona;wdb\dungeon\dgn_venadurken_arena.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_VENADURKEN_ARENA_EASY;ZONE_DGN_VENADURKEN_ARENA_EASY;1855.0;494.4;1889.5;plugin;16;-2428;-361;21481
+101;129;Arena De Warnorken;;Zandorya;Instancia;16;;1_funciona;wdb\dungeon\dgn_venadurken_arena.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_VENADURKEN_ARENA;ZONE_DGN_VENADURKEN_ARENA;1855.0;494.4;1889.5;plugin;16;-1413.5;-209.9;18445.8
+102;132;Templo De Raksha(Fácil);;Zandorya;Instancia;17;Fácil;1_funciona;wdb\dungeon\dgn_pesche_temple.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_PESCHE_TEMPLE_EASY;ZONE_DGN_PESCHE_TEMPLE_EASY;1857.0;294.5;1161.0;plugin;17;701;228;32321
+103;130;Templo De Raksha;;Zandorya;Instancia;17;;1_funciona;wdb\dungeon\dgn_pesche_temple.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_PESCHE_TEMPLE;ZONE_DGN_PESCHE_TEMPLE;1857.0;294.5;1161.0;plugin;17;-3544.1;832.2;32921.0
+104;133;Templo De Raksha (Difícil);;Zandorya;Instancia;17;Difícil;1_funciona;wdb\dungeon\dgn_pesche_temple.wdb;sí;sí;sí;;;;ZONE_DGN_PESCHE_TEMPLE_01;;;;;17;701;228;32321
+105;135;Sepulcro De Kawak (Fácil);;Zandorya;Instancia;18;Fácil;1_funciona;wdb\dungeon\dgn_kafkes_tomb.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_KAFKES_TOMB_EASY;ZONE_DGN_KAFKES_TOMB_EASY;1373.0;891.7;-2800.0;plugin;18;2859;85;47325
+106;134;Sepulcro De Kawak;;Zandorya;Instancia;18;;1_funciona;wdb\dungeon\dgn_kafkes_tomb.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_KAFKES_TOMB;ZONE_DGN_KAFKES_TOMB;1373.0;891.7;-2800.0;plugin;18;2920.0;156.4;48700.0
+107;138;Castillo De Grafu (Fácil);;Zandorya;Instancia;19;Fácil;1_funciona;wdb\dungeon\dgn_graf_castle.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_GRAF_CASTLE_EASY;ZONE_DGN_GRAF_CASTLE_EASY;352.0;1269.3;-1456.0;plugin;19;-7229;638;45429
+108;137;Castillo De Grafu;;Zandorya;Instancia;19;;1_funciona;wdb\dungeon\dgn_graf_castle.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_GRAF_CASTLE;ZONE_DGN_GRAF_CASTLE;352.0;1269.3;-1456.0;plugin;19;-8473.0;758.9;45469.0
+109;136;Castillo De Grafu (Difícil);;Zandorya;Instancia;19;Difícil;1_funciona;wdb\dungeon\dgn_graf_castle.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_GRAF_CASTLE_HARD;ZONE_DGN_GRAF_CASTLE_HARD;352.0;1269.3;-1456.0;plugin;19;-7229;638;45429
+110;140;Castillo De Sardo (Fácil);;Zandorya;Instancia;20;Fácil;1_funciona;wdb/dungeon/dgn_sardo_bastille.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_SARDO_BASTILLE_EASY;ZONE_DGN_SARDO_BASTILLE_EASY;909.8;1470.6;-1420.9;plugin;20;-14131;100;34590
+111;139;Castillo De Sardo;;Zandorya;Instancia;20;;1_funciona;wdb/dungeon/dgn_sardo_bastille.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_SARDO_BASTILLE;ZONE_DGN_SARDO_BASTILLE;909.8;1470.6;-1420.9;plugin;20;-18371.4;191.1;33711.4
+112;143;Tumba De los 7 Héroes (Fácil);;Zandorya;Instancia;15;Fácil;1_funciona;wdb\dungeon\dgn_tomb_of_seven_heroes.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_TOMB_OF_SEVEN_HEROES_EASY;ZONE_DGN_TOMB_OF_SEVEN_HEROES_EASY;-1511.0;1141.1;-1647.0;plugin;15;-3910;-807;14384
+113;142;Tumba De los 7 Héroes;;Zandorya;Instancia;15;;1_funciona;wdb\dungeon\dgn_tomb_of_seven_heroes.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_TOMB_OF_SEVEN_HEROES;ZONE_DGN_TOMB_OF_SEVEN_HEROES;-1511.0;1141.1;-1647.0;plugin;15;-3292.0;-798.2;14174.0
+114;141;Tumba De los 7 Héroes (Difícil);;Zandorya;Instancia;15;Difícil;1_funciona;wdb\dungeon\dgn_tomb_of_seven_heroes.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_TOMB_OF_SEVEN_HEROES_HARD;ZONE_DGN_TOMB_OF_SEVEN_HEROES_HARD;-1511.0;1141.1;-1647.0;plugin;15;-3910;-807;14384
+115;209;Sumideros De Dalanis;;Zandorya;Instancia Mundial;15;;1_funciona;wdb\dungeon\dgn_the_sewers.wdb;sí;sí;sí;WORLDINSTANCE;;ZONE_DNG_DAELANIS_SEWER;ZONE_DNG_DAELANIS_SEWER;135.0;857.7;-820.0;plugin;15;-2908.0;-96.7;7247.0
+116;210;Ruinas Del Reino Magnork;;Zandorya;Instancia Mundial;16;;1_funciona;wdb/dungeon/dgn_menorca_empire_ruins.wdb;sí;sí;sí;WORLDINSTANCE;;ZONE_DGN_MENORCA_EMPIRE_RUINS;ZONE_DGN_MENORCA_EMPIRE_RUINS;2156.3;-131.1;184.5;plugin;16;2755.0;-1062.0;18319.0
+117;191;Valle De Osalon;;Zandorya;Instancia Mundial;2;;1_funciona;wdb/battleground/bg_world_battle_02.wdb;sí;sí;sí;;;;ZONE_DGN_WORLD_BATTLE_02;;;;;2;2690;54;-966
+118;253;Recidencia De Lady Victoria;;Zandorya;Otros;15;;1_funciona;wdb\dungeon\dgn_the_queens_chamber.wdb;sí;sí;sí;OTHER;;ZONE_DNG_ROOM_OF_LADY_VICTORIA;ZONE_DNG_ROOM_OF_LADY_VICTORIA;546.0;-34.0;777.5;plugin;15;-10854;-335;8587
+119;22;Antíguo Reino De Rorazan;;Balanzasar;Zona;;;1_funciona;wdb\world\world_4.wdb;;sí;sí;ZONE;;ZONE_Z22_OLD_ROJAN_KINGDOM;ZONE_Z22_OLD_ROJAN_KINGDOM;-20732.1;565.9;-22756.7;plugin;;;;
+120;23;Chrysalia;;Balanzasar;Zona;;;1_funciona;wdb\world\world_4.wdb;;sí;sí;ZONE;;ZONE_Z23_QUESLANA;ZONE_Z23_QUESLANA;-7794.4;718.8;-16589.3;plugin;;;;
+121;24;Thundra De Merdhin;;Balanzasar;Zona;;;1_funciona;wdb\world\world_4.wdb;;sí;sí;ZONE;;ZONE_Z24_MERDIN_TUNDRA;ZONE_Z24_MERDIN_TUNDRA;3847.4;444.9;-7769.3;plugin;;;;
+122;25;Paso De Syrbal;;Balanzasar;Zona;;;1_funciona;wdb\world\world_4.wdb;;sí;sí;ZONE;;ZONE_Z25_SERBAYT_PASS;ZONE_Z25_SERBAYT_PASS;-6557.7;1452.3;-7719.4;plugin;;;;
+123;26;Sarlo;;Balanzasar;Zona;;;1_funciona;wdb\world\world_4.wdb;;sí;sí;ZONE;;ZONE_Z26_ZHYRO;ZONE_Z26_ZHYRO;-17896.6;801.9;-3340.5;plugin;;;;
+124;145;Circulo Eterno (Fácil);;Balanzasar;Instancia;22;Fácil;1_funciona;wdb\dungeon\dgn_enchanted_entrance.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_ENCHANTED_ENTRANCE_EASY;ZONE_DGN_ENCHANTED_ENTRANCE_EASY;-960.0;2590.8;1466.0;plugin;22;-19175;1104;-18691
+125;144;Circulo Eterno;;Balanzasar;Instancia;22;;1_funciona;wdb\dungeon\dgn_enchanted_entrance.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_ENCHANTED_ENTRANCE;ZONE_DGN_ENCHANTED_ENTRANCE;-960.0;2590.8;1466.0;plugin;22;-18298.0;749.9;-17510.9
+126;148;Hormigero De Huesos Kulech (Fácil);;Balanzasar;Instancia;23;Fácil;1_funciona;wdb\dungeon\dgn_qrich_cadaver_den.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_QRICH_CADAVER_DEN_EASY;ZONE_DGN_QRICH_CADAVER_DEN_EASY;-1424.0;1093.3;-862.0;plugin;23;-4111;830;-21466
+127;147;Hormigero De Huesos Kulech;;Balanzasar;Instancia;23;;1_funciona;wdb\dungeon\dgn_qrich_cadaver_den.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_QRICH_CADAVER_DEN;ZONE_DGN_QRICH_CADAVER_DEN;-1424.0;1093.3;-862.0;plugin;23;-4097.0;829.1;-21462.0
+128;146;Hormigero De Huesos Kulech (Difícil);;Balanzasar;Instancia;23;Difícil;1_funciona;wdb\dungeon\dgn_qrich_cadaver_den.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_QRICH_CADAVER_DEN_HARD;ZONE_DGN_QRICH_CADAVER_DEN_HARD;-1424.0;1093.3;-862.0;plugin;23;-4111;830;-21466
+129;150;Bedim (Fácil);;Balanzasar;Instancia;24;Fácil;1_funciona;wdb\dungeon\dgn_bedim.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_BEDIM_EASY;ZONE_DGN_BEDIM_EASY;-96.0;3164.4;-471.0;plugin;24;3310;747;-8001
+130;149;Bedim;;Balanzasar;Instancia;24;;1_funciona;wdb\dungeon\dgn_bedim.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_BEDIM;ZONE_DGN_BEDIM;-96.0;3164.4;-471.0;plugin;24;6032.0;973.9;-7521.0
+131;153;Bethomia (Fácil);;Balanzasar;Instancia;25;Fácil;1_funciona;wdb\dungeon\dgn_boutman_haunt.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_BOUTMAN_HAUNT_EASY;ZONE_DGN_BOUTMAN_HAUNT_EASY;1691.0;3142.4;-1680.0;plugin;25;-3749;821;-5015
+132;151;Bethomia;;Balanzasar;Instancia;25;;1_funciona;wdb\dungeon\dgn_boutman_haunt.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_BOUTMAN_HAUNT;ZONE_DGN_BOUTMAN_HAUNT;1691.0;3142.4;-1680.0;plugin;25;-3037.0;1125.1;-2422.0
+133;152;Bethomia (Difícil);;Balanzasar;Instancia;25;Difícil;1_funciona;wdb\dungeon\dgn_boutman_haunt.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_BOUTMAN_HAUNT_HARD;ZONE_DGN_BOUTMAN_HAUNT_HARD;1691.0;3142.4;-1680.0;plugin;25;-3749;821;-5015
+134;156;Fortaleza De Belathis (Fácil);;Balanzasar;Instancia;26;Fácil;1_funciona;wdb/dungeon/dgn_bellatia_forts.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_BELLATIA_FORTS_EASY;ZONE_DGN_BELLATIA_FORTS_EASY;894.0;1811.5;-2332.0;plugin;26;-17165;267;-13489
+135;155;Fortaleza De Belathis;;Balanzasar;Instancia;26;;1_funciona;wdb/dungeon/dgn_bellatia_forts.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_BELLATIA_FORTS;ZONE_DGN_BELLATIA_FORTS;894.0;1811.5;-2332.0;plugin;26;-18340.0;254.5;-13818.0
+136;154;Fortaleza De Belathis (Difícil);;Balanzasar;Instancia;26;Difícil;1_funciona;wdb/dungeon/dgn_bellatia_forts.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_BELLATIA_FORTS_HARD;ZONE_DGN_BELLATIA_FORTS_HARD;894.0;1811.5;-2332.0;plugin;26;-17165;267;-13489
+137;27;Estuario De Las Lamentaciones;;Gerador;Zona;;;1_funciona;wdb\world\world_5.wdb;;sí;sí;ZONE;;ZONE_Z27_WAILING_FJORD;ZONE_Z27_WAILING_FJORD;-9139.9;19.2;3071.0;plugin;;;;
+138;178;dgn_ritual_canyon;;Gerador;Instancia;27;;3_con_mapa_sin_arranque;wdb\dungeon\dgn_ritual_canyon.wdb;sí;;;;;;;;;;;27;-9479;23;7925
+139;179;dgn_ritual_canyon;;Gerador;Instancia;27;;3_con_mapa_sin_arranque;wdb\dungeon\dgn_ritual_canyon.wdb;sí;;;;;;;;;;;27;-9479;23;7925
+140;180;dgn_ritual_canyon;;Gerador;Instancia;27;;3_con_mapa_sin_arranque;wdb\dungeon\dgn_ritual_canyon.wdb;sí;;;;;;;;;;;27;-9479;23;7925
+141;28;Jungla De Hortek;;Gerador;Zona;;;1_funciona;wdb\world\world_5.wdb;;sí;sí;ZONE;;ZONE_Z28_HURTEKKE_JUNGLE;ZONE_Z28_HURTEKKE_JUNGLE;2604.8;150.1;24662.8;plugin;;;;
+142;29;Cuenca De Salioca;;Gerador;Zona;;;1_funciona;wdb\world\world_5.wdb;;sí;sí;ZONE;;ZONE_Z29_XADIA_BASIN;ZONE_Z29_XADIA_BASIN;7038.2;13.4;22714.0;plugin;;;;
+143;30;Kashaylan;;Gerador;Zona;;;1_funciona;wdb\world\world_5.wdb;;sí;sí;ZONE;;ZONE_Z30_KATHALAN;ZONE_Z30_KATHALAN;19313.1;45.1;34925.80;plugin;;;;
+144;930;default;;Gerador;Casa de jugador;30;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;;;;
+145;159;Gruta De Los Horrores (Fácil);;Gerador;Instancia;27;Fácil;1_funciona;wdb/dungeon/dgn_leviathan_lair.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_LEVIATHAN_LAIR_EASY;ZONE_DGN_LEVIATHAN_LAIR_EASY;446.4;951.6;-1695.6;plugin;27;-9479;23;7925
+146;158;Gruta De Los Horrores;;Gerador;Instancia;27;;1_funciona;wdb/dungeon/dgn_leviathan_lair.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_LEVIATHAN_LAIR;ZONE_DGN_LEVIATHAN_LAIR;446.4;951.6;-1695.6;plugin;27;-7829.8;57.5;6383.3
+147;157;Gruta De Los Horrores (Difícil);;Gerador;Instancia;27;Difícil;1_funciona;wdb/dungeon/dgn_leviathan_lair.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_LEVIATHAN_LAIR_HARD;ZONE_DGN_LEVIATHAN_LAIR_HARD;446.4;951.6;-1695.6;plugin;27;-9479;23;7925
+148;162;Los Pilares De Morfán (Fácil);;Gerador;Instancia;28;Fácil;1_funciona;wdb\dungeon\dgn_muraifen.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_MURAIFEN_EASY;ZONE_DGN_MURAIFEN_EASY;650.2;3537.1;-865.6;plugin;28;496;30;20478
+149;161;Los Pilares De Morfán;;Gerador;Instancia;28;;1_funciona;wdb\dungeon\dgn_muraifen.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_MURAIFEN;ZONE_DGN_MURAIFEN;650.2;3537.1;-865.6;plugin;28;1424.0;809.7;21160.0
+150;160;Los Pilares De Morfán (Difícil);;Gerador;Instancia;28;Difícil;1_funciona;wdb\dungeon\dgn_muraifen.wdb;sí;sí;sí;INSTANCE;;ZONE_DGN_MURAIFEN_HARD;ZONE_DGN_MURAIFEN_HARD;650.2;3537.1;-865.6;plugin;28;496;30;20478
+151;165;Cripta De La Eternidad (Fácil);;Gerador;Instancia;29;Fácil;1_funciona;wdb\dungeon\dgn_throne_catacomb.wdb;sí;;apagada;INSTANCE;;ZONE_DGN_THRONE_CATACOMB_EASY;ZONE_DGN_THRONE_CATACOMB_EASY;-172.0;783.3;276.0;plugin;29;15998;69;24828
+152;164;Cripta De La Eternidad;;Gerador;Instancia;29;;1_funciona;wdb\dungeon\dgn_throne_catacomb.wdb;sí;;apagada;INSTANCE;;ZONE_DGN_THRONE_CATACOMB;ZONE_DGN_THRONE_CATACOMB;-172.0;783.3;276.0;plugin;29;15177;-2.37;21971.0
+153;163;Cripta De La Eternidad (Difícil);;Gerador;Instancia;29;Difícil;1_funciona;wdb\dungeon\dgn_throne_catacomb.wdb;sí;;apagada;INSTANCE;;ZONE_DGN_THRONE_CATACOMB_HARD;ZONE_DGN_THRONE_CATACOMB_HARD;-172.0;783.3;276.0;plugin;29;15998;69;24828
+154;168;Cámara Secreta De Casailán (Fácil);;Gerador;Instancia;30;Fácil;1_funciona;wdb\dungeon\dgn_kathalan_secret_celler.wdb;sí;;apagada;INSTANCE;;ZONE_DGN_KATHALAN_SECRET_CELLAR_EASY;ZONE_DGN_KATHALAN_SECRET_CELLAR_EASY;1820.6;3102.6;-2472.0;plugin;30;18766;208;42525
+155;167;Cámara Secreta De Casailán;;Gerador;Instancia;30;;1_funciona;wdb\dungeon\dgn_kathalan_secret_celler.wdb;sí;;apagada;INSTANCE;;ZONE_DGN_KATHALAN_SECRET_CELLAR;ZONE_DGN_KATHALAN_SECRET_CELLAR;1820.6;3102.6;-2472.0;plugin;30;18766;208;42525
+156;166;Cámara Secreta De Casailán (Difícil);;Gerador;Instancia;30;Difícil;1_funciona;wdb\dungeon\dgn_kathalan_secret_celler.wdb;sí;;apagada;INSTANCE;;ZONE_DGN_KATHALAN_SECRET_CELLAR_HARD;ZONE_DGN_KATHALAN_SECRET_CELLAR_HARD;1820.6;3102.6;-2472.0;plugin;30;18766;208;42525
+157;32;Costa Corriente Atroz;;Kolydia;Zona;;;1_funciona;wdb\world\world_6.wdb;;sí;sí;ZONE;;ZONE_Z32_SPLITWATER;ZONE_Z32_SPLITWATER;-12966.8;180.3;-14191.5;plugin;;;;
+158;33;Colinas De Farsitán;;Kolydia;Zona;;;1_funciona;wdb\world\world_6.wdb;;sí;sí;;;;ZONE_Z33_FAYTEAR_UPLANDS;-9924;750;2051;salida de la 172 (base);;;;
+159;933;default;;Kolydia;Casa de jugador;33;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;33;-180;0;374
+160;169;Pico Óseo (Difícil);;Kolydia;Instancia;32;Difícil;1_funciona;wdb\dungeon\dgn_skull_rock.wdb;sí;;apagada;INSTANCE;;ZONE_DGN_SKULL_ROCK_HARD;ZONE_DGN_SKULL_ROCK_HARD;1348.0;1577.4;-723.7;plugin;32;-8871;492;-10633
+161;170;Pico Óseo;;Kolydia;Instancia;32;;1_funciona;wdb\dungeon\dgn_skull_rock.wdb;sí;;apagada;INSTANCE;;ZONE_DGN_SKULL_ROCK;ZONE_DGN_SKULL_ROCK;1348.0;1577.4;-723.7;plugin;32;-9806.3;39.7;-9138.7
+162;171;Pico Óseo (Fácil);;Kolydia;Instancia;32;Fácil;1_funciona;wdb\dungeon\dgn_skull_rock.wdb;sí;;apagada;INSTANCE;;ZONE_DGN_SKULL_ROCK_EASY;ZONE_DGN_SKULL_ROCK_EASY;1348.0;1577.4;-723.7;plugin;32;-8871;492;-10633
+163;172;Nido De Trolls De Madro (Difícil);;Kolydia;Instancia;33;Difícil;1_funciona;wdb\dungeon\dgn_mardroke.wdb;sí;;apagada;INSTANCE;;ZONE_DGN_MARDROKE_HARD;ZONE_DGN_MARDROKE_HARD;-1142.1;3187.4;-1725.5;plugin;33;-9924;750;2051
+164;173;Nido De Trolls De Madro;;Kolydia;Instancia;33;;1_funciona;wdb\dungeon\dgn_mardroke.wdb;sí;;apagada;INSTANCE;;ZONE_DGN_MARDROKE;ZONE_DGN_MARDROKE;-1142.1;3187.4;-1725.5;plugin;33;-9924;750;2051
+165;174;Nido De Trolls De Madro (Fácil);;Kolydia;Instancia;33;Fácil;1_funciona;wdb\dungeon\dgn_mardroke.wdb;sí;;apagada;INSTANCE;;ZONE_DGN_MARDROKE_EASY;ZONE_DGN_MARDROKE_EASY;-1142.1;3187.4;-1725.5;plugin;33;-9924;750;2051
+166;175;Corazón De Cuervo (Difícil);;Kolydia;Instancia;33;Difícil;1_funciona;wdb\dungeon\dgn_Raven_Heart.wdb;sí;;apagada;INSTANCE;;ZONE_DGN_RAVEN_HEART_HARD;ZONE_DGN_RAVEN_HEART_HARD;2738.5;3490.3;-607.1;plugin;33;-4918;725;-2402
+167;176;Corazón De Cuervo;;Kolydia;Instancia;33;;1_funciona;wdb\dungeon\dgn_Raven_Heart.wdb;sí;;apagada;INSTANCE;;ZONE_DGN_RAVEN_HEART;ZONE_DGN_RAVEN_HEART;2738.5;3490.3;-607.1;plugin;33;-4918;725;-2402
+168;177;Corazón De Cuervo (Fácil);;Kolydia;Instancia;33;Fácil;1_funciona;wdb\dungeon\dgn_Raven_Heart.wdb;sí;;apagada;INSTANCE;;ZONE_DGN_RAVEN_HEART_EASY;ZONE_DGN_RAVEN_HEART_EASY;2738.5;3490.3;-607.1;plugin;33;-4918;725;-2402
+169;34;Tasuq;;Archipielago De Shataem;Zona;;;1_funciona;wdb\world\Z34_tasuq_island.wdb;;sí;sí;;;;;;;;;;;;
+170;934;default;;Archipielago De Shataem;Casa de jugador;34;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;34;-180;0;374
+171;35;Isla Cluhiss;;Archipielago De Shataem;Zona;;;4_fantasma_sin_mapa_con_NPC;wdb\world\world_7_02_cluhiss_island.wdb;;;sí;;;;ZONE_WORLD_7_02_CLUHISS_ISLAND;-4490;543;4273;salida de la 181 (base);;;;
+172;935;default;;Archipielago De Shataem;Casa de jugador;35;;3_con_mapa_sin_arranque;wdb\house\house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;;;;
+173;36;Isla Enoh;;Archipielago De Shataem;Zona;;;4_fantasma_sin_mapa_con_NPC;wdb\world\world_7_03_enoh_island.wdb;;;sí;;;;ZONE_WORLD_7_03_ENOH_ISLAND;-885;331;-2780;salida de la 184 (base);;;;
+174;936;default;;Archipielago De Shataem;Casa de jugador;36;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;36;-180;0;374
+175;37;Isla Vortis;;Archipielago De Shataem;Zona;;;4_fantasma_sin_mapa_con_NPC;wdb\world\world_7_04_vort_island.wdb;;;sí;;;;ZONE_WORLD_7_04_VORT_ISLAND;1870;274;1885;salida de la 187 (base);;;;
+176;38;Isla Zacehs;;Archipielago De Shataem;Zona;;;4_fantasma_sin_mapa_con_NPC;wdb\world\world_7_05_zacehs_island.wdb;;;sí;;;;ZONE_WORLD_7_05_ZACEHS_ISLAND;5457;227;2364;salida de la 254 (base);;;;
+177;257;;;Archipielago De Shataem;Sin tipo;38;;4_fantasma_sin_mapa_con_NPC;;;;;;;;;;;;;;;;
+178;181;Hojas De Hielo (Difícil);;Archipielago De Shataem;Instancia;35;Difícil;4_fantasma_sin_mapa_con_NPC;wdb\dungeon\dgn_frostsaber_upland.wdb;sí;;sí;;;;ZONE_DGN_FROSTSABER_UPLAND;;;;;35;-4490;543;4273
+179;182;Hojas De Hielo;;Archipielago De Shataem;Instancia;35;;4_fantasma_sin_mapa_con_NPC;wdb\dungeon\dgn_frostsaber_upland.wdb;sí;;sí;;;;ZONE_DGN_FROSTSABER_UPLAND;;;;;35;-4490;543;4273
+180;183;Hojas De Hielo (Fácil);;Archipielago De Shataem;Instancia;35;Fácil;4_fantasma_sin_mapa_con_NPC;wdb\dungeon\dgn_frostsaber_upland.wdb;sí;;sí;;;;ZONE_DGN_FROSTSABER_UPLAND;;;;;35;-4490;543;4273
+181;184;Templo Del Sol (Difícil);;Archipielago De Shataem;Instancia;36;Difícil;4_fantasma_sin_mapa_con_NPC;wdb\dungeon\dgn_solarmuse_alter.wdb;sí;;sí;;;;ZONE_DGN_SOLARMUSE_ALTER;;;;;36;-885;331;-2780
+182;185;Templo Del Sol;;Archipielago De Shataem;Instancia;36;;4_fantasma_sin_mapa_con_NPC;wdb\dungeon\dgn_solarmuse_alter.wdb;sí;;sí;;;;ZONE_DGN_SOLARMUSE_ALTER;;;;;36;-885;331;-2780
+183;186;Templo Del Sol (Fácil);;Archipielago De Shataem;Instancia;36;Fácil;4_fantasma_sin_mapa_con_NPC;wdb\dungeon\dgn_solarmuse_alter.wdb;sí;;sí;;;;ZONE_DGN_SOLARMUSE_ALTER;;;;;36;-885;331;-2780
+184;187;Tumba De Las Almas (Difícil);;Archipielago De Shataem;Instancia;37;Difícil;4_fantasma_sin_mapa_con_NPC;wdb\dungeon\dgn_dead_soul_tomb.wdb;sí;;sí;;;;ZONE_DGN_DEAD_SOUL_TOMB;;;;;37;1870;274;1885
+185;188;Tumba De Las Almas;;Archipielago De Shataem;Instancia;37;;4_fantasma_sin_mapa_con_NPC;wdb\dungeon\dgn_dead_soul_tomb.wdb;sí;;sí;;;;ZONE_DGN_DEAD_SOUL_TOMB;;;;;37;1870;274;1885
+186;189;Tumba De Las Almas (Fácil);;Archipielago De Shataem;Instancia;37;Fácil;4_fantasma_sin_mapa_con_NPC;wdb\dungeon\dgn_dead_soul_tomb.wdb;sí;;sí;;;;ZONE_DGN_DEAD_SOUL_TOMB;;;;;37;1870;274;1885
+187;254;Nuevo Panteón (Difícil);;Archipielago De Shataem;Instancia;38;Difícil;4_fantasma_sin_mapa_con_NPC;wdb\dungeon\dgn_pantheon.wdb;sí;;sí;;;;ZONE_DGN_PANTHEON;;;;;38;5457;227;2364
+188;255;Nuevo Panteón;;Archipielago De Shataem;Instancia;38;;4_fantasma_sin_mapa_con_NPC;wdb\dungeon\dgn_pantheon.wdb;sí;;sí;;;;ZONE_DGN_PANTHEON;;;;;38;5457;227;2364
+189;256;Nuevo Panteón (Fácil);;Archipielago De Shataem;Instancia;38;Fácil;4_fantasma_sin_mapa_con_NPC;wdb\dungeon\dgn_pantheon.wdb;sí;;sí;;;;ZONE_DGN_PANTHEON;;;;;38;5457;227;2364
+190;402;Siege War (World);;AtlasBG;PvP;;;1_funciona;wdb\battleground\bg_guildsiege_001.wdb;sí;sí;apagada;;;;ZONE_BG_GUILDSIEGE_001;;;;;;;;
+191;440;1 vs 1 Arena (World);;AtlasBG;PvP;410;;1_funciona;wdb\battleground\coliseum\bg_coliseum_1v1_001.wdb;sí;sí;apagada;;;;ZONE_BG_COLISEUM_1V1_001;;;;;410;264;5;-246
+192;441;Race (World;;AtlasBG;PvP;2;;1_funciona;wdb\event_dungeon\eventdgn_racetrack_01.wdb;sí;sí;apagada;;;;ZONE_EVENTDGN_RACETRACK_01;;;;;2;3215;54;-515
+193;442;3 vs 3 Arena (World);;AtlasBG;PvP;;;1_funciona;wdb\battleground\coliseum\bg_coliseum_3v3_001.wdb;sí;sí;apagada;;;;ZONE_BG_COLISEUM_3V3_001;;;;;;;;
+194;443;6 vs 6 Arena (World);;AtlasBG;PvP;410;;1_funciona;wdb\battleground\coliseum\bg_coliseum_6v6_001.wdb;sí;sí;apagada;;;;ZONE_BG_COLISEUM_6V6_001;;;;;410;264;5;-246
+195;444;Karros Canyon (World);;AtlasBG;PvP;;;1_funciona;wdb\battleground\ctf\bg_ctf_001.wdb;sí;sí;apagada;;;;ZONE_BG_CTF_001;;;;;;;;
+196;445;Visdun Fortress (World);;AtlasBG;PvP;;;1_funciona;wdb\battleground\bg_tower_defense_001.wdb;sí;sí;apagada;;;;ZONE_BG_TOWER_DEFENSE_001;;;;;;;;
+197;448;Arcanium Arena;;AtlasBG;PvP;;;1_funciona;wdb\battleground\bg_arcane_arena.wdb;sí;sí;apagada;;;;ZONE_BG_ARCANE_ARENA_01;;;;;;;;
+198;211;inst_fireboot_fortress;;Sin región;Instancia;;;2_con_mapa_ini_sin_controlador;wdb/dungeon/inst_fireboot_fortress.wdb;;sí;;;;;ZONE_INST_FIREBOOT_FORTRESS;3022;1130;4268;revivir (base);;;;
+199;202;tiledgn_hybora_labyrinth_01;;Sin región;Instancia;;;2_con_mapa_ini_sin_controlador;wdb\tile_dungeon\tiledgn_hybora_labyrinth_01.wdb;sí;sí;;;;;ZONE_TILEDGN_HYBORA_LABYRINTH_01;1812;387;1355;revivir (base);;;;
+200;203;tiledgn_hybora_labyrinth_02;;Sin región;Instancia;;;2_con_mapa_ini_sin_controlador;wdb\tile_dungeon\tiledgn_hybora_labyrinth_02.wdb;sí;sí;;;;;ZONE_TILEDGN_HYBORA_LABYRINTH_02;3367;356;1830;revivir (base);;;;
+201;204;tiledgn_hybora_labyrinth_03;;Sin región;Instancia;;;2_con_mapa_ini_sin_controlador;wdb\tile_dungeon\tiledgn_hybora_labyrinth_03.wdb;sí;sí;;;;;ZONE_TILEDGN_HYBORA_LABYRINTH_03;4822;339;1467;revivir (base);;;;
+202;308;eventdgn_festival;;Sin región;Instancia De Evento;;;3_con_mapa_sin_arranque;wdb/event_dungeon/eventdgn_festival.wdb;sí;;;;;;;;;;;;;;
+203;446;bg_battlefield_001;;Sin región;PvP;;;3_con_mapa_sin_arranque;wdb/battleground/bg_battlefield_001.wdb;sí;;;;;;ZONE_BG_BATTLEFIELD_001;;;;;;;;
+204;432;bg_tower_defense_001;;Sin región;PvP;;;2_con_mapa_ini_sin_controlador;wdb\battleground\bg_tower_defense_001.wdb;sí;sí;;;;;ZONE_BG_TOWER_DEFENSE_001;;;;;;;;
+205;193;bg_world_battle_01;;Sin región;PvP;;;3_con_mapa_sin_arranque;wdb\battleground\bg_world_battle_01.wdb;sí;;;;;;ZONE_BG_WORLD_BATTLE_01;2364;-8;-2351;revivir (base);;;;
+206;410;bg_coliseum_1v1_001;;Sin región;PvP;;;2_con_mapa_ini_sin_controlador;wdb\battleground\coliseum\bg_coliseum_1v1_001.wdb;sí;sí;;;;;ZONE_BG_COLISEUM_1V1_001;264;5;-246;revivir (base);;;;
+207;430;bg_coliseum_3v3_001;;Sin región;PvP;;;2_con_mapa_ini_sin_controlador;wdb\battleground\coliseum\bg_coliseum_3v3_001.wdb;sí;sí;;;;;ZONE_BG_COLISEUM_3V3_001;;;;;;;;
+208;411;bg_coliseum_6v6_001;;Sin región;PvP;410;;2_con_mapa_ini_sin_controlador;wdb\battleground\coliseum\bg_coliseum_6v6_001.wdb;sí;sí;;;;;ZONE_BG_COLISEUM_6V6_001;;;;;410;264;5;-246
+209;447;bg_coliseum_6v6_002;;Sin región;PvP;410;;3_con_mapa_sin_arranque;wdb\battleground\coliseum\bg_coliseum_6v6_002.wdb;sí;;;;;;;;;;;410;264;5;-246
+210;431;bg_ctf_001;;Sin región;PvP;;;2_con_mapa_ini_sin_controlador;wdb\battleground\ctf\bg_ctf_001.wdb;sí;sí;;;;;ZONE_BG_CTF_001;;;;;;;;
+211;450;default;;Sin región;PvP;;;2_con_mapa_ini_sin_controlador;wdb\battleground\gvg\bg_gvg_001.wdb;sí;sí;;;;;ZONE_DEFAULT;;;;;;;;
+212;945;default;;Sin región;Casa de jugador;900;;3_con_mapa_sin_arranque;wdb\house\house_player.wdb;;;;;;;ZONE_DEFAULT;;;;;;;;
+213;449;default;;Sin región;Casa de jugador;;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;;;;;;;ZONE_DEFAULT;;;;;;;;
+214;932;default;;Sin región;Casa de jugador;39;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;39;-180;0;374
+215;937;default;;Sin región;Casa de jugador;;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;;;;
+216;938;default;;Sin región;Casa de jugador;;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;;;;
+217;939;default;;Sin región;Casa de jugador;;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;;;;
+218;940;default;;Sin región;Casa de jugador;;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;;;;
+219;941;default;;Sin región;Casa de jugador;;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;;;;
+220;942;default;;Sin región;Casa de jugador;;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;;;;
+221;943;default;;Sin región;Casa de jugador;;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;;;;
+222;944;default;;Sin región;Casa de jugador;44;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;44;-180;0;374
+223;946;default;;Sin región;Casa de jugador;46;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;46;-180;0;374
+224;947;default;;Sin región;Casa de jugador;47;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;47;-180;0;374
+225;948;default;;Sin región;Casa de jugador;48;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;48;-180;0;374
+226;949;default;;Sin región;Casa de jugador;49;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;49;-180;0;374
+227;950;default;;Sin región;Casa de jugador;50;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;50;-180;0;374
+228;951;default;;Sin región;Casa de jugador;51;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;;;;
+229;952;default;;Sin región;Casa de jugador;52;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;;;;
+230;953;default;;Sin región;Casa de jugador;53;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;53;-180;0;374
+231;954;default;;Sin región;Casa de jugador;54;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;54;-180;0;374
+232;955;default;;Sin región;Casa de jugador;55;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;55;-180;0;374
+233;956;default;;Sin región;Casa de jugador;56;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;56;-180;0;374
+234;957;default;;Sin región;Casa de jugador;;;3_con_mapa_sin_arranque;wdb\house\zzz_house_player.wdb;sí;;;;;;ZONE_DEFAULT;;;;;;;;
+235;704;;;Sin región;Sin tipo;;;5_solo_ini;;;sí;;;;;;;;;;;;;
+236;358;Hybora Highlands;;Sin región;Sin tipo;;;2_con_mapa_ini_sin_controlador;wdb\world\world.wdb;sí;sí;;;;;;-12521;815;-2382;revivir (base);;;;
