@@ -1,5 +1,8 @@
 # Novedades de Runes Of Mods
 
+## 0.16.2 — 10 dic 2026 (ningún disco ni carpeta por hecho)
+- **La app ya no da por hecho que el juego está en una carpeta fija.** En una instalación nueva busca la carpeta del juego si el programa está dentro de ella; si no, la deja vacía y la preparación pide elegirla. Quien ya tenía sus ajustes no cambia. Pruebas: 233 de 233 bien.
+
 ## 0.16.1 — 10 dic 2026 (instalación sencilla)
 - **Ya no hace falta crear un `compilar.bat` vacío** al instalar el zip de GitHub. Si el programa vive en una carpeta `app`, su carpeta madre es la raíz y ahí se guarda `datos\` (así la actualización automática nunca la toca). Una prueba nueva lo cubre.
 

@@ -23,6 +23,11 @@ def build(name, items, texts):
     with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
         for src, arc in items:
             if not os.path.isfile(src): raise SystemExit("MISSING: " + src)
+            if arc.lower().endswith((".xml", ".lua", ".ini")):
+                raw = open(src, "rb").read()
+                if b"E:\\Games\\ROM" in raw:   # never ship the author's folders: placeholder, filled in by the installer
+                    raw = raw.replace(b"E:\\Games\\ROM", b"{GAME_FOLDER}")
+                    zf.writestr(name + "/" + arc.replace("\\", "/"), raw); continue
             zf.write(src, name + "/" + arc.replace("\\", "/"))
         for arc, t in texts: zf.writestr(name + "/" + arc, t.encode("utf-8"))
     print(name, round(os.path.getsize(z) / 1048576), "MB,", len(items), "files")

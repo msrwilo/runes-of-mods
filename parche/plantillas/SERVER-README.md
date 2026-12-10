@@ -8,7 +8,7 @@ Install the **Database** package first (see `ROM-Database`), then this one, then
 |---|---|
 | `Server\Zone.exe` | Patched zone server. Adds a wait when changing zone so a zone can be opened on demand: the **Runes Of Mods** app writes a request, starts the zone, then lets players through. |
 | `Server\Zone_*.ini` | Zone definitions: zones 35–38 (Cluhiss, Enoh, Vortis, Zacehs islands) and dungeons 181–189, 254–256 now have maps. |
-| `Server\Controller\RAServerController.xml` | Process list for the server controller. **Paths assume `E:\Games\ROM`: edit them.** |
+| `Server\Controller\RAServerController.xml` | Process list for the server controller. The installer fills in **your** game folder (no drive or path is assumed). |
 | `Server\DataCenter.ini` | Auction tax and boot options of the data-center service. |
 | `Resource\fdb\data.fdb` | Game data with the repaired zones/maps. **Players need the same file** (it is the same `Resource` folder for client and server). |
 | `Resource\luascript\zz_runesofmods_zonas.lua` | Zone and teleport logic used by the app. |

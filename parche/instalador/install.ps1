@@ -6,11 +6,11 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 function Say($t, $c = 'White') { Write-Host $t -ForegroundColor $c }
 
 if (-not $GameFolder) {
-    $guess = @('E:\Games\ROM', 'D:\Games\ROM', 'C:\Games\ROM', 'C:\Program Files (x86)\Runes of Magic', 'C:\Program Files\Runes of Magic') |
-        Where-Object { Test-Path "$_\Resource\Client.exe" } | Select-Object -First 1
+    # No drive or folder is assumed. If the package was unzipped inside the game folder, offer that; otherwise the user chooses.
+    $guess = @((Split-Path -Parent $here), (Split-Path -Parent (Split-Path -Parent $here))) | Where-Object { $_ -and (Test-Path "$_\Resource\Client.exe") } | Select-Object -First 1
     Add-Type -AssemblyName System.Windows.Forms
     $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
-    $dlg.Description = 'Select your Runes of Magic folder (the one that contains the Resource folder)'
+    $dlg.Description = 'Where is your Runes of Magic installed? Select the folder that contains the Resource folder.'
     if ($guess) { $dlg.SelectedPath = $guess }
     if ($dlg.ShowDialog() -ne 'OK') { Say 'Cancelled.' Yellow; exit 1 }
     $GameFolder = $dlg.SelectedPath
@@ -38,6 +38,10 @@ foreach ($top in $sources) {
 }
 New-Item -ItemType Directory -Force $backup | Out-Null
 $added | Set-Content "$backup\_added.txt" -Encoding UTF8
+
+# The server process list ships with a placeholder; fill in where YOUR game folder is.
+$xml = "$GameFolder\Server\Controller\RAServerController.xml"
+if (Test-Path $xml) { (Get-Content $xml -Raw) -replace [regex]::Escape('{GAME_FOLDER}'), $GameFolder | Set-Content $xml -NoNewline -Encoding UTF8 }
 
 # Graphics: DLAA needs an NVIDIA RTX card. Without one, switch it off so the game starts normally.
 $cfg = "$GameFolder\Resource\client.config.ini"

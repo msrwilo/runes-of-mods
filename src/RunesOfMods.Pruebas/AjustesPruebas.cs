@@ -18,7 +18,7 @@ public static class AjustesPruebas
         Afirmar.Igual(42, leido.PersonajeDBID, "Personaje");
         Afirmar.Igual(30, leido.MinutosZonaVacia, "Minutos");
         Afirmar.Igual(false, leido.ApagarAlCerrarJuego, "Apagar");
-        Afirmar.Igual(@"E:\Games\ROM", leido.CarpetaJuego, "Carpeta");
+        Afirmar.Igual("", leido.CarpetaJuego, "Carpeta (no se da por hecho ningún disco)");
         Afirmar.Cierto(File.ReadAllText(almacen.Archivo).Contains("\"personajeDBID\": 42"), "Nombres en camelCase como el esquema");
     }
 
@@ -28,7 +28,7 @@ public static class AjustesPruebas
         var a = new Ajustes { MinutosZonaVacia = 7, PersonajeDBID = -3, CarpetaJuego = "  " }.Normalizar();
         Afirmar.Igual(10, a.MinutosZonaVacia, "Minutos");
         Afirmar.Nulo(a.PersonajeDBID, "Personaje");
-        Afirmar.Igual(@"E:\Games\ROM", a.CarpetaJuego, "Carpeta");
+        Afirmar.Igual("", a.CarpetaJuego, "Carpeta");
     }
 
     [Prueba]

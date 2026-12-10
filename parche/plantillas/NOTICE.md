@@ -11,4 +11,4 @@ Runewaker or Gameforge. Runes of Magic and its assets belong to Runewaker / Game
 - **`nvngx_dlss.dll`** (NVIDIA DLSS / DLAA) is redistributed under the NVIDIA DLSS SDK license: see `LICENSES/NVIDIA-DLSS-SDK-LICENSE.txt`.
   DLSS is a trademark of NVIDIA Corporation. It only works on GeForce RTX cards.
 - **`d3d9.dll`** is a build of **DXVK** (https://github.com/doitsujin/dxvk, zlib license), which translates Direct3D 9 to Vulkan.
-- No passwords, IPs of real servers or personal paths are included. Paths in `RAServerController.xml` assume `E:\Games\ROM`: edit them.
+- No passwords, IPs of real servers or personal paths are included. `RAServerController.xml` carries a `{GAME_FOLDER}` placeholder that the installer fills in with your own game folder.

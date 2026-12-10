@@ -19,7 +19,7 @@ const ESTADO_PASO = {
   pendiente: () => estado("aviso", t("estado.pendiente")),
 };
 
-export function mostrar(el, { alTerminar, inicial = 0, carpeta = "E:\\Games\\ROM" }) {
+export function mostrar(el, { alTerminar, inicial = 0, carpeta = "" }) {
   const datos = { carpeta, piezasBien: false, baseBien: false, personajes: [], elegido: null, cuantos: 0 };
   const resultado = PASOS.map(() => "espera");
   let actual = inicial;

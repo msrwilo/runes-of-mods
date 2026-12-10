@@ -7,7 +7,8 @@ namespace RunesOfMods.Nucleo;
 public sealed record Ajustes
 {
     public int Version { get; init; } = 1;
-    public string CarpetaJuego { get; init; } = @"E:\Games\ROM";
+    /// <summary>Carpeta del juego. Vacía hasta que la preparación la encuentre o la persona la elija: no se da por hecho ningún disco.</summary>
+    public string CarpetaJuego { get; init; } = "";
     public string InstanciaSql { get; init; } = @".\SQLEXPRESS";
     public int? PersonajeDBID { get; init; }
     public bool ApagarAlCerrarJuego { get; init; } = true;
@@ -29,7 +30,7 @@ public sealed record Ajustes
     public Ajustes Normalizar() => this with
     {
         Version = 1,
-        CarpetaJuego = string.IsNullOrWhiteSpace(CarpetaJuego) ? @"E:\Games\ROM" : CarpetaJuego.Trim(),
+        CarpetaJuego = (CarpetaJuego ?? "").Trim(),
         InstanciaSql = string.IsNullOrWhiteSpace(InstanciaSql) ? @".\SQLEXPRESS" : InstanciaSql.Trim(),
         MinutosZonaVacia = MinutosPermitidos.Contains(MinutosZonaVacia) ? MinutosZonaVacia : 10,
         PersonajeDBID = PersonajeDBID is > 0 ? PersonajeDBID : null,
@@ -68,7 +69,16 @@ public sealed class AlmacenAjustes(string archivo)
         }
     }
 
-    public Ajustes CargarOInicial() => Cargar() ?? new Ajustes();
+    public Ajustes CargarOInicial() => Cargar() ?? new Ajustes { CarpetaJuego = DetectarJuego() };
+
+    /// <summary>Si el programa está dentro de la carpeta del juego (juego\RunesOfMods\app), la usa; si no, queda vacía y se pregunta.</summary>
+    private string DetectarJuego()
+    {
+        var raiz = Path.GetDirectoryName(Path.GetDirectoryName(Archivo));   // …\RunesOfMods (donde vive datos\)
+        foreach (var d in new[] { raiz, raiz is null ? null : Path.GetDirectoryName(raiz) })
+            if (!string.IsNullOrEmpty(d) && File.Exists(Path.Combine(d, "Resource", "Client.exe"))) return d;
+        return "";
+    }
 
     public void Guardar(Ajustes ajustes)
     {

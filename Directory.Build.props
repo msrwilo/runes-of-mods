@@ -3,7 +3,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <Version>0.16.1</Version>
+    <Version>0.16.2</Version>
     <Company>Wilo</Company>
     <Product>Runes Of Mods</Product>
   </PropertyGroup>
