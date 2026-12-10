@@ -21,7 +21,9 @@ Install the **Database** package first (see `ROM-Database`), then this one, then
 2. **This patch:** unzip it and double-click `INSTALL.bat`, pick your game folder. It backs up every file it replaces. `UNINSTALL.bat` undoes it.
 3. **Start it:** easiest with the **Runes Of Mods** app (it starts the server, opens zones and fixes the process list for you):
    https://github.com/msrwilo/runes-of-mods/releases/latest
-Hosting for other people needs the usual server setup (SQL login `romuser`, ports, firewall): follow Mupu's server guide for that part.
+**Hosting for other people is still manual, exactly as in Mupu's release.** Creating the SQL login `romuser`, opening ports and the firewall,
+the server list and account creation are done the way Mupu's server guide describes (this pack does not change that part). Everything above only
+adds the patched files and the clean data on top of Mupu's setup.
 
 ## Known limits (honest list)
 - The first-zone mushroom dungeon next to Howling Mountains does not open from the teleport menu.
