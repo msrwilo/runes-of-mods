@@ -90,7 +90,7 @@ public sealed partial class VentanaDificultad(Func<string> carpetaJuego, string 
             Directory.CreateDirectory(carpetaRespaldos);
             File.WriteAllText(temporal, texto, Encoding.ASCII);
             File.Move(temporal, archivo, true);
-            bitacora.Info("dificultad.instalar", Tx.T("dif.log.instalada", ("n", zonas.Count)), $"{archivo}; zonas: {string.Join(", ", zonas)}");
+            bitacora.Info("dificultad.instalar", Tx.T("dif.log.instalada", ("n", zonas.Count)), $"{archivo}; zones: {string.Join(", ", zonas)}");
             return new(true, true, Tx.T("dif.ok.instalada"));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

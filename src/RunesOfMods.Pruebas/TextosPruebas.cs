@@ -24,6 +24,14 @@ public static class TextosPruebas
     }
 
     [Prueba]
+    public static void LaPrimeraVezAbreEnElIdiomaDeWindowsOEnIngles()
+    {
+        Afirmar.Igual("ru", Textos.DeWindows(CarpetaReal(), "ru"));
+        Afirmar.Igual("es", Textos.DeWindows(CarpetaReal(), "es"));
+        Afirmar.Igual("en", Textos.DeWindows(CarpetaReal(), "de"), "Sin archivo para ese idioma");
+    }
+
+    [Prueba]
     public static void LosArchivosDeIdiomaSonValidos()
     {
         var textos = new Textos(CarpetaReal());

@@ -21,11 +21,11 @@ public sealed partial class CatalogoZonas(IBaseDeDatos bd, string? columnaEspano
     private Dictionary<int, string>? _nombres;
 
     public static string Clave(int zona) => $"Sys{Base + zona}_name";
-    public static string Generico(int zona) => $"Zona {zona}";
+    public static string Generico(int zona) => Tx.T("zona.generica", ("n", zona));
 
     public string? ColumnaEspanol { get; } = columnaEspanol is null ? null
         : ColumnaValida().IsMatch(columnaEspanol) ? columnaEspanol
-        : throw new ArgumentException($"Columna de idioma no válida: {columnaEspanol}");
+        : throw new ArgumentException($"Invalid language column: {columnaEspanol}");
 
     /// <summary>Consulta de StringDB. El nombre de columna no puede ir como parámetro: por eso se valida contra una lista fija.</summary>
     public string? SqlEspanol => ColumnaEspanol is null ? null

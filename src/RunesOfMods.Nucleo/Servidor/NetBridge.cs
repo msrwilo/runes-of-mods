@@ -103,18 +103,18 @@ public static class EstadoProceso
 
     public static string EnPalabras(int s) => s switch
     {
-        SinDato => "sin dato",
-        Apagado => "apagado",
-        EnLinea => "en línea",
-        >= 200 and <= 203 => "en línea",
-        Deshabilitado => "deshabilitado",
-        Arrancando => "arrancando",
-        Deteniendose => "deteniéndose",
-        Lento => "responde lento",
-        Desconectado => "desconectado del controlador",
-        SinRespuesta => "sin respuesta",
-        Error => "error",
-        _ => $"estado {s}",
+        SinDato => Tx.T("estado.proc.sinDato"),
+        Apagado => Tx.T("estado.proc.apagado"),
+        EnLinea => Tx.T("estado.proc.enLinea"),
+        >= 200 and <= 203 => Tx.T("estado.proc.enLinea"),
+        Deshabilitado => Tx.T("estado.proc.deshabilitado"),
+        Arrancando => Tx.T("estado.proc.arrancando"),
+        Deteniendose => Tx.T("estado.proc.deteniendose"),
+        Lento => Tx.T("estado.proc.lento"),
+        Desconectado => Tx.T("estado.proc.desconectado"),
+        SinRespuesta => Tx.T("estado.proc.sinRespuesta"),
+        Error => Tx.T("estado.proc.error"),
+        _ => Tx.T("estado.proc.otro", ("s", s)),
     };
 }
 
@@ -161,9 +161,9 @@ public static class Paquetes
 
     public static byte[] Orden(int pgid, int? index = null)
     {
-        if (!Permitidas.Contains(pgid)) throw new ArgumentException($"Orden no permitida: {pgid}");
+        if (!Permitidas.Contains(pgid)) throw new ArgumentException($"Command not allowed: {pgid}");
         bool conIndex = pgid is Pgid.Encender or Pgid.Apagar;
-        if (conIndex != index.HasValue) throw new ArgumentException($"La orden {pgid} {(conIndex ? "necesita" : "no lleva")} índice");
+        if (conIndex != index.HasValue) throw new ArgumentException($"Command {pgid} {(conIndex ? "needs" : "takes no")} index");
         if (index is < 0) throw new ArgumentOutOfRangeException(nameof(index));
         var p = new byte[12 + (conIndex ? 4 : 0)];
         BinaryPrimitives.WriteInt32LittleEndian(p, pgid);
@@ -177,7 +177,7 @@ public static class Paquetes
     {
         if (datos.Length < 6) throw new InvalidDataException("Paquete comprimido demasiado corto.");
         int tamano = BinaryPrimitives.ReadInt32LittleEndian(datos);
-        if (tamano < 12 || tamano > 16 * 1024 * 1024) throw new InvalidDataException($"Tamaño descomprimido no válido: {tamano}");
+        if (tamano < 12 || tamano > 16 * 1024 * 1024) throw new InvalidDataException($"Invalid uncompressed size: {tamano}");
         using var entrada = new MemoryStream(datos[4..].ToArray());
         using var z = new ZLibStream(entrada, CompressionMode.Decompress);
         var salida = new byte[tamano];
@@ -188,7 +188,7 @@ public static class Paquetes
             if (n == 0) break;
             leidos += n;
         }
-        if (leidos < 12) throw new InvalidDataException("El paquete descomprimido no trae la base.");
+        if (leidos < 12) throw new InvalidDataException("The uncompressed packet has no base.");
         return leidos == tamano ? salida : salida[..leidos];
     }
 

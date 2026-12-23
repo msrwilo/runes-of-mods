@@ -71,7 +71,7 @@ public sealed class ClienteControlador : IControlador
         catch (Exception e) when (e is SocketException or OperationCanceledException && !ct.IsCancellationRequested)
         {
             tcp.Dispose();
-            throw new ErrorControlador(Tx.T("srv.controladorNoContesta"), $"No se pudo conectar a {host}:{puerto}: {e.Message}", sinConexion: true);
+            throw new ErrorControlador(Tx.T("srv.controladorNoContesta"), $"Could not connect to {host}:{puerto}: {e.Message}", sinConexion: true);
         }
 
         var c = new ClienteControlador(tcp);
@@ -90,7 +90,7 @@ public sealed class ClienteControlador : IControlador
             if (e is OperationCanceledException && ct.IsCancellationRequested) throw;
             if (e is ErrorControlador) throw;
             throw new ErrorControlador(Tx.T("srv.sinListaProcesos"),
-                $"Sin saludo o sin 1100 a tiempo. {motivo ?? e.Message}");
+                $"No greeting or no 1100 in time. {motivo ?? e.Message}");
         }
         c._conectado = true;
         if (sondear) c._sondeo = Task.Run(c.SondearAsync);
@@ -109,10 +109,10 @@ public sealed class ClienteControlador : IControlador
         int estado;
         lock (_cerrojo)
         {
-            if (!_procesos.TryGetValue(index, out var p)) throw new ArgumentException($"El controlador no tiene el proceso #{index}.");
+            if (!_procesos.TryGetValue(index, out var p)) throw new ArgumentException($"The controller has no process #{index}.");
             estado = p.Estado;
             if (!EstadoProceso.SePuedeEncender(estado))
-                throw new InvalidOperationException($"No se manda 1200 a #{index}: su estado es {estado} ({EstadoProceso.EnPalabras(estado)}).");
+                throw new InvalidOperationException($"1200 not sent to #{index}: its state is {estado} ({EstadoProceso.EnPalabras(estado)}).");
             _sucesos.Remove(index);
             // Se marca «arrancando» ya: si el siguiente 1103 tarda, nadie vuelve a mandar 1200.
             _procesos[index] = p with { Estado = EstadoProceso.Arrancando };
@@ -135,7 +135,7 @@ public sealed class ClienteControlador : IControlador
         }
         catch (IOException e)
         {
-            Cortar($"Al enviar: {e.Message}");
+            Cortar($"While sending: {e.Message}");
             throw new ErrorControlador(Tx.T("srv.conexionPerdida"), e.ToString(), sinConexion: true);
         }
         finally { _envio.Release(); }
@@ -156,9 +156,9 @@ public sealed class ClienteControlador : IControlador
             while (!_fin.IsCancellationRequested)
             {
                 await _red.ReadExactlyAsync(cabecera, _fin.Token);
-                if (!Sobre.CabeceraValida(cabecera)) { Cortar("Suma de cabecera equivocada: se perdió el paso de los paquetes."); return; }
+                if (!Sobre.CabeceraValida(cabecera)) { Cortar("Bad header checksum: packet framing lost."); return; }
                 int total = Sobre.Tamano(cabecera);
-                if (total < Sobre.Cabecera || total > Sobre.TamanoMaximo) { Cortar($"Tamaño de paquete no válido: {total}."); return; }
+                if (total < Sobre.Cabecera || total > Sobre.TamanoMaximo) { Cortar($"Invalid packet size: {total}."); return; }
                 var datos = new byte[total - Sobre.Cabecera];
                 await _red.ReadExactlyAsync(datos, _fin.Token);
 
@@ -177,7 +177,7 @@ public sealed class ClienteControlador : IControlador
                         break;
                     case Sobre.SaludoCifrado:
                     case Sobre.DatosCifrados:
-                        Cortar("El controlador mandó datos cifrados: este puerto no debería estar cifrado.");
+                        Cortar("The controller sent encrypted data: this port should not be encrypted.");
                         return;
                     default:
                         break;   // 0x10, 0x12: el código original nunca los usa
@@ -187,11 +187,11 @@ public sealed class ClienteControlador : IControlador
         catch (OperationCanceledException) { }
         catch (Exception e) when (e is IOException or EndOfStreamException or ObjectDisposedException or SocketException)
         {
-            Cortar($"La conexión se cerró: {e.Message}");
+            Cortar($"Connection closed: {e.Message}");
         }
         catch (InvalidDataException e)
         {
-            Cortar($"Paquete que no se entiende: {e.Message}");
+            Cortar($"Unreadable packet: {e.Message}");
         }
     }
 
@@ -222,7 +222,7 @@ public sealed class ClienteControlador : IControlador
         }
         if (m is Mensaje.Lista) _lista.TrySetResult();
         if (m is Mensaje.Estados) _recibioEstado = true;
-        if (m is Mensaje.SeDetiene) Cortar("El servidor del juego avisó que se detiene.");
+        if (m is Mensaje.SeDetiene) Cortar("The game server announced it is stopping.");
         AlRecibir?.Invoke(m);
     }
 
@@ -254,7 +254,7 @@ public sealed class ClienteControlador : IControlador
 
     public async ValueTask DisposeAsync()
     {
-        Cortar("Se cerró desde Runes Of Mods.");
+        Cortar("Closed by Runes Of Mods.");
         foreach (var t in new[] { _lectura, _sondeo })
             if (t is not null) try { await t; } catch { }
         _tcp.Dispose();

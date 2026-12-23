@@ -130,7 +130,7 @@ public sealed partial class AjustesDeZona(Func<string> carpetaServidor, string c
 
             var resumen = string.Join(", ", cambios.Where(c => !(c.Value is null && alcance == "tipo")).Select(c => $"{Claves.First(x => x.Id == c.Key).Clave}={(c.Value?.ToString() ?? "quitado")}"));
             bitacora.Info("zonas.ajustes", Tx.T(alcance == "zona" ? "zonas.aj.log.zona" : "zonas.aj.log.tipo", ("zona", zona.ToString()), ("archivo", Path.GetFileName(ruta))),
-                $"{Path.GetFileName(ruta)}: {resumen}; copia {copia}");
+                $"{Path.GetFileName(ruta)}: {resumen}; copy {copia}");
             return new(true, Tx.T(servidorEncendido() ? "zonas.aj.ok.conServidor" : "zonas.aj.ok.cambio"), true);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

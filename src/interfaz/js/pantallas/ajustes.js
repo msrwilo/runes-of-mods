@@ -9,7 +9,7 @@ import { t, idiomasDisponibles, ponerIdioma } from "../idioma.js";
 // pantalla con cambios, se pregunta antes. «Preparación» se queda como estaba (paso 4).
 // Los sí/no usan el selector con «Sí» y «No» mientras la guía no tenga interruptor (Piezas que faltan).
 
-const CAMPOS = ["personajeDBID", "apagarAlCerrarJuego", "abrirXpadder", "minutosZonaVacia", "idioma", "idiomaJuego", "idiomaServidor", "abrirConWindows", "carpetaJuego", "ventanaDificultad"];
+const CAMPOS = ["personajeDBID", "apagarAlCerrarJuego", "abrirXpadder", "minutosZonaVacia", "idioma", "idiomaJuego", "idiomaServidor", "abrirConWindows", "carpetaJuego", "ventanaDificultad", "instanciaSql"];
 
 export async function mostrar(el) {
   el.innerHTML = `
@@ -35,7 +35,7 @@ export async function mostrar(el) {
       <section class="seccion" data-s="alCerrar"><h2></h2><div data-apagar></div><div data-xpadder></div></section>
       <section class="seccion" data-s="zonas"><h2></h2><div data-minutos></div><div data-dificultad></div></section>
       <section class="seccion" data-s="idioma"><h2></h2><div data-idioma></div><div data-servidor></div></section>
-      <section class="seccion" data-s="windows"><h2></h2><div data-windows></div></section>
+      <section class="seccion" data-s="windows"><h2></h2><div data-windows></div><div data-sql></div></section>
       <section class="seccion" data-s="carpetas"><h2></h2><div class="campo"><label></label>
         <div class="fila"><span class="ruta">${icono("folder", "chico")}<span data-carpeta></span></span>
         <button type="button" class="boton secundario" data-elegir>${icono("folder", "chico")}<span></span></button></div></div></section>
@@ -77,7 +77,7 @@ export async function mostrar(el) {
     if (explica) { const p = document.createElement("p"); p.className = "pista"; p.textContent = t(explica); caja.append(p); }
   };
   const pintarCampos = () => {
-    for (const s of ["[data-apagar]", "[data-xpadder]", "[data-minutos]", "[data-dificultad]", "[data-idioma]", "[data-servidor]", "[data-windows]"]) $(s).innerHTML = "";
+    for (const s of ["[data-apagar]", "[data-xpadder]", "[data-minutos]", "[data-dificultad]", "[data-idioma]", "[data-servidor]", "[data-windows]", "[data-sql]"]) $(s).innerHTML = "";
     campo("[data-apagar]", "ajustes.alCerrar.campo", "ajustes.alCerrar.explica", SI_NO, "apagarAlCerrarJuego");
     campo("[data-xpadder]", "ajustes.xpadder.campo", "ajustes.xpadder.explica", SI_NO, "abrirXpadder");
     campo("[data-minutos]", "ajustes.zonas.campo", "ajustes.zonas.explica",
@@ -100,6 +100,9 @@ export async function mostrar(el) {
     if (leidos.idiomasJuego?.length && leidos.idiomaServidor)
       campo("[data-servidor]", "ajustes.idioma.servidor.campo", "ajustes.idioma.servidor.explica", leidos.idiomasJuego.map((i) => ({ valor: i.codigo, texto: i.nombre })), "idiomaServidor");
     campo("[data-windows]", "ajustes.windows.campo", "ajustes.windows.explica", SI_NO, "abrirConWindows");
+    // Solo se pregunta si hay más de una instancia de SQL instalada.
+    if (leidos.instanciasSql?.length > 1)
+      campo("[data-sql]", "ajustes.sql.campo", "ajustes.sql.explica", leidos.instanciasSql.map((i) => ({ valor: i, texto: i })), "instanciaSql");
     $("[data-carpeta]").textContent = borrador.carpetaJuego;
   };
   pintarCampos();

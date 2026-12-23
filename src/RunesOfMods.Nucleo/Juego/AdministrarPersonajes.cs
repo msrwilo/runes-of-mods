@@ -44,12 +44,12 @@ public sealed class AdministrarPersonajes(IEscritorBase? escritor, Bitacora bita
             {
                 var filas = await escritor.EjecutarAsync(sentencia, [new("@dbid", dbid)], ct);
                 if (filas.Count == 0) return new(false, Tx.T(sinCambio, ("nombre", nombre)));
-                bitacora.Info(sentencia.Nombre, Tx.T(log, ("nombre", nombre)), $"DBID {dbid}; respaldo {archivo}");
+                bitacora.Info(sentencia.Nombre, Tx.T(log, ("nombre", nombre)), $"DBID {dbid}; backup {archivo}");
                 return new(true, Tx.T(ok, ("nombre", nombre)));
             }
             catch (ErrorBaseDeDatos e)
             {
-                bitacora.Error(sentencia.Nombre, e.Frase, $"{e.Detalle}\nrespaldo {archivo}");
+                bitacora.Error(sentencia.Nombre, e.Frase, $"{e.Detalle}\nbackup {archivo}");
                 return new(false, e.Apagada ? Tx.T("tienda.err.apagada") : e.Frase);
             }
         }

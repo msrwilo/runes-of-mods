@@ -1,4 +1,10 @@
-# Novedades de Runes Of Mods
+﻿# Novedades de Runes Of Mods
+
+## 0.17.0 (23 dic 2026)
+- **Any SQL Server instance:** the app detects the installed one (SQLEXPRESS, the default instance or any name); with more than one you choose it in Settings. The database installer does the same.
+- **Translation:** the app starts in the Windows language (English if it is not es, en, ru or zh); messages, states, the updater and addon descriptions are translated; technical details in the log are now in English.
+- **Source code:** four files were missing from the repository; it now builds from a clean copy.
+- Correcciones del primer comentario del foro: cualquier instancia de SQL, traducción completa y código que compila solo.
 
 ## 0.16.2 — 10 dic 2026 (ningún disco ni carpeta por hecho)
 - **La app ya no da por hecho que el juego está en una carpeta fija.** En una instalación nueva busca la carpeta del juego si el programa está dentro de ella; si no, la deja vacía y la preparación pide elegirla. Quien ya tenía sus ajustes no cambia. Pruebas: 233 de 233 bien.

@@ -209,7 +209,7 @@ public sealed partial class ControlServidor
             lock (_cerrojo) if (_abriendo.ContainsKey(entrada.Index)) return new(true, Tx.T("zona.yaAbriendo", ("nombre", nombre)), Nombre: nombre);
             if (memoria?.MegasLibres() is { } libres && libres < MegasMinimosParaAbrir)
             {
-                bitacora.Aviso("zona.abrir", Tx.T("zona.sinMemoria"), $"Libres: {libres} MB; mínimo {MegasMinimosParaAbrir} MB.", numero);
+                bitacora.Aviso("zona.abrir", Tx.T("zona.sinMemoria"), $"Free: {libres} MB; minimum {MegasMinimosParaAbrir} MB.", numero);
                 return new(false, Tx.T("zona.sinMemoria"), Nombre: nombre);
             }
 
@@ -233,7 +233,7 @@ public sealed partial class ControlServidor
                 lock (_cerrojo) { _abriendo.Remove(entrada.Index); _porPedido.Remove(entrada.Index); }
                 throw;
             }
-            bitacora.Info("zona.abrir", Tx.T(porPedido ? "zona.log.abriendoPedida" : "zona.log.abriendo", ("nombre", nombre)), $"1200 al índice {entrada.Index}", numero);
+            bitacora.Info("zona.abrir", Tx.T(porPedido ? "zona.log.abriendoPedida" : "zona.log.abriendo", ("nombre", nombre)), $"1200 to index {entrada.Index}", numero);
             _ = Task.Run(() => EsperarZonaAsync(c, entrada, nombre, cancelar));
             return new(true, Tx.T("zona.abriendo", ("nombre", nombre)), Empezo: true, Nombre: nombre);
         }
@@ -337,7 +337,7 @@ public sealed partial class ControlServidor
         await c.ApagarAsync(e.Index);
         lock (_cerrojo) { _vaciaDesde.Remove(e.Index); _listaDesde.Remove(e.Index); _medidas.Remove(e.Index); }
         bitacora.Info("zona.cerrar", Tx.T("zona.log.cerrada", ("nombre", nombre), ("motivo", motivo)),
-            $"1201 al índice {e.Index}" + (megas is null ? "" : $"; usaba {megas} MB"), e.Zona);
+            $"1201 to index {e.Index}" + (megas is null ? "" : $"; was using {megas} MB"), e.Zona);
     }
 
     // ───────────── Vigilar: zonas vacías y memoria (V4) ─────────────
@@ -437,6 +437,6 @@ public sealed partial class ControlServidor
         }
         var megas = memoria.MegasDelProceso(pid);
         if (megas is null) return;
-        bitacora.Info("zona.memoria", Tx.T("zona.log.memoria", ("nombre", Nombre(e, nombres)), ("megas", megas)), $"pid {pid}; libres en la PC: {memoria.MegasLibres()?.ToString() ?? "?"} MB", e.Zona);
+        bitacora.Info("zona.memoria", Tx.T("zona.log.memoria", ("nombre", Nombre(e, nombres)), ("megas", megas)), $"pid {pid}; free on the PC: {memoria.MegasLibres()?.ToString() ?? "?"} MB", e.Zona);
     }
 }

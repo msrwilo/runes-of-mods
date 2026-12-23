@@ -189,9 +189,9 @@ public sealed partial class ControlServidor(
             int corriendo = procesos.Values.Count(p => EstadoProceso.Corre(p.Estado));
 
             var detalle = $"XML: {lista.Entradas.Count} · controlador: {procesos.Count} · corriendo: {corriendo}\n" +
-                          $"Zona del personaje: {zona?.Numero} → índice {entrada?.Index} «{entrada?.Nombre}» / controlador «{nombreCtrl}»\n" +
-                          $"Base del mundo: {string.Join(", ", lista.Base().Select(e => $"#{e.Index} {e.NombreEjecutable} g{e.OrdenArranque} {Palabra(procesos, e.Index)}"))}\n" +
-                          (dif.Count == 0 ? "Sin diferencias." : "Diferencias:\n" + string.Join("\n", dif));
+                          $"Character zone: {zona?.Numero} → index {entrada?.Index} «{entrada?.Nombre}» / controller «{nombreCtrl}»\n" +
+                          $"World base: {string.Join(", ", lista.Base().Select(e => $"#{e.Index} {e.NombreEjecutable} g{e.OrdenArranque} {Palabra(procesos, e.Index)}"))}\n" +
+                          (dif.Count == 0 ? "No differences." : "Differences:\n" + string.Join("\n", dif));
             bool ok = dif.Count == 0 && entrada is not null && nombreCtrl == entrada.Nombre;
             var frase = ok
                 ? Tx.T("srv.prueba.bien")
@@ -328,7 +328,7 @@ public sealed partial class ControlServidor(
             paso = "zona";
             var entrada = lista.Zona(zona.Numero)
                 ?? throw new FalloArranque(Tx.T("srv.zonaNoEnLista", ("nombre", zona.Nombre), ("numero", zona.Numero)),
-                    $"No hay una entrada con Zone_{zona.Numero}.ini en el mundo principal.");
+                    $"No entry with Zone_{zona.Numero}.ini in the main world.");
             Marcar("zona", EstadoPaso.Curso, Tx.T("srv.cargandoZona"));
             if (await EncenderProcesoAsync(c, entrada, ct)) hecho.Procesos.Add(entrada);
             await EsperarListoAsync(c, entrada, _t.Zona, ct);
@@ -365,7 +365,7 @@ public sealed partial class ControlServidor(
     /// <summary>Abre Client.exe (si no está abierto ya) y Xpadder (si Ajustes lo pide), y espera a ver el proceso del juego.</summary>
     private async Task AbrirJuegoAsync(CancellationToken ct)
     {
-        if (juego is null) throw new FalloArranque(Tx.T("srv.sinJuego"), "Sin IJuego.");
+        if (juego is null) throw new FalloArranque(Tx.T("srv.sinJuego"), "No IJuego.");
         Marcar("juego", EstadoPaso.Curso, Tx.T("srv.abriendoJuego"));
         if (juego.Procesos().Count == 0)
         {
@@ -396,7 +396,7 @@ public sealed partial class ControlServidor(
         {
             if (DateTime.UtcNow > limite)
                 throw new FalloArranque(Tx.T("srv.juegoNoAbrio"),
-                    $"Ningún proceso del juego a los {_t.AbrirJuego.TotalSeconds:0} s de abrir Client.exe.");
+                    $"No game process after {_t.AbrirJuego.TotalSeconds:0} s from opening Client.exe.");
             await Task.Delay(_t.Sondeo, ct);
         }
         Marcar("juego", EstadoPaso.Listo);
@@ -413,18 +413,18 @@ public sealed partial class ControlServidor(
             if (EstadoProceso.SePuedeEncender(s))
             {
                 await c.EncenderAsync(e.Index, ct);
-                bitacora.Info("servidor.proceso", Tx.T("srv.log.encendio", ("nombre", e.Nombre)), $"1200 al índice {e.Index}", e.Zona);
+                bitacora.Info("servidor.proceso", Tx.T("srv.log.encendio", ("nombre", e.Nombre)), $"1200 to index {e.Index}", e.Zona);
                 return true;
             }
             if (s == EstadoProceso.Deshabilitado)
-                throw new FalloArranque(Tx.T("srv.procesoDeshabilitado", ("nombre", e.Nombre)), $"Índice {e.Index}, estado 300.");
+                throw new FalloArranque(Tx.T("srv.procesoDeshabilitado", ("nombre", e.Nombre)), $"Index {e.Index}, state 300.");
             if (s is EstadoProceso.Lento or EstadoProceso.Desconectado or EstadoProceso.SinRespuesta)
                 throw new FalloArranque(Tx.T("srv.procesoNoResponde", ("nombre", e.Nombre)),
-                    $"Índice {e.Index}, estado {s} ({EstadoProceso.EnPalabras(s)}).");
+                    $"Index {e.Index}, state {s} ({EstadoProceso.EnPalabras(s)}).");
             // Sin dato todavía o deteniéndose: esperar
             if (s == EstadoProceso.SinDato && DateTime.UtcNow > limite)
-                throw new FalloArranque(Tx.T("srv.sinEstado"), $"Índice {e.Index} sigue sin dato.");
-            if (!c.Conectado) throw new ErrorControlador(Tx.T("srv.conexionPerdida"), "desconectado al encender", sinConexion: true);
+                throw new FalloArranque(Tx.T("srv.sinEstado"), $"Index {e.Index} still has no data.");
+            if (!c.Conectado) throw new ErrorControlador(Tx.T("srv.conexionPerdida"), "disconnected while starting", sinConexion: true);
             await Task.Delay(_t.Sondeo, ct);
         }
     }
@@ -438,14 +438,14 @@ public sealed partial class ControlServidor(
             if (EstadoProceso.Listo(s)) return;
             if (c.Sucesos.TryGetValue(e.Index, out var suceso))
                 throw new FalloArranque(Tx.T(e.EsZona ? "srv.zonaNoEncendio" : "srv.procesoNoEncendio", ("nombre", e.EsZona ? Legible(e) : e.Nombre)),
-                    $"Suceso {suceso.Tipo} a las {suceso.Hora}: {suceso.Mensaje}");
+                    $"Event {suceso.Tipo} at {suceso.Hora}: {suceso.Mensaje}");
             if (s == EstadoProceso.Error)
                 throw new FalloArranque(Tx.T(e.EsZona ? "srv.zonaNoEncendio" : "srv.procesoNoEncendio", ("nombre", e.EsZona ? Legible(e) : e.Nombre)),
-                    $"Índice {e.Index} quedó en error (502).");
+                    $"Index {e.Index} ended in error (502).");
             if (!c.Conectado) throw new ErrorControlador(Tx.T("srv.conexionPerdida"), "desconectado esperando «listo»", sinConexion: true);
             if (DateTime.UtcNow > limite)
                 throw new FalloArranque(Tx.T(e.EsZona ? "srv.zonaTardo" : "srv.procesoTardo", ("nombre", e.EsZona ? Legible(e) : e.Nombre)),
-                    $"Índice {e.Index}, estado {s} ({EstadoProceso.EnPalabras(s)}) tras {espera.TotalSeconds:0} s.");
+                    $"Index {e.Index}, state {s} ({EstadoProceso.EnPalabras(s)}) after {espera.TotalSeconds:0} s.");
             await Task.Delay(_t.Sondeo, ct);
         }
     }
@@ -459,11 +459,11 @@ public sealed partial class ControlServidor(
         var limite = DateTime.UtcNow + _t.PrimerEstado;
         while (!c.RecibioEstado)
         {
-            if (!c.Conectado) throw new ErrorControlador(Tx.T("srv.conexionPerdida"), "desconectado esperando el primer estado (1103)", sinConexion: true);
+            if (!c.Conectado) throw new ErrorControlador(Tx.T("srv.conexionPerdida"), "disconnected while waiting for the first state (1103)", sinConexion: true);
             if (DateTime.UtcNow > limite)
                 throw new ErrorControlador(Tx.T("srv.noAcepta"),
-                    $"Se conectó y mandó su lista, pero no contestó ningún «pedir estado» (1208) en {_t.PrimerEstado.TotalSeconds:0} s. " +
-                    @"Lo más probable es que rechace la clave de las órdenes: busca «Key error packet id» en Server\Controller\Log\<fecha>\Config.log.");
+                    $"It connected and sent its list, but answered no «get state» (1208) in {_t.PrimerEstado.TotalSeconds:0} s. " +
+                    @"Most likely it rejects the command key: look for «Key error packet id» in Server\Controller\Log\<date>\Config.log.");
             await Task.Delay(_t.Sondeo, ct);
         }
     }
@@ -472,7 +472,7 @@ public sealed partial class ControlServidor(
         c.Procesos.TryGetValue(e.Index, out var p) ? p.Estado : EstadoProceso.SinDato;
 
     private static string Palabra(IReadOnlyDictionary<int, InfoProceso> procesos, int index) =>
-        procesos.TryGetValue(index, out var p) ? EstadoProceso.EnPalabras(p.Estado) : "no está";
+        procesos.TryGetValue(index, out var p) ? EstadoProceso.EnPalabras(p.Estado) : "not there";
 
     private static string Legible(EntradaControlador e) => ListaControlador.NombreLegible(e.Nombre) ?? e.Nombre;
 
@@ -532,7 +532,7 @@ public sealed partial class ControlServidor(
                             if (c.Procesos.TryGetValue(i, out var p) && EstadoProceso.Corre(p.Estado))
                             {
                                 await c.ApagarAsync(i);
-                                bitacora.Info("servidor.proceso", Tx.T("srv.log.apago", ("nombre", p.Nombre)), $"1201 al índice {i}", porIndex.TryGetValue(i, out var en) ? en.Zona : null);
+                                bitacora.Info("servidor.proceso", Tx.T("srv.log.apago", ("nombre", p.Nombre)), $"1201 to index {i}", porIndex.TryGetValue(i, out var en) ? en.Zona : null);
                             }
                         await EsperarApagadosAsync(c, indices);
                     }
@@ -569,9 +569,9 @@ public sealed partial class ControlServidor(
         {
             var pendientes = indices.Where(i => c.Procesos.TryGetValue(i, out var p) && EstadoProceso.Corre(p.Estado)).ToList();
             if (pendientes.Count == 0) return;
-            if (!c.Conectado) throw new ErrorControlador(Tx.T("srv.conexionPerdidaApagando"), "desconectado al apagar", sinConexion: true);
+            if (!c.Conectado) throw new ErrorControlador(Tx.T("srv.conexionPerdidaApagando"), "disconnected while stopping", sinConexion: true);
             if (DateTime.UtcNow > limite)
-                throw new FalloArranque(Tx.T("srv.noSeApagoATiempo", ("nombres", Nombres(pendientes, c))), $"Índices {string.Join(", ", pendientes)} siguen corriendo tras {_t.Apagar.TotalSeconds:0} s.");
+                throw new FalloArranque(Tx.T("srv.noSeApagoATiempo", ("nombres", Nombres(pendientes, c))), $"Indexes {string.Join(", ", pendientes)} still running after {_t.Apagar.TotalSeconds:0} s.");
             await Task.Delay(_t.Sondeo);
         }
     }
@@ -794,7 +794,7 @@ public sealed partial class ControlServidor(
         var s = servicios.Estado(servicio);
         if (s == EstadoServicioWin.Corriendo) return false;
         if (s == EstadoServicioWin.NoExiste)
-            throw new ErrorServicio(Tx.T("srv.servicioNoExiste", ("nombre", ServiciosDelJuego.Nombre(servicio).ToLowerInvariant())), $"Falta el servicio {servicio}.");
+            throw new ErrorServicio(Tx.T("srv.servicioNoExiste", ("nombre", ServiciosDelJuego.Nombre(servicio).ToLowerInvariant())), $"Missing service {servicio}.");
         bool encendi = false;
         var limite = DateTime.UtcNow + _t.Servicio;
         while (true)
@@ -808,7 +808,7 @@ public sealed partial class ControlServidor(
                 bitacora.Info("servicio.encender", Tx.T("srv.log.encendio", ("nombre", ServiciosDelJuego.Nombre(servicio).ToLowerInvariant())), servicio);
             }
             else if (s == EstadoServicioWin.Detenido && encendi)
-                throw new ErrorServicio(FraseServicio(servicio), $"{servicio} se volvió a detener solo.");
+                throw new ErrorServicio(FraseServicio(servicio), $"{servicio} stopped again on its own.");
             if (DateTime.UtcNow > limite) throw new ErrorServicio(FraseServicio(servicio), $"{servicio} sigue en {s} tras {_t.Servicio.TotalSeconds:0} s.");
             await Task.Delay(_t.Sondeo, ct);
         }

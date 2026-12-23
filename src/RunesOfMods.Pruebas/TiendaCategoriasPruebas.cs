@@ -56,7 +56,7 @@ public static class TiendaCategoriasPruebas
         Afirmar.Igual("tienda.mover", escritor.Escritas[0].Sentencia.Nombre, "Sentencia");
         var p = escritor.Escritas[0].Parametros.ToDictionary(x => x.Nombre, x => x.Valor);
         Afirmar.Igual(9, (int)p["@t"], "Grupo"); Afirmar.Igual(1, (int)p["@t1"], "Sub"); Afirmar.Igual(-1, (int)p["@t2"], "Sin tercer nivel");
-        Afirmar.Cierto(bitacora.Leer().First(e => e.Accion == "tienda.mover").Detalle!.Contains("antes 3/2/1; ahora 9/1/-1"), "Anota antes y ahora");
+        Afirmar.Cierto(bitacora.Leer().First(e => e.Accion == "tienda.mover").Detalle!.Contains("before 3/2/1; now 9/1/-1"), "Anota antes y ahora");
         Afirmar.Cierto(!SentenciasTienda.Mover.Sql.Contains("Sell_Cost") && !SentenciasTienda.Mover.Sql.Contains("SET Sell_EndTime"), "No toca precios ni vigencia");
     }
 

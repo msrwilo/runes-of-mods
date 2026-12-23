@@ -14,16 +14,15 @@ public sealed record RespaldoServicios(int Version, DateTime Fecha, string Sid, 
 /// <summary>Los dos servicios que maneja el lanzador (decisión del 21 nov 2026: los dos a inicio manual).</summary>
 public static class ServiciosDelJuego
 {
-    public const string BaseDeDatos = "MSSQL$SQLEXPRESS";
+    /// <summary>El servicio de la base depende de cómo se llame la instancia de SQL (ver InstanciasSql).</summary>
+    public static string BaseDeDatos { get; private set; } = "MSSQL$SQLEXPRESS";
     public const string Controlador = "RAServerController";
-    public static readonly string[] Todos = [BaseDeDatos, Controlador];
+    public static string[] Todos => [BaseDeDatos, Controlador];
 
-    public static string Nombre(string servicio) => servicio switch
-    {
-        BaseDeDatos => Tx.T("srv.nombreBase"),
-        Controlador => Tx.T("srv.nombreServidor"),
-        _ => servicio,
-    };
+    public static void Usar(string instanciaSql) => BaseDeDatos = InstanciasSql.Servicio(instanciaSql);
+
+    public static string Nombre(string servicio) =>
+        servicio == BaseDeDatos ? Tx.T("srv.nombreBase") : servicio == Controlador ? Tx.T("srv.nombreServidor") : servicio;
 
     /// <summary>Lo que significa el número de Windows (registro: Start 2 = automático, 3 = manual, 4 = deshabilitado).</summary>
     public static TipoInicio DesdeRegistro(int start, int retrasado) => start switch
@@ -42,7 +41,7 @@ public static class ServiciosDelJuego
         TipoInicio.AutomaticoRetrasado => "delayed-auto",
         TipoInicio.Manual => "demand",
         TipoInicio.Deshabilitado => "disabled",
-        _ => throw new ArgumentException("Tipo de inicio desconocido: no se puede restaurar."),
+        _ => throw new ArgumentException("Unknown start type: cannot restore."),
     };
 
     public static string EnPalabras(TipoInicio t) => t switch
@@ -82,9 +81,9 @@ public sealed class AlmacenRespaldos(string carpeta)
         Directory.CreateDirectory(Carpeta);
         var ruta = NuevoNombre(r.Fecha);
         File.WriteAllText(ruta, JsonSerializer.Serialize(r, Formato));
-        var leido = Leer(ruta) ?? throw new IOException("El respaldo no se pudo volver a leer.");
+        var leido = Leer(ruta) ?? throw new IOException("The backup could not be read back.");
         if (leido.Servicios.Count != r.Servicios.Count || leido.Servicios.Any(s => string.IsNullOrWhiteSpace(s.Sddl)))
-            throw new IOException("El respaldo quedó incompleto.");
+            throw new IOException("The backup is incomplete.");
         return ruta;
     }
 

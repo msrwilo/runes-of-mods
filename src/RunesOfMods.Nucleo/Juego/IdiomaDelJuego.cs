@@ -121,7 +121,7 @@ public sealed partial class IdiomaDelJuego(Func<string> carpetaJuego, string car
             var temporal = ArchivoIni + ".tmp";
             File.WriteAllLines(temporal, lineas, Encoding.Latin1);
             File.Move(temporal, ArchivoIni, overwrite: true);
-            bitacora.Info("juego.idioma", Tx.T("juego.idioma.log", ("idioma", Nombre(codigo))), $"Language {antes} → {codigo}; copia {copia}");
+            bitacora.Info("juego.idioma", Tx.T("juego.idioma.log", ("idioma", Nombre(codigo))), $"Language {antes} → {codigo}; copy {copia}");
             return new(true, Tx.T("juego.idioma.ok", ("idioma", Nombre(codigo))));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -171,7 +171,7 @@ public sealed partial class IdiomaDelJuego(Func<string> carpetaJuego, string car
             var temporal = archivo + ".tmp";
             File.WriteAllText(temporal, nuevo, Encoding.Latin1);
             File.Move(temporal, archivo, overwrite: true);
-            bitacora.Info("juego.idioma.servidor", Tx.T("juego.idioma.servidor.log", ("idioma", Nombre(codigo))), $"{cambios} renglón(es) de Global.ini; copia {copia}");
+            bitacora.Info("juego.idioma.servidor", Tx.T("juego.idioma.servidor.log", ("idioma", Nombre(codigo))), $"{cambios} line(s) of Global.ini; copy {copia}");
             return new(true, Tx.T("juego.idioma.servidor.ok", ("idioma", Nombre(codigo))));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

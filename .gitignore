@@ -1,11 +1,11 @@
 bin/
 obj/
-app/
-datos/
+/app/
+/datos/
 *.user
 .vs/
 
-dist/
+/dist/
 *.log
 herramientas/zonas/fuentes/00538-original.lua
 herramientas/zonas/fuentes/zones-plugin-original.lua

@@ -161,7 +161,7 @@ public static class TiendaPruebas
         Afirmar.Igual(1, (int)p["@t2"], "Sub2"); Afirmar.Igual(10, (int)p["@diamantes"], "Diamantes");
         Afirmar.Igual("tienda.agregar", escritor.Escritas[0].Sentencia.Nombre, "Sentencia");
         var ev = bitacora.Leer().First(e => e.Accion == "tienda.agregar");
-        Afirmar.Cierto(ev.Detalle!.Contains("GUID 2652") && ev.Detalle.Contains("respaldo "), "La bitácora lleva el GUID y el respaldo");
+        Afirmar.Cierto(ev.Detalle!.Contains("GUID 2652") && ev.Detalle.Contains("backup "), "La bitácora lleva el GUID y el respaldo");
         Afirmar.Cierto(!ev.Detalle.Contains("cuenta", StringComparison.OrdinalIgnoreCase), "Sin datos de jugadores");
     }
 
@@ -240,7 +240,7 @@ public static class TiendaPruebas
         Afirmar.Igual("respaldo,escritura", string.Join(",", escritor.Orden), "Orden");
         Afirmar.Igual("tienda.quitar", escritor.Escritas[0].Sentencia.Nombre, "Sentencia");
         Afirmar.Igual(2651, (int)escritor.Escritas[0].Parametros.Single(x => x.Nombre == "@guid").Valor, "GUID");
-        Afirmar.Cierto(bitacora.Leer().First(e => e.Accion == "tienda.quitar").Detalle!.Contains("vigencia anterior 2031-01-01"), "Anota la vigencia anterior");
+        Afirmar.Cierto(bitacora.Leer().First(e => e.Accion == "tienda.quitar").Detalle!.Contains("previous end date 2031-01-01"), "Anota la vigencia anterior");
     }
 
     [Prueba]
@@ -292,7 +292,7 @@ public static class TiendaPruebas
         Afirmar.Igual(2651, (int)p["@guid"], "GUID"); Afirmar.Igual(25, (int)p["@diamantes"], "Diamantes");
         Afirmar.Igual(0, (int)p["@bonificacion"], "Bonificación"); Afirmar.Igual(40, (int)p["@gratis"], "Gratis");
         var d = bitacora.Leer().First(e => e.Accion == "tienda.cambiarPrecio").Detalle!;
-        Afirmar.Cierto(d.Contains("antes diamantes 10") && d.Contains("ahora diamantes 25"), "Anota el precio de antes y el de ahora");
+        Afirmar.Cierto(d.Contains("before: diamonds 10") && d.Contains("now: diamonds 25"), "Anota el precio de antes y el de ahora");
     }
 
     [Prueba]

@@ -1,7 +1,14 @@
 ﻿# Restores the clean Runes of Magic databases into SQL Server (Express by default).
 # Safe by default: a database that already exists is SKIPPED, never overwritten. Use -Overwrite to replace.
-param([string]$Instance = '.\SQLEXPRESS', [string]$Prefix = '', [switch]$Overwrite)
+param([string]$Instance = '', [string]$Prefix = '', [switch]$Overwrite)
 $ErrorActionPreference = 'Stop'
+# No instance given: use whatever SQL Server instance is installed (SQLEXPRESS first, then the default one).
+if (-not $Instance) {
+    $names = @((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Microsoft SQL Server\Instance Names\SQL' -ErrorAction SilentlyContinue).PSObject.Properties | Where-Object Name -notmatch '^PS' | ForEach-Object Name)
+    $pick = if ($names -contains 'SQLEXPRESS') { 'SQLEXPRESS' } elseif ($names -contains 'MSSQLSERVER') { 'MSSQLSERVER' } elseif ($names) { $names[0] } else { 'SQLEXPRESS' }
+    $Instance = if ($pick -eq 'MSSQLSERVER') { '.' } else { ".\$pick" }
+    Write-Host "SQL Server instance: $Instance"
+}
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $sqlcmd = (Get-Command sqlcmd -ErrorAction SilentlyContinue).Source
 if (-not $sqlcmd) { Write-Host 'sqlcmd not found. Install SQL Server Express (and its command-line tools) first.' -ForegroundColor Red; exit 1 }

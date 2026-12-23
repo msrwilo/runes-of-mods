@@ -45,6 +45,10 @@ public sealed partial class Textos
     }
     public const string ClaveNombre = "idioma.nombre";
 
+    /// <summary>El idioma de Windows si hay archivo para él; si no, inglés.</summary>
+    public static string DeWindows(string carpeta, string codigoWindows) =>
+        CodigoValido(codigoWindows) && File.Exists(Path.Combine(carpeta, codigoWindows + ".json")) ? codigoWindows : "en";
+
     private readonly string _carpeta;
     private Dictionary<string, string> _base = new();
     private Dictionary<string, string> _elegido = new();

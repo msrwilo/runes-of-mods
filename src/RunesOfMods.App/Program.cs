@@ -15,6 +15,13 @@ internal static class Program
         var rutas = Rutas.Buscar(AppContext.BaseDirectory);
         rutas.CrearCarpetas();
 
+        // La primera vez, la ventana abre en el idioma de Windows.
+        var idiomas = Path.Combine(AppContext.BaseDirectory, "interfaz", "idiomas");
+        Ajustes.IdiomaPorOmision = Textos.DeWindows(idiomas, System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
+
+        // Qué instancia de SQL hay en esta PC: de ella sale el nombre del servicio que se enciende.
+        InstanciasEnWindows.Aplicar(new AlmacenAjustes(rutas.ArchivoAjustes));
+
         // Copia abierta como administrador solo para la preparación (paso 3): hace su trabajo y se cierra sin ventana.
         if (args.Length > 0 && args[0] == PermisoWindows.Argumento)
             return PermisoWindows.Ejecutar(rutas, args);
@@ -48,7 +55,8 @@ internal static class Program
             archivoNovedades: Path.Combine(rutas.Raiz, "NOVEDADES.md"),
             textos: textos,
             arranque: new ArranqueConWindows(new RegistroArranque(), Application.ExecutablePath),
-            crearEscritor: instancia => new EscritorSqlServer(instancia), rutas: rutas);
+            crearEscritor: instancia => new EscritorSqlServer(instancia), rutas: rutas,
+            instanciasSql: InstanciasEnWindows.Instaladas);
         bitacora.Info("app.abrir", escondida
             ? Tx.T("app.log.abrioConWindows", ("version", InfoAplicacion.Version))
             : Tx.T("app.log.abrio", ("version", InfoAplicacion.Version)));

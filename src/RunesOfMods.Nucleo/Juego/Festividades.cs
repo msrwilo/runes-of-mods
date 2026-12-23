@@ -211,7 +211,7 @@ public sealed class Festividades(Func<string> archivoIni, string archivoPreferen
             else if (prefs.Modos.ContainsKey(etiqueta.ToString()) || antes == ModoFestividad.PorFecha) prefs.Modos[etiqueta.ToString()] = prefs.Modo(etiqueta).ToString();
             var modoFinal = prefs.Modo(etiqueta);
             bitacora.Info("festividades.fechas", Tx.T("festi.log.fechas", ("etiqueta", etiqueta)),
-                $"etiqueta {etiqueta}; ventana {(nueva is null ? "de cajón" : $"{nueva.DiaDesde}/{nueva.MesDesde} a {nueva.DiaHasta}/{nueva.MesHasta}")}");
+                $"tag {etiqueta}; window {(nueva is null ? "default" : $"{nueva.DiaDesde}/{nueva.MesDesde} - {nueva.DiaHasta}/{nueva.MesHasta}")}");
             if (modoFinal == ModoFestividad.PorFecha || (antes == ModoFestividad.PorFecha && sinFechas))
             {
                 var r = Aplicar(prefs, f, Debe(prefs, f, modoFinal, ahora), "festividades.fecha", modoFinal);
@@ -276,7 +276,7 @@ public sealed class Festividades(Func<string> archivoIni, string archivoPreferen
             bool reinicio = servidorEncendido();
             if (reinicio) { prefs.PendienteReinicio = true; prefs.Guardar(archivoPreferencias); }
             bitacora.Info(accion, Tx.T(encendida ? "festi.log.encendida" : "festi.log.apagada", ("etiqueta", f.Etiqueta)),
-                $"etiqueta {f.Etiqueta}; modo {modo}; copia {copia}");
+                $"tag {f.Etiqueta}; mode {modo}; copy {copia}");
             return new(true, Tx.T(reinicio ? "festi.ok.cambioConReinicio" : "festi.ok.cambio"), true);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

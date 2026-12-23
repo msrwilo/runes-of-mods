@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
+using RunesOfMods.Nucleo;
 using RunesOfMods.Nucleo.Servidor;
 
 namespace RunesOfMods.App;
@@ -42,7 +43,7 @@ internal sealed class JuegoEnWindows(Func<string> carpetaJuego) : IJuego
     public void Abrir()
     {
         var exe = Path.Combine(Resource, "Client.exe");
-        if (!File.Exists(exe)) throw new FileNotFoundException("No está Client.exe en la carpeta del juego.", exe);
+        if (!File.Exists(exe)) throw new FileNotFoundException(Tx.T("juego.sinClient"), exe);
         // Como lo abre el actualizador original al terminar (VC_PlayGame): Client.exe con NoCheckVersion y la carpeta
         // Resource como carpeta de trabajo. Así no relanza launcher.exe, no pide version.txt a 127.0.0.1 y no hace
         // falta XAMPP. Client.exe sigue leyendo RuneDev.ini de su carpeta (servidor 127.0.0.1:21002).
@@ -66,7 +67,7 @@ internal sealed class JuegoEnWindows(Func<string> carpetaJuego) : IJuego
         }
         var carpeta = Path.Combine(Resource, "Xpadder_v5.6");
         var exe = Path.Combine(carpeta, "Xpadder [5.7].exe");
-        if (!File.Exists(exe)) throw new FileNotFoundException("No está Xpadder en la carpeta del juego.", exe);
+        if (!File.Exists(exe)) throw new FileNotFoundException(Tx.T("juego.sinXpadder"), exe);
         var nuevo = Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = carpeta, UseShellExecute = true });
         lock (_cerrojo) { _xpadder?.Dispose(); _xpadder = nuevo; }
         return nuevo is not null;

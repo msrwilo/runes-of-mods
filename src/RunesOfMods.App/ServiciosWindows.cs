@@ -20,7 +20,7 @@ internal sealed class SistemaWindows : ISistemaServicios
 
     private static void Comprobar(string servicio)
     {
-        if (!ServiciosDelJuego.Todos.Contains(servicio)) throw new InvalidOperationException($"Servicio no permitido: {servicio}");
+        if (!ServiciosDelJuego.Todos.Contains(servicio)) throw new InvalidOperationException($"Service not allowed: {servicio}");
     }
 
     public bool Existe(string servicio) { Comprobar(servicio); using var k = Clave(servicio); return k is not null; }
@@ -28,7 +28,7 @@ internal sealed class SistemaWindows : ISistemaServicios
     public TipoInicio LeerInicio(string servicio)
     {
         Comprobar(servicio);
-        using var k = Clave(servicio) ?? throw new InvalidOperationException($"No existe {servicio}");
+        using var k = Clave(servicio) ?? throw new InvalidOperationException($"Missing service {servicio}");
         return ServiciosDelJuego.DesdeRegistro(k.GetValue("Start") is int s ? s : -1, k.GetValue("DelayedAutostart") is int d ? d : 0);
     }
 
@@ -37,7 +37,7 @@ internal sealed class SistemaWindows : ISistemaServicios
         Comprobar(servicio);
         var salida = Sc("sdshow", servicio);
         var sddl = salida.Split('\n').Select(x => x.Trim()).FirstOrDefault(x => x.StartsWith("D:") || x.StartsWith("O:"));
-        return sddl ?? throw new InvalidOperationException($"sc sdshow no devolvió permisos para {servicio}: {salida}");
+        return sddl ?? throw new InvalidOperationException($"sc sdshow returned no permissions for {servicio}: {salida}");
     }
 
     public void PonerInicio(string servicio, TipoInicio inicio)
@@ -65,7 +65,7 @@ internal sealed class SistemaWindows : ISistemaServicios
         using var p = Process.Start(psi)!;
         var salida = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
         p.WaitForExit();
-        if (p.ExitCode != 0) throw new InvalidOperationException($"sc {string.Join(' ', argumentos)} terminó con {p.ExitCode}: {salida.Trim()}");
+        if (p.ExitCode != 0) throw new InvalidOperationException($"sc {string.Join(' ', argumentos)} exited with {p.ExitCode}: {salida.Trim()}");
         return salida;
     }
 }
@@ -200,7 +200,7 @@ internal sealed class ServiciosEnWindows : RunesOfMods.Nucleo.Servidor.IServicio
     {
         using var s = Abrir(servicio, SERVICE_QUERY_STATUS, permitirFalta: true);
         if (s is null) return RunesOfMods.Nucleo.Servidor.EstadoServicioWin.NoExiste;
-        if (!QueryServiceStatus(s.Handle, out var st)) throw Error($"consultar {servicio}");
+        if (!QueryServiceStatus(s.Handle, out var st)) throw Error($"query {servicio}");
         return st.dwCurrentState switch
         {
             1 => RunesOfMods.Nucleo.Servidor.EstadoServicioWin.Detenido,
@@ -215,28 +215,28 @@ internal sealed class ServiciosEnWindows : RunesOfMods.Nucleo.Servidor.IServicio
     {
         using var s = Abrir(servicio, SERVICE_START, permitirFalta: false)!;
         if (!StartService(s.Handle, 0, IntPtr.Zero) && Marshal.GetLastWin32Error() != ERROR_SERVICE_ALREADY_RUNNING)
-            throw Error($"encender {servicio}");
+            throw Error($"start {servicio}");
     }
 
     public void Apagar(string servicio)
     {
         using var s = Abrir(servicio, SERVICE_STOP, permitirFalta: false)!;
         if (!ControlService(s.Handle, SERVICE_CONTROL_STOP, out _) && Marshal.GetLastWin32Error() != ERROR_SERVICE_NOT_ACTIVE)
-            throw Error($"apagar {servicio}");
+            throw Error($"stop {servicio}");
     }
 
     private static Asa? Abrir(string servicio, uint acceso, bool permitirFalta)
     {
-        if (!ServiciosDelJuego.Todos.Contains(servicio)) throw new InvalidOperationException($"Servicio no permitido: {servicio}");
+        if (!ServiciosDelJuego.Todos.Contains(servicio)) throw new InvalidOperationException($"Service not allowed: {servicio}");
         IntPtr scm = OpenSCManager(null, null, SC_MANAGER_CONNECT);
-        if (scm == IntPtr.Zero) throw Error("abrir el administrador de servicios");
+        if (scm == IntPtr.Zero) throw Error("open the service manager");
         try
         {
             IntPtr h = OpenService(scm, servicio, acceso);
             if (h != IntPtr.Zero) return new Asa(h);
             int e = Marshal.GetLastWin32Error();
             if (e == ERROR_SERVICE_DOES_NOT_EXIST && permitirFalta) return null;
-            throw Error($"abrir {servicio}", e);
+            throw Error($"open {servicio}", e);
         }
         finally { CloseServiceHandle(scm); }
     }
@@ -246,8 +246,8 @@ internal sealed class ServiciosEnWindows : RunesOfMods.Nucleo.Servidor.IServicio
         int e = codigo ?? Marshal.GetLastWin32Error();
         var w = new Win32Exception(e);
         return e == ERROR_ACCESS_DENIED
-            ? new UnauthorizedAccessException($"Windows negó el permiso al {que}: {w.Message}", w)
-            : new IOException($"Windows no pudo {que} (error {e}): {w.Message}", w);
+            ? new UnauthorizedAccessException($"Windows denied permission to {que}: {w.Message}", w)
+            : new IOException($"Windows could not {que} (error {e}): {w.Message}", w);
     }
 
     private sealed class Asa(IntPtr h) : IDisposable

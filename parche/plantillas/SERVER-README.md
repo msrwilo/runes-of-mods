@@ -17,7 +17,7 @@ Install the **Database** package first (see `ROM-Database`), then this one, then
 | `Resource\interface\worldxml\*` | Skill-book and settings UI tweaks. |
 
 ## Install
-1. **Databases:** unzip the **ROM-Database** package, double-click `RESTORE-DATABASES.bat` (needs SQL Server Express, instance `SQLEXPRESS`; it never overwrites a database that exists).
+1. **Databases:** unzip the **ROM-Database** package, double-click `RESTORE-DATABASES.bat` (needs SQL Server, any instance name; it never overwrites a database that exists).
 2. **This patch:** unzip it and double-click `INSTALL.bat`, pick your game folder. It backs up every file it replaces. `UNINSTALL.bat` undoes it.
 3. **Start it:** easiest with the **Runes Of Mods** app (it starts the server, opens zones and fixes the process list for you):
    https://github.com/msrwilo/runes-of-mods/releases/latest

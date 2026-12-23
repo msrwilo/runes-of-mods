@@ -49,7 +49,7 @@ public sealed class Actualizador
         {
             using var r = await _http.GetAsync($"https://api.github.com/repos/{_repositorio}/releases/latest", ct);
             if (!r.IsSuccessStatusCode)
-                return new(false, false, "", "", null, $"GitHub contestó {(int)r.StatusCode}.");
+                return new(false, false, "", "", null, Tx.T("upd.github", ("codigo", (int)r.StatusCode)));
             using var doc = JsonDocument.Parse(await r.Content.ReadAsStringAsync(ct));
             var raiz = doc.RootElement;
             var etiqueta = raiz.GetProperty("tag_name").GetString();
@@ -62,7 +62,7 @@ public sealed class Actualizador
             var nueva = LeerVersion(etiqueta);
             var actual = LeerVersion(_versionActual);
             if (nueva is null || actual is null)
-                return new(false, false, etiqueta ?? "", notas, url, "No entendí el número de versión.");
+                return new(false, false, etiqueta ?? "", notas, url, Tx.T("upd.version"));
             return new(true, nueva > actual && url is not null, nueva.ToString(), notas, url, null);
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
@@ -85,7 +85,7 @@ public sealed class Actualizador
         }
         using (var comprobar = ZipFile.OpenRead(zip))
             if (!comprobar.Entries.Any(e => e.Name.Equals("RunesOfMods.exe", StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidDataException("El zip no trae RunesOfMods.exe.");
+                throw new InvalidDataException(Tx.T("upd.sinExe"));
 
         var guion = Path.Combine(carpeta, "aplicar.ps1");
         File.WriteAllText(guion,

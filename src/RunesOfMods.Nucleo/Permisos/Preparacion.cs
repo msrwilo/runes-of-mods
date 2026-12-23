@@ -25,7 +25,7 @@ public sealed class PreparacionServicios(ISistemaServicios sistema, AlmacenRespa
 
         foreach (var s in ServiciosDelJuego.Todos)
             if (!sistema.Existe(s))
-                return new(false, false, Tx.T("srv.servicioNoExiste", ("nombre", ServiciosDelJuego.Nombre(s).ToLowerInvariant())), $"Falta el servicio {s}");
+                return new(false, false, Tx.T("srv.servicioNoExiste", ("nombre", ServiciosDelJuego.Nombre(s).ToLowerInvariant())), $"Missing service {s}");
 
         // 1. Respaldo, antes de tocar nada
         RespaldoServicios respaldo;
@@ -56,7 +56,7 @@ public sealed class PreparacionServicios(ISistemaServicios sistema, AlmacenRespa
             var vuelta = Restaurar(respaldo);
             return new(false, false,
                 Tx.T(vuelta is null ? "perm.noDio" : "perm.noDioNoVolvio"),
-                e + (vuelta is null ? "" : "\n\nAl restaurar: " + vuelta), ruta);
+                e + (vuelta is null ? "" : "\n\nWhile restoring: " + vuelta), ruta);
         }
     }
 
@@ -77,8 +77,8 @@ public sealed class PreparacionServicios(ISistemaServicios sistema, AlmacenRespa
         var errores = new List<string>();
         foreach (var s in r.Servicios)
         {
-            try { sistema.PonerSddl(s.Nombre, s.Sddl); } catch (Exception e) { errores.Add($"{s.Nombre} (permisos): {e.Message}"); }
-            try { sistema.PonerInicio(s.Nombre, s.Inicio); } catch (Exception e) { errores.Add($"{s.Nombre} (inicio): {e.Message}"); }
+            try { sistema.PonerSddl(s.Nombre, s.Sddl); } catch (Exception e) { errores.Add($"{s.Nombre} (permissions): {e.Message}"); }
+            try { sistema.PonerInicio(s.Nombre, s.Inicio); } catch (Exception e) { errores.Add($"{s.Nombre} (startup): {e.Message}"); }
         }
         return errores.Count == 0 ? null : string.Join("\n", errores);
     }

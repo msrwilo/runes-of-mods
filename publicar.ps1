@@ -23,7 +23,7 @@ if (-not ((Get-Item $zip).Length -gt 1MB)) { throw 'El zip salió demasiado chic
 git add -A
 $vacios = git ls-files | Where-Object { (Test-Path $_) -and ((Get-Item $_).Length -eq 0) -and ($_ -notmatch '(^|/)\.gitkeep$') }
 if ($vacios) { throw "Hay archivos vacios (incompletos), no se publica: $($vacios -join ', ')" }
-$prohibidos = git ls-files | Where-Object { $_ -match '(^|/)(datos|dist|bin|obj)/' -or $_ -match '\.(log|pdb)$' }
+$prohibidos = git ls-files | Where-Object { $_ -match '^(datos|dist|app)/|(^|/)(bin|obj)/' -or $_ -match '\.(log|pdb)$' }
 if ($prohibidos) { throw "Hay archivos que no se publican: $($prohibidos -join ', ')" }
 $personal = git grep -n -I -E '[A-Z]:\\Users\\the_s|lafortalezaceramica@|gho_[A-Za-z0-9]{20}' -- . ':!publicar.ps1'
 if ($personal) { throw "Hay datos personales o tokens: $personal" }
@@ -31,6 +31,13 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $z = [IO.Compression.ZipFile]::OpenRead($zip); $tieneExe = $z.Entries | Where-Object FullName -eq 'RunesOfMods.exe'; $z.Dispose()
 if (-not $tieneExe) { throw 'El zip no trae RunesOfMods.exe.' }
 if (git status --porcelain) { git commit -q -m "Runes Of Mods $version" }
+# Lo que se sube tiene que compilar solo: se prueba una copia limpia (23 dic 2026: faltaban archivos por el .gitignore).
+$limpio = Join-Path ([IO.Path]::GetTempPath()) "rom-limpio-$([guid]::NewGuid().ToString('N'))"
+git clone -q . $limpio; if ($LASTEXITCODE -ne 0) { throw 'No pude sacar la copia limpia.' }
+dotnet run --project "$limpio\src\RunesOfMods.Pruebas" -c Release; $mal = $LASTEXITCODE
+if ($mal -eq 0) { dotnet build "$limpio\src\RunesOfMods.App" -c Release -v q --nologo; $mal = $LASTEXITCODE }
+Remove-Item $limpio -Recurse -Force -ErrorAction SilentlyContinue
+if ($mal -ne 0) { throw 'La copia limpia no compila o no pasa las pruebas: no se publica.' }
 git push -u origin HEAD:main; if ($LASTEXITCODE -ne 0) { throw 'No pude subir a main.' }
 
 # El release se crea con la herramienta oficial de GitHub (gh), con la sesión que la propia persona inició

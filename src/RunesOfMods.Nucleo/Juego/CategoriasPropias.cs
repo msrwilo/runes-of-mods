@@ -73,7 +73,7 @@ public sealed partial class CategoriasPropias(string archivo, string carpetaResp
             }
             _cache = nuevo;
             bitacora.Info("tienda.categoria", Tx.T("tienda.log.categoria", ("clave", clave), ("nombre", nombre.Length == 0 ? "—" : nombre)),
-                $"clave {clave}; antes «{antes}»; ahora «{nombre}»");
+                $"key {clave}; before «{antes}»; now «{nombre}»");
             return null;
         }
     }

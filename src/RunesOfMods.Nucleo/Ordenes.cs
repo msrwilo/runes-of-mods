@@ -39,11 +39,12 @@ public sealed partial class Ordenes
                    IJuego? juego = null, IMemoria? memoria = null, string? archivoNovedades = null,
                    Textos? textos = null, ArranqueConWindows? arranque = null,
                    Func<string, IEscritorBase>? crearEscritor = null, Rutas? rutas = null, Func<DateTime>? reloj = null,
-                   Actualizador? actualizador = null)
+                   Actualizador? actualizador = null, Func<IReadOnlyList<string>>? instanciasSql = null)
     {
         _actualizador = actualizador ?? new Actualizador(InfoAplicacion.Version);
         _crearEscritor = crearEscritor;
         _rutas = rutas;
+        _instanciasSql = instanciasSql;
         _reloj = reloj ?? (() => DateTime.Now);
         _arranque = arranque;
         _archivoNovedades = archivoNovedades;
@@ -274,6 +275,8 @@ public sealed partial class Ordenes
         }
     }
 
+    private readonly Func<IReadOnlyList<string>>? _instanciasSql;
+
     private object LeerAjustes()
     {
         var a = Ajustes;
@@ -289,6 +292,8 @@ public sealed partial class Ordenes
             idioma = a.Idioma,
             abrirConWindows = a.AbrirConWindows,
             ventanaDificultad = a.VentanaDificultad,
+            instanciaSql = a.InstanciaSql,
+            instanciasSql = _instanciasSql?.Invoke().Select(Permisos.InstanciasSql.Cadena).ToList() ?? [],
             idiomaJuego = IdiomaJuegoActual()?.Actual(),
             idiomaServidor = IdiomaJuegoActual()?.ActualServidor(),
             idiomasJuego = IdiomaJuegoActual()?.Disponibles().Select(i => new { codigo = i.Codigo, nombre = i.Nombre, app = IdiomaDelJuego.IdiomaApp(i.Codigo) }) ?? [],
@@ -319,6 +324,10 @@ public sealed partial class Ordenes
         if (idioma is not null && !Idiomas().Any(i => i.Codigo == idioma))
             return new { orden, ok = false, frase = Tx.T("ord.idiomaNoDisponible") };
 
+        // Solo se acepta una instancia que esté instalada en esta PC.
+        string? sql = Propiedad(datos, "instanciaSql") is { ValueKind: JsonValueKind.String } sq ? sq.GetString() : null;
+        if (sql is not null && _instanciasSql?.Invoke().Select(Permisos.InstanciasSql.Cadena).Contains(sql) != true) sql = null;
+
         int? dbid = Propiedad(datos, "personajeDBID") is { ValueKind: JsonValueKind.Number } d && d.TryGetInt32(out var dd) && dd > 0 ? dd : null;
 
         var nuevo = antes with
@@ -331,25 +340,27 @@ public sealed partial class Ordenes
             Idioma = idioma ?? antes.Idioma,
             AbrirConWindows = Booleano(datos, "abrirConWindows") ?? antes.AbrirConWindows,
             VentanaDificultad = Booleano(datos, "ventanaDificultad") ?? antes.VentanaDificultad,
+            InstanciaSql = sql ?? antes.InstanciaSql,
         };
 
         var cambios = new List<string>();
-        if (nuevo.CarpetaJuego != antes.CarpetaJuego) cambios.Add($"carpeta del juego: {nuevo.CarpetaJuego}");
-        if (nuevo.PersonajeDBID != antes.PersonajeDBID) cambios.Add($"personaje: {nuevo.PersonajeDBID}");
-        if (nuevo.ApagarAlCerrarJuego != antes.ApagarAlCerrarJuego) cambios.Add($"apagar al cerrar el juego: {(nuevo.ApagarAlCerrarJuego ? "sí" : "no")}");
-        if (nuevo.MinutosZonaVacia != antes.MinutosZonaVacia) cambios.Add($"cerrar zonas vacías: {(nuevo.MinutosZonaVacia == 0 ? "nunca" : nuevo.MinutosZonaVacia + " min")}");
-        if (nuevo.AbrirXpadder != antes.AbrirXpadder) cambios.Add($"abrir Xpadder: {(nuevo.AbrirXpadder ? "sí" : "no")}");
-        if (nuevo.Idioma != antes.Idioma) cambios.Add($"idioma: {nuevo.Idioma}");
-        if (nuevo.AbrirConWindows != antes.AbrirConWindows) cambios.Add($"abrir con Windows: {(nuevo.AbrirConWindows ? "sí" : "no")}");
-        if (nuevo.VentanaDificultad != antes.VentanaDificultad) cambios.Add($"ventana de dificultad: {(nuevo.VentanaDificultad ? "sí" : "no")}");
+        if (nuevo.CarpetaJuego != antes.CarpetaJuego) cambios.Add(Tx.T("cambio.carpeta", ("v", nuevo.CarpetaJuego)));
+        if (nuevo.PersonajeDBID != antes.PersonajeDBID) cambios.Add(Tx.T("cambio.personaje", ("v", nuevo.PersonajeDBID)));
+        if (nuevo.ApagarAlCerrarJuego != antes.ApagarAlCerrarJuego) cambios.Add(Tx.T("cambio.apagar", ("v", nuevo.ApagarAlCerrarJuego ? Tx.T("comun.si") : Tx.T("comun.no"))));
+        if (nuevo.MinutosZonaVacia != antes.MinutosZonaVacia) cambios.Add(Tx.T("cambio.zonas", ("v", nuevo.MinutosZonaVacia == 0 ? Tx.T("cambio.nunca") : nuevo.MinutosZonaVacia + " min")));
+        if (nuevo.AbrirXpadder != antes.AbrirXpadder) cambios.Add(Tx.T("cambio.xpadder", ("v", nuevo.AbrirXpadder ? Tx.T("comun.si") : Tx.T("comun.no"))));
+        if (nuevo.Idioma != antes.Idioma) cambios.Add(Tx.T("cambio.idioma", ("v", nuevo.Idioma)));
+        if (nuevo.AbrirConWindows != antes.AbrirConWindows) cambios.Add(Tx.T("cambio.windows", ("v", nuevo.AbrirConWindows ? Tx.T("comun.si") : Tx.T("comun.no"))));
+        if (nuevo.InstanciaSql != antes.InstanciaSql) cambios.Add(Tx.T("cambio.sql", ("v", nuevo.InstanciaSql)));
+        if (nuevo.VentanaDificultad != antes.VentanaDificultad) cambios.Add(Tx.T("cambio.dificultad", ("v", nuevo.VentanaDificultad ? Tx.T("comun.si") : Tx.T("comun.no"))));
 
         // Idioma y región del juego (RuneDev.ini del juego, no ajustes.json)
         string? idiomaJuego = Propiedad(datos, "idiomaJuego") is { ValueKind: JsonValueKind.String } ij ? ij.GetString()?.Trim().ToLowerInvariant() : null;
         bool cambiaJuego = idiomaJuego is not null && IdiomaJuegoActual() is { } ig0 && idiomaJuego != ig0.Actual();
-        if (cambiaJuego) cambios.Add($"idioma del juego: {idiomaJuego}");
+        if (cambiaJuego) cambios.Add(Tx.T("cambio.idiomaJuego", ("v", idiomaJuego)));
         string? idiomaServidor = Propiedad(datos, "idiomaServidor") is { ValueKind: JsonValueKind.String } isv ? isv.GetString()?.Trim().ToLowerInvariant() : null;
         bool cambiaServidor = idiomaServidor is not null && IdiomaJuegoActual() is { } is0 && idiomaServidor != is0.ActualServidor();
-        if (cambiaServidor) cambios.Add($"idioma del servidor: {idiomaServidor}");
+        if (cambiaServidor) cambios.Add(Tx.T("cambio.idiomaServidor", ("v", idiomaServidor)));
 
         if (cambios.Count == 0) return new { orden, ok = true, cambios = 0 };
         if (cambiaJuego)
@@ -379,6 +390,7 @@ public sealed partial class Ordenes
         }
         _almacen.Guardar(nuevo);
         if (nuevo.Idioma != antes.Idioma) Textos?.Poner(nuevo.Idioma);
+        if (nuevo.InstanciaSql != antes.InstanciaSql) Permisos.ServiciosDelJuego.Usar(nuevo.InstanciaSql);
         _bitacora.Info("ajustes.guardar", Tx.T(cambios.Count == 1 ? "ord.log.ajustesUno" : "ord.log.ajustesVarios", ("n", cambios.Count)), string.Join("\n", cambios));
         return new { orden, ok = true, cambios = cambios.Count };
     }
@@ -590,7 +602,7 @@ public sealed partial class Ordenes
         if (r.Ok)
         {
             _almacen.Guardar(Ajustes with { Preparado = true });
-            _bitacora.Info("permiso.dar", r.Frase, $"Respaldo: {r.Respaldo}");
+            _bitacora.Info("permiso.dar", r.Frase, $"Backup: {r.Respaldo}");
         }
         else if (r.Cancelado) _bitacora.Aviso("permiso.dar", Tx.T("ord.log.permisoCancelado"));
         else _bitacora.Error("permiso.dar", r.Frase, r.Detalle);
@@ -606,7 +618,7 @@ public sealed partial class Ordenes
         if (r.Ok)
         {
             _almacen.Guardar(Ajustes with { Preparado = false });
-            _bitacora.Info("permiso.deshacer", r.Frase, $"Respaldo usado: {respaldo}");
+            _bitacora.Info("permiso.deshacer", r.Frase, $"Backup used: {respaldo}");
         }
         else if (r.Cancelado) _bitacora.Aviso("permiso.deshacer", Tx.T("ord.log.deshacerCancelado"));
         else _bitacora.Error("permiso.deshacer", r.Frase, r.Detalle);

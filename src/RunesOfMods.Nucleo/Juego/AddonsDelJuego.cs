@@ -105,7 +105,7 @@ public sealed class AddonsDelJuego(Func<string> carpetaJuego, string carpetaResp
             if (cambiados == 0) return new(false, Tx.T("addons.err.nadaQueCambiar", ("nombre", carpeta)));
             bitacora.Info(encender ? "addons.encender" : "addons.apagar",
                 Tx.T(encender ? "addons.log.encendido" : "addons.log.apagado", ("nombre", carpeta)),
-                $"{cambiados} archivo(s) .toc; copia en {respaldo}");
+                $"{cambiados} .toc file(s); copy in {respaldo}");
             return new(true, Tx.T(encender ? "addons.ok.encendido" : "addons.ok.apagado", ("nombre", carpeta)), encender ? "encendido" : "apagado");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

@@ -292,7 +292,7 @@ public sealed class Tienda(IBaseDeDatos lectura, IEscritorBase? escritor, Bitaco
                 if (filas.Count == 0) return new(false, Tx.T("tienda.err.duplicado"));
                 int guid = filas[0].Entero("GUID");
                 bitacora.Info("tienda.agregar", Tx.T("tienda.log.agregado", ("nombre", nombre), ("objeto", p.Objeto)),
-                    $"GUID {guid}; objeto {p.Objeto}; categoría {p.Tipo}/{p.Sub}/{p.Sub2}; diamantes {p.Diamantes}; bonificación {p.Bonificacion}; gratis {p.Gratis}; respaldo {respaldo}");
+                    $"GUID {guid}; item {p.Objeto}; category {p.Tipo}/{p.Sub}/{p.Sub2}; diamonds {p.Diamantes}; bonus {p.Bonificacion}; free {p.Gratis}; backup {respaldo}");
                 return new(true, Tx.T("tienda.ok.agregado", ("nombre", nombre)), guid);
             }
             catch (ErrorBaseDeDatos e) { return Fallo("tienda.agregar", e, respaldo); }
@@ -331,7 +331,7 @@ public sealed class Tienda(IBaseDeDatos lectura, IEscritorBase? escritor, Bitaco
                 if (filas.Count == 0)
                     return new(false, Tx.T(quitar ? "tienda.err.yaQuitado" : "tienda.err.duplicadoAlRestaurar"));
                 bitacora.Info(accion, Tx.T(quitar ? "tienda.log.quitado" : "tienda.log.restaurado", ("nombre", nombre), ("objeto", objeto)),
-                    $"GUID {guid}; objeto {objeto}; vigencia anterior {fila.Fecha("fin"):yyyy-MM-dd}; respaldo {respaldo}");
+                    $"GUID {guid}; item {objeto}; previous end date {fila.Fecha("fin"):yyyy-MM-dd}; backup {respaldo}");
                 return new(true, Tx.T(quitar ? "tienda.ok.quitado" : "tienda.ok.restaurado", ("nombre", nombre)), guid);
             }
             catch (ErrorBaseDeDatos e) { return Fallo(accion, e, respaldo); }
@@ -368,8 +368,8 @@ public sealed class Tienda(IBaseDeDatos lectura, IEscritorBase? escritor, Bitaco
                     new("@guid", guid), new("@diamantes", diamantes), new("@bonificacion", bonificacion), new("@gratis", gratis)], ct);
                 if (filas.Count == 0) return new(false, Tx.T("tienda.err.precioQuitado"));
                 bitacora.Info(accion, Tx.T("tienda.log.precio", ("nombre", nombre), ("objeto", objeto)),
-                    $"GUID {guid}; objeto {objeto}; antes diamantes {fila.Entero("dia")}, bonificación {fila.Entero("bon")}, gratis {fila.Entero("gra")}; " +
-                    $"ahora diamantes {diamantes}, bonificación {bonificacion}, gratis {gratis}; respaldo {respaldo}");
+                    $"GUID {guid}; item {objeto}; before: diamonds {fila.Entero("dia")}, bonus {fila.Entero("bon")}, free {fila.Entero("gra")}; " +
+                    $"now: diamonds {diamantes}, bonus {bonificacion}, free {gratis}; backup {respaldo}");
                 return new(true, Tx.T("tienda.ok.precio", ("nombre", nombre)), guid);
             }
             catch (ErrorBaseDeDatos e) { return Fallo(accion, e, respaldo); }
@@ -414,7 +414,7 @@ public sealed class Tienda(IBaseDeDatos lectura, IEscritorBase? escritor, Bitaco
                 if (filas.Count == 0) return new(false, Tx.T("tienda.err.yaEnDestino"));
                 var ruta = NombresTienda.Ruta(t, t1, t2);
                 bitacora.Info(accion, Tx.T("tienda.log.movido", ("nombre", nombre), ("ruta", ruta)),
-                    $"GUID {guid}; objeto {objeto}; antes {a0}/{a1}/{a2}; ahora {t}/{t1}/{t2}; respaldo {respaldo}");
+                    $"GUID {guid}; item {objeto}; before {a0}/{a1}/{a2}; now {t}/{t1}/{t2}; backup {respaldo}");
                 return new(true, Tx.T("tienda.ok.movido", ("nombre", nombre), ("ruta", ruta)), guid);
             }
             catch (ErrorBaseDeDatos e) { return Fallo(accion, e, respaldo); }
@@ -446,7 +446,7 @@ public sealed class Tienda(IBaseDeDatos lectura, IEscritorBase? escritor, Bitaco
 
     private ResultadoTienda Fallo(string accion, ErrorBaseDeDatos e, string? respaldo = null)
     {
-        bitacora.Error(accion, e.Frase, respaldo is null ? e.Detalle : $"{e.Detalle}\nrespaldo {respaldo}");
+        bitacora.Error(accion, e.Frase, respaldo is null ? e.Detalle : $"{e.Detalle}\nbackup {respaldo}");
         return new(false, e.Apagada ? Tx.T("tienda.err.apagada") : e.Frase);
     }
 }

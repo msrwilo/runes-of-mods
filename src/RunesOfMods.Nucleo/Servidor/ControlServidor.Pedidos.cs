@@ -78,7 +78,7 @@ public sealed partial class ControlServidor
             if (DateTime.UtcNow - escrito > _t.Pedido)
             {
                 bitacora.Info("zona.pedido", Tx.T("zona.log.pedidoViejo", ("numero", numero)),
-                    $"{Path.GetFileName(archivo)} escrito {escrito.ToLocalTime():dd/MM HH:mm:ss}", numero);
+                    $"{Path.GetFileName(archivo)} written {escrito.ToLocalTime():dd/MM HH:mm:ss}", numero);
                 ApartarOAnotar(carpeta, archivo, escrito, $"{zoneId}-viejo");
                 continue;
             }

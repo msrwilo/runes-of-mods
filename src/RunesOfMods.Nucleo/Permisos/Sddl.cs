@@ -22,10 +22,10 @@ public static partial class Sddl
     /// <summary>Agrega el renglón al final de la lista de permisos (D:), antes de la auditoría (S:). Si ya está, no cambia nada.</summary>
     public static string AgregarPermiso(string sddl, string sid)
     {
-        if (!EsSidValido(sid)) throw new ArgumentException($"SID no válido: {sid}");
+        if (!EsSidValido(sid)) throw new ArgumentException($"Invalid SID: {sid}");
         var texto = sddl.Trim();
         int d = texto.IndexOf("D:", StringComparison.Ordinal);
-        if (d < 0) throw new FormatException("El descriptor no trae lista de permisos (D:).");
+        if (d < 0) throw new FormatException("The descriptor has no permission list (D:).");
         if (TienePermiso(texto, sid)) return texto;
 
         int s = texto.IndexOf("S:", d, StringComparison.Ordinal);

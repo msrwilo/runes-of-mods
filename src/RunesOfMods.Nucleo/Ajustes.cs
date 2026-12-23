@@ -9,7 +9,7 @@ public sealed record Ajustes
     public int Version { get; init; } = 1;
     /// <summary>Carpeta del juego. Vacía hasta que la preparación la encuentre o la persona la elija: no se da por hecho ningún disco.</summary>
     public string CarpetaJuego { get; init; } = "";
-    public string InstanciaSql { get; init; } = @".\SQLEXPRESS";
+    public string InstanciaSql { get; init; } = Permisos.InstanciasSql.PorOmision;
     public int? PersonajeDBID { get; init; }
     public bool ApagarAlCerrarJuego { get; init; } = true;
     /// <summary>0 = nunca. Solo se aceptan 0, 5, 10 y 30 (flujo, Ajustes).</summary>
@@ -20,7 +20,9 @@ public sealed record Ajustes
     /// <summary>Se pone en sí cuando la preparación termina completa, permiso incluido (paso 4).</summary>
     public bool Preparado { get; init; }
     /// <summary>Idioma de la ventana (paso 9, pedido de Wilo del 23 nov 2026): el código de un archivo de interfaz/idiomas.</summary>
-    public string Idioma { get; init; } = "es";
+    public string Idioma { get; init; } = IdiomaPorOmision;
+    /// <summary>El de la primera vez. Program.cs lo pone según el idioma de Windows.</summary>
+    public static string IdiomaPorOmision { get; set; } = "es";
     /// <summary>Ventana para elegir fácil, normal o difícil al entrar a una instancia (pedido de Wilo, 6 dic 2026). Ver VentanaDificultad.</summary>
     public bool VentanaDificultad { get; init; } = true;
 
@@ -31,7 +33,7 @@ public sealed record Ajustes
     {
         Version = 1,
         CarpetaJuego = (CarpetaJuego ?? "").Trim(),
-        InstanciaSql = string.IsNullOrWhiteSpace(InstanciaSql) ? @".\SQLEXPRESS" : InstanciaSql.Trim(),
+        InstanciaSql = string.IsNullOrWhiteSpace(InstanciaSql) ? Permisos.InstanciasSql.PorOmision : InstanciaSql.Trim(),
         MinutosZonaVacia = MinutosPermitidos.Contains(MinutosZonaVacia) ? MinutosZonaVacia : 10,
         PersonajeDBID = PersonajeDBID is > 0 ? PersonajeDBID : null,
         // Que el archivo exista lo revisa Ordenes al guardar; aquí solo se descartan códigos mal formados.
