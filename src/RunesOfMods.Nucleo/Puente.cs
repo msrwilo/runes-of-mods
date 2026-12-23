@@ -30,7 +30,7 @@ public static class Puente
             // Conexiones (paso 9, tanda B)
             "conexiones.leer",
             // Tienda y Festividades (M6 y M7)
-            "tienda.leer", "tienda.buscarObjeto", "tienda.agregar", "tienda.quitar", "tienda.restaurar", "tienda.cambiarPrecio", "tienda.mover", "tienda.nombrarCategoria",
+            "tienda.leer", "tienda.buscarObjeto", "tienda.agregar", "tienda.llenar", "tienda.quitar", "tienda.restaurar", "tienda.cambiarPrecio", "tienda.mover", "tienda.nombrarCategoria",
             "festividades.leer", "festividades.guardar", "festividades.fechas", "tienda.iconos",
             // Addons del juego
             "addons.leer", "addons.cambiar", "addons.agregar", "addons.quitar", "addons.elegirOrigen",

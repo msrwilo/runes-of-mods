@@ -559,7 +559,7 @@
   "tienda.ok.precio": "Listo: «{nombre}» tiene su precio nuevo. El juego lo muestra en poco más de un minuto.",
   "tienda.log.precio": "Tienda: se cambió el precio de «{nombre}» (objeto {objeto})",
   "festi.titulo": "Festividades",
-  "festi.explica": "Enciende o apaga las fiestas del juego. El servidor lee este ajuste solo al arrancar: después de cambiar algo hay que apagar y volver a encender el servidor.",
+  "festi.explica": "Enciende o apaga las fiestas del juego. El servidor lee este ajuste solo al arrancar: después de cambiar algo hay que apagar y volver a encender el servidor. Quien juegue desde otra PC necesita los mismos archivos: copia Resource\\Data\\disabletag_*.ini a su juego.",
   "festi.aviso.reinicio": "Hay cambios guardados que entran al apagar y volver a encender el servidor.",
   "festi.aviso.servidor": "El servidor está encendido: los cambios entran cuando lo apagues y lo vuelvas a encender.",
   "festi.estado.encendida": "Encendida",
@@ -864,5 +864,13 @@
   "estado.proc.deteniendose": "deteniéndose",
   "estado.proc.lento": "responde lento",
   "estado.proc.error": "error",
-  "estado.proc.otro": "estado {s}"
+  "estado.proc.otro": "estado {s}",
+  "tienda.llenar.boton": "Llenar la tienda",
+  "tienda.llenar.titulo": "¿Llenar la tienda?",
+  "tienda.llenar.explica": "La base original del juego trae la tienda sin artículos. Puedes llenarla con los del juego y después cambiar precios o quitar los que no quieras.",
+  "tienda.llenar.frase": "Se agregan unos 2,400 artículos con su categoría y su precio. Aparecen en el juego en poco más de un minuto.",
+  "tienda.ok.llena": "Listo: la tienda tiene {n} artículos.",
+  "tienda.log.llena": "Tienda: se llenó con {n} artículos",
+  "tienda.err.noVacia": "La tienda ya tiene artículos: no se cambió nada.",
+  "tienda.err.sinLista": "No encuentro la lista de artículos de la app."
 }

@@ -61,10 +61,10 @@ public static class TiendaPruebas
     // ── SQL cerrado ──
 
     [Prueba]
-    public static void SoloSePuedeEscribirConLasCincoSentenciasConocidas()
+    public static void SoloSePuedeEscribirConLasSeisSentenciasConocidas()
     {
         foreach (var s in SentenciasTienda.Todas) EscrituraSegura.Validar(s);
-        Afirmar.Igual(5, SentenciasTienda.Todas.Count, "Son cinco");
+        Afirmar.Igual(6, SentenciasTienda.Todas.Count, "Son seis");
 
         void Rechaza(SentenciaEscritura s, string que)
         {

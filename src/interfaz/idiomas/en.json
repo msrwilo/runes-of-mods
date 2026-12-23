@@ -559,7 +559,7 @@
   "tienda.ok.precio": "Done: “{nombre}” has its new price. The game shows it in a little over a minute.",
   "tienda.log.precio": "Shop: the price of “{nombre}” was changed (item {objeto})",
   "festi.titulo": "Festivals",
-  "festi.explica": "Turn the game's festivals on or off. The server reads this setting only at startup: after changing something you must turn the server off and on again.",
+  "festi.explica": "Turn the game's festivals on or off. The server reads this setting only at startup: after changing something you must turn the server off and on again. Anyone playing from another PC needs the same files: copy Resource\\Data\\disabletag_*.ini to their game.",
   "festi.aviso.reinicio": "There are saved changes that take effect when the server is turned off and on again.",
   "festi.aviso.servidor": "The server is on: changes take effect when you turn it off and on again.",
   "festi.estado.encendida": "On",
@@ -864,5 +864,13 @@
   "estado.proc.deteniendose": "stopping",
   "estado.proc.lento": "slow to respond",
   "estado.proc.error": "error",
-  "estado.proc.otro": "state {s}"
+  "estado.proc.otro": "state {s}",
+  "tienda.llenar.boton": "Fill the shop",
+  "tienda.llenar.titulo": "Fill the shop?",
+  "tienda.llenar.explica": "The original game database ships with an empty shop. You can fill it with the game's items and then change prices or remove what you do not want.",
+  "tienda.llenar.frase": "About 2,400 items are added with their category and price. They show up in the game in a little over a minute.",
+  "tienda.ok.llena": "Done: the shop now has {n} items.",
+  "tienda.log.llena": "Shop: filled with {n} items",
+  "tienda.err.noVacia": "The shop already has items: nothing was changed.",
+  "tienda.err.sinLista": "The app's item list could not be found."
 }

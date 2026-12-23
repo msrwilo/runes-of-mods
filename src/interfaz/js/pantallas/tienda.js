@@ -61,7 +61,7 @@ export async function mostrar(el, seccion) {
     quitados: false, texto: "", categoria: null, articulos: [], total: 0, categorias: [], seleccionado: null,
     moneda: 0, editando: false, editandoCats: false, propias: new Map(), cargando: false, pendiente: null, espera: null, iconos: new Map(), pidiendo: new Set(),
   };
-  const acciones = { elegir, cambiarCategoria, masResultados: () => cargar(vista.articulos.length), accionar, editar, guardarPrecio, mover, nombrar, editarCats };
+  const acciones = { elegir, cambiarCategoria, masResultados: () => cargar(vista.articulos.length), accionar, editar, guardarPrecio, mover, nombrar, editarCats, llenar };
 
   /** masDesde 0 = otra vez desde el principio; mantener = recarga sin perder los artículos ya mostrados (tras un cambio). */
   async function cargar(masDesde = 0, mantener = false) {
@@ -136,6 +136,15 @@ export async function mostrar(el, seccion) {
     const r = await pedir("tienda.mover", { guid, categoria: destino });
     aviso(r.ok ? "exito" : "peligro", r.frase);
     if (r.ok) cargar(0, true);
+  }
+
+  /** Tienda sin ningún artículo (la base original viene así): se llena con los del juego. */
+  async function llenar() {
+    const si = await hoja({ titulo: t("tienda.llenar.titulo"), frase: t("tienda.llenar.frase") + " " + t("tienda.respaldoNota"), confirmar: t("tienda.llenar.boton"), tipo: "principal" });
+    if (!si) return;
+    const r = await pedir("tienda.llenar");
+    aviso(r.ok ? "exito" : "peligro", r.frase);
+    if (r.ok) cargar(0);
   }
 
   /** Nombre propio de una categoría; vacío = el de siempre (o quitar la categoría nueva). */
@@ -451,6 +460,14 @@ function pintarCentro(centro, vista, acciones) {
     centro.innerHTML = `<div class="vacio pila centro">${icono("building-store", "grande")}<h2></h2><p class="secundario"></p></div>`;
     centro.querySelector("h2").textContent = t("tienda.vacio");
     centro.querySelector("p").textContent = vista.texto ? t("tienda.vacio.busqueda") : vista.quitados ? t("tienda.vacio.quitados") : "";
+    if (!vista.texto && !vista.quitados && !vista.categorias.some((c) => c.cuantos || c.quitados)) {
+      centro.querySelector("p").textContent = t("tienda.llenar.explica");
+      const b = document.createElement("button");
+      b.className = "boton principal";
+      b.textContent = t("tienda.llenar.boton");
+      b.addEventListener("click", acciones.llenar);
+      centro.firstElementChild.append(b);
+    }
     return;
   }
   const ul = document.createElement("ul");

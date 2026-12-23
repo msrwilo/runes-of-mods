@@ -1,5 +1,10 @@
 ﻿# Novedades de Runes Of Mods
 
+## 0.18.0 (en preparación / in preparation)
+- **Festivals:** turning one on or off now applies to every language file of the game (missing ones are taken from data.fdb). Before, only the Spanish file changed, so a server or client in another language could miss festival NPCs such as Donichuka.
+- **Empty shop:** the original database has no shop items. A new button fills an empty shop with about 2,400 game items (backup first). New items are sold in every world, whatever the server's WorldID is.
+- Festividades en todos los idiomas y botón para llenar una tienda vacía.
+
 ## 0.17.0 (23 dic 2026)
 - **Any SQL Server instance:** the app detects the installed one (SQLEXPRESS, the default instance or any name); with more than one you choose it in Settings. The database installer does the same.
 - **Translation:** the app starts in the Windows language (English if it is not es, en, ru or zh); messages, states, the updater and addon descriptions are translated; technical details in the log are now in English.

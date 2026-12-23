@@ -138,6 +138,14 @@ public sealed partial class Ordenes
         return new { orden, ok = r.Ok, frase = r.Frase, guid = r.Guid };
     }
 
+    private async Task<object> TiendaLlenarAsync(CancellationToken ct)
+    {
+        const string orden = "tienda.llenar";
+        if (TiendaActual() is not { } tienda) return SinTienda(orden);
+        var r = await tienda.LlenarAsync(TiendaInicial.Leer(), ct);
+        return new { orden, ok = r.Ok, frase = r.Frase };
+    }
+
     private async Task<object> TiendaCambiarVigenciaAsync(string orden, JsonElement? datos, CancellationToken ct)
     {
         if (TiendaActual() is not { } tienda) return SinTienda(orden);
@@ -188,7 +196,8 @@ public sealed partial class Ordenes
     {
         if (_rutas is null) return null;
         return _festividades ??= new Festividades(() => Festividades.RutaIni(Ajustes.CarpetaJuego), _rutas.ArchivoFestividades, _rutas.RespaldosIni, _bitacora,
-            () => _servidor?.Progreso.Estado is { } e && e != "apagado");
+            () => _servidor?.Progreso.Estado is { } e && e != "apagado",
+            () => Path.Combine(Ajustes.CarpetaJuego, "Resource", "fdb", "data.fdb"));
     }
 
     private object LeerFestividades()

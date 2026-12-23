@@ -559,7 +559,7 @@
   "tienda.ok.precio": "完成：“{nombre}”已改为新价格。游戏约一分多钟后显示。",
   "tienda.log.precio": "商城：已修改“{nombre}”的价格（物品 {objeto}）",
   "festi.titulo": "节日活动",
-  "festi.explica": "开启或关闭游戏中的节日活动。服务器只在启动时读取此设置：更改后需要关闭并重新开启服务器。",
+  "festi.explica": "开启或关闭游戏中的节日活动。服务器只在启动时读取此设置：更改后需要关闭并重新开启服务器。从其他电脑游玩的人需要相同的文件：请把 Resource\\Data\\disabletag_*.ini 复制到他们的游戏中。",
   "festi.aviso.reinicio": "有已保存的更改，将在服务器关闭并重新开启后生效。",
   "festi.aviso.servidor": "服务器正在运行：更改将在你关闭并重新开启后生效。",
   "festi.estado.encendida": "已开启",
@@ -864,5 +864,13 @@
   "estado.proc.deteniendose": "停止中",
   "estado.proc.lento": "响应缓慢",
   "estado.proc.error": "错误",
-  "estado.proc.otro": "状态 {s}"
+  "estado.proc.otro": "状态 {s}",
+  "tienda.llenar.boton": "填充商店",
+  "tienda.llenar.titulo": "要填充商店吗？",
+  "tienda.llenar.explica": "游戏原始数据库中的商店是空的。你可以用游戏物品填充，然后再改价格或移除不需要的物品。",
+  "tienda.llenar.frase": "将添加约 2400 件带分类和价格的物品。一分多钟后会出现在游戏中。",
+  "tienda.ok.llena": "完成：商店现有 {n} 件物品。",
+  "tienda.log.llena": "商店：已填充 {n} 件物品",
+  "tienda.err.noVacia": "商店已有物品：未做任何更改。",
+  "tienda.err.sinLista": "找不到应用的物品列表。"
 }

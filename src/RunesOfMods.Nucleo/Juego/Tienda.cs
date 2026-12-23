@@ -422,6 +422,27 @@ public sealed class Tienda(IBaseDeDatos lectura, IEscritorBase? escritor, Bitaco
         finally { _uno.Release(); }
     }
 
+    /// <summary>Pone los artículos del juego en una tienda vacía. Si ya hay alguno (también quitado), no hace nada.</summary>
+    public async Task<ResultadoTienda> LlenarAsync(IReadOnlyList<ArticuloInicial> articulos, CancellationToken ct = default)
+    {
+        await _uno.WaitAsync(ct);
+        try
+        {
+            if (articulos.Count == 0) return new(false, Tx.T("tienda.err.sinLista"));
+            var (ok, respaldo, error) = await RespaldarAsync(ct);
+            if (!ok) return error!;
+            try
+            {
+                var filas = await escritor!.EjecutarAsync(SentenciasTienda.Llenar, [new("@datos", TiendaInicial.Xml(articulos))], ct);
+                if (filas.Count == 0) return new(false, Tx.T("tienda.err.noVacia"));
+                bitacora.Info("tienda.llenar", Tx.T("tienda.log.llena", ("n", filas.Count)), $"{filas.Count} rows; backup {respaldo}");
+                return new(true, Tx.T("tienda.ok.llena", ("n", filas.Count)));
+            }
+            catch (ErrorBaseDeDatos e) { return Fallo("tienda.llenar", e, respaldo); }
+        }
+        finally { _uno.Release(); }
+    }
+
     /// <summary>Respaldo .bak antes de escribir. Si no se puede, no se escribe nada.</summary>
     private async Task<(bool Ok, string? Archivo, ResultadoTienda? Error)> RespaldarAsync(CancellationToken ct)
     {

@@ -95,7 +95,22 @@ public static class SentenciasTienda
         $"AND NOT EXISTS (SELECT 1 FROM dbo.NewShopInfo o WITH (UPDLOCK, HOLDLOCK) WHERE o.GUID <> n.GUID AND o.Item_OrgObjID1 = n.Item_OrgObjID1 " +
         $"AND o.SellType = @t AND o.SellType1 = @t1 AND o.SellType2 = @t2 AND o.Sell_EndTime > '{FinQuitado}')");
 
-    public static readonly IReadOnlyList<SentenciaEscritura> Todas = [Agregar, Quitar, Restaurar, CambiarPrecio, Mover];
+    /// <summary>Todos los mundos: así se vende con cualquier WorldID de Global.ini.</summary>
+    private static readonly string[] Mundos = Enumerable.Range(1, 30).Select(i => $"World{i}").ToArray();
+
+    /// <summary>
+    /// Llena de una vez una tienda VACÍA (la base original no trae artículos). Los renglones llegan como XML en un parámetro
+    /// (OPENJSON pide una compatibilidad que estas bases no tienen), que primero pasa a una variable: leerlo directo tardaba minutos. Si ya hay cualquier fila, no inserta nada.
+    /// </summary>
+    public static readonly SentenciaEscritura Llenar = new("tienda.llenar", Base,
+        $"DECLARE @x xml = CAST(@datos AS xml); INSERT INTO dbo.NewShopInfo ({string.Join(", ", Mundos)}, Item_OrgObjID1, Item_Count1, SellType, SellType1, SellType2, " +
+        "Sell_Cost, Sell_Cost_Bonus, Sell_Cost_Free, Sell_Get_Bonus, Item_DisplayerObjID, Sell_BeginTime, Sell_EndTime) OUTPUT inserted.GUID AS GUID " +
+        $"SELECT {string.Join(", ", Mundos.Select(_ => "1"))}, " +
+        string.Join(", ", new[] { "o", "c", "t", "t1", "t2", "d", "b", "g", "r", "m" }.Select(a => $"n.x.value('@{a}', 'int')")) +
+        $", '{InicioNormal}', '{FinNormal}' FROM @x.nodes('/r/i') AS n(x) " +
+        "WHERE NOT EXISTS (SELECT 1 FROM dbo.NewShopInfo WITH (UPDLOCK, HOLDLOCK)) ORDER BY n.x.value('@n', 'int')");
+
+    public static readonly IReadOnlyList<SentenciaEscritura> Todas = [Agregar, Quitar, Restaurar, CambiarPrecio, Mover, Llenar];
 
     /// <summary>
     /// INSERT sin duplicados, todo en una sola sentencia (el GUID lo pone la base: es IDENTITY).
@@ -106,7 +121,7 @@ public static class SentenciasTienda
         var columnas = new List<string>();   // GUID no va: la columna es autonumérica (IDENTITY, semilla 1)
         var valores = new List<string>();
         void Poner(string c, string v) { columnas.Add(c); valores.Add(v); }
-        for (int i = 1; i <= 30; i++) Poner($"World{i}", i == 1 ? "1" : "0");   // este servidor es el mundo 1
+        for (int i = 1; i <= 30; i++) Poner($"World{i}", "1");   // en todos los mundos: sirve con cualquier WorldID
         Poner("SortNumber", "0"); Poner("NeedMemberID", "-1");
         Poner("SellType", "@t"); Poner("SellType1", "@t1"); Poner("SellType2", "@t2");
         Poner("Sell_BeginTime", $"'{InicioNormal}'"); Poner("Sell_EndTime", $"'{FinNormal}'");

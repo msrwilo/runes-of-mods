@@ -221,6 +221,9 @@ public sealed partial class Ordenes
             case "tienda.buscarObjeto":
                 return await TiendaBuscarAsync(p.Datos, ct);
 
+            case "tienda.llenar":
+                return await TiendaLlenarAsync(ct);
+
             case "tienda.agregar":
                 return await TiendaAgregarAsync(p.Datos, ct);
 
