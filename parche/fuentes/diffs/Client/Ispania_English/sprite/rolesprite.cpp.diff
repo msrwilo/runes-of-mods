@@ -21,18 +21,18 @@
 @@ -5194,8 +5205,8 @@
  	}
  
- 	// ï¿½Yï¿½ï¿½
+ 	// ÁY©ñ
 -	if ( itemDB->MagicBase.ModelSize != 1.0f ) {
 -		float scale = min(max(itemDB->MagicBase.ModelSize, 0.1f), 10.0f);
 +	if ( GMTab_EscalaBuff( this, itemDB ) != 1.0f ) {
 +		float scale = min(max(GMTab_EscalaBuff( this, itemDB ), 0.1f), 10.0f);
  
- 		// ï¿½Nï¿½Wï¿½@ï¿½ï¿½ï¿½ï¿½ï¿½Yï¿½ñª¬ºAï¿½ï¿½ï¿½ï¿½
+ 		// ±N¤W¤@¦¸¦³ÁY©ñª¬ºA§ïÅÜ
  		ClearController(eSpriteController_Scale);
 @@ -5673,8 +5684,8 @@
  				}
  
- 				// ï¿½Yï¿½ï¿½
+ 				// ÁY©ñ
 -				if ( itemDB->MagicBase.ModelSize != 1.0f ) {
 -					float scale = min(max(itemDB->MagicBase.ModelSize, 0.1f), 10.0f);
 +				if ( GMTab_EscalaBuff( this, itemDB ) != 1.0f ) {
@@ -43,7 +43,7 @@
 @@ -5752,8 +5763,8 @@
  			}
  
- 			// ï¿½Yï¿½ï¿½
+ 			// ÁY©ñ
 -			if ( itemDB->MagicBase.ModelSize != 1.0f ) {
 -				float scale = min(max(itemDB->MagicBase.ModelSize, 0.1f), 10.0f);
 +			if ( GMTab_EscalaBuff( this, itemDB ) != 1.0f ) {

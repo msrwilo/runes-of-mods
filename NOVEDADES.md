@@ -1,9 +1,12 @@
 ﻿# Novedades de Runes Of Mods
 
-## 0.18.0 (en preparación / in preparation)
+## 0.18.0 (24 dic 2026)
 - **Festivals:** turning one on or off now applies to every language file of the game (missing ones are taken from data.fdb). Before, only the Spanish file changed, so a server or client in another language could miss festival NPCs such as Donichuka.
 - **Empty shop:** the original database has no shop items. A new button fills an empty shop with about 2,400 game items (backup first). New items are sold in every world, whatever the server's WorldID is.
-- Festividades en todos los idiomas y botón para llenar una tienda vacía.
+- **GM teleport menu:** its texts now follow the language of each player's game.
+- **Source notes (`parche` folder):** all the fixes made to the game since the last release (zones that open by themselves, black screen with DirectX 12, crash when changing zone, snow under roofs, Arcane Arena, memory, Game Master skills). The source differences now apply cleanly on the original release. Thanks to Drikkel for sharing Runes of Magic Dev.
+- The game patch itself is not here: it is shared on the forum.
+- Festividades en todos los idiomas, botón para llenar una tienda vacía, menú de teletransporte del GM en el idioma del jugador y notas de las correcciones del juego.
 
 ## 0.17.0 (23 dic 2026)
 - **Any SQL Server instance:** the app detects the installed one (SQLEXPRESS, the default instance or any name); with more than one you choose it in Settings. The database installer does the same.

@@ -1,0 +1,202 @@
+--- a/Server/NetGameServer/NetWalker_Member/Net_CliConnect/NetSrv_CliConnectChild.cpp
++++ b/Server/NetGameServer/NetWalker_Member/Net_CliConnect/NetSrv_CliConnectChild.cpp
+@@ -6,6 +6,55 @@
+ #include "../../mainproc/GuildHouseManage/GuildHousesClass.h"
+ #include "../../mainproc/GuildHouseWarManage/GuildHouseWarManage.h"
+ #include "../../mainproc/LuaPlot/LuaPlot.h"
++// Runes Of Mods (2026-12-23, todas las zonas): como GetParallelZoneID, pero si la zona esta apagada y existe da su numero para que ChangeZone la pida.
++int RoM_GetZoneToGo( RoleDataEx* Who , int ZoneID , int ParallelID );
++// Runes Of Mods (2026-12-23): las arenas con BG_Independence_Game vacian al jugador y le prestan otro equipo. El original lo hacia
++// en un segundo servidor, con una copia. Aqui se guarda el personaje real al entrar y es el unico que sale hacia la base de datos
++// (Net_DCBase::SavePlayer) o a otra zona (NetSrv_CliConnect::SendChangeZone). Lo ganado dentro de la arena no se conserva.
++static map< int , PlayerRoleData* > RoM_ArenaReal;
++bool RoM_IsArenaCopy()
++{
++	return Global::Ini()->BG_Independence_Game && Global::Ini()->IsBattleWorld == false;
++}
++static void RoM_ArenaKeepReal( RoleDataEx* Owner , bool Reconnect )
++{
++	if( RoM_IsArenaCopy() == false )
++		return;
++	PlayerRoleData*& Real = RoM_ArenaReal[ Owner->DBID() ];
++	if( Real != NULL && Reconnect )		// vuelve sin haber salido: Owner ya esta vacio, vale la copia que hay
++		return;
++	if( Real == NULL )
++		Real = NEW PlayerRoleData;
++	Real->Copy( (PlayerRoleData*)Owner );
++	Print( LV2 , "RoM_Arena" , "real role kept DBID=%d Money=%d" , Owner->DBID() , Real->PlayerBaseData.Body.Money );
++}
++// Pone el personaje real en lo que sale; del que sale conserva solo donde esta y su grupo.
++void RoM_ArenaPutReal( PlayerRoleData& Out )
++{
++	if( RoM_IsArenaCopy() == false )
++		return;
++	map< int , PlayerRoleData* >::iterator Iter = RoM_ArenaReal.find( Out.Base.DBID );
++	if( Iter == RoM_ArenaReal.end() || Iter->second == NULL )
++		return;
++	PlayerRoleData* Real = Iter->second;
++	int				ZoneID	= Out.BaseData.ZoneID;
++	int				RoomID	= Out.BaseData.RoomID;
++	RolePosStruct	Pos		= Out.BaseData.Pos;
++	int				PartyID	= Out.BaseData.PartyID;
++	int				GuildID	= Out.BaseData.GuildID;
++	Out.BaseData		= Real->BaseData;
++	Out.PlayerBaseData	= Real->PlayerBaseData;
++	Out.PlayerSelfData	= Real->PlayerSelfData;
++	Out.TempData.Attr.Level		= Real->TempData.Attr.Level;
++	Out.TempData.Attr.Level_Sub	= Real->TempData.Attr.Level_Sub;
++	Out.BaseData.ZoneID		= ZoneID;
++	Out.BaseData.RoomID		= RoomID;
++	Out.BaseData.Pos		= Pos;
++	Out.BaseData.PartyID	= PartyID;
++	Out.BaseData.GuildID	= GuildID;
++	if( Out.BaseData.HP <= 0 )
++		Out.BaseData.HP = 1;
++}
+ //-----------------------------------------------------------------
+ ClientSkyProcTypeENUM NetSrv_CliConnectChild::ClientSkyType = EM_ClientSkyProcType_Normal;
+ set< int > NetSrv_CliConnectChild::AllZoneSet;
+@@ -149,6 +198,8 @@
+ 	//pre-init attr.ability info 
+ 	Owner->InitCal();
+ 	///////////////////////////////////////////////////////////
++	bool RoM_FromArena = LoginPlayer->PlayerTempData->BgReturn.IsIndependenceGame;	// Runes Of Mods: llega de una arena que presta el equipo
++	RoM_ArenaKeepReal( Owner , OldObj != NULL );
+ 	BGIndependenceGameProc( Owner );
+ 	///////////////////////////////////////////////////////////
+ 
+@@ -322,7 +373,7 @@
+ 		{
+ 			if( Global::Ini()->IsReturnSavePoint != false )
+ 			{
+-				int ZoneID = GlobalBase::GetParallelZoneID( Owner->SelfData.ReturnZoneID ,  Owner->PlayerTempData->ParallelZoneID );
++				int ZoneID = RoM_GetZoneToGo( Owner , Owner->SelfData.ReturnZoneID ,  Owner->PlayerTempData->ParallelZoneID );
+ 				if( ZoneID != -1 )
+ 				{
+ 					Global::SafeChangeZone( Owner->GUID() , ZoneID , 0 , Owner->SelfData.ReturnPos.X , Owner->SelfData.ReturnPos.Y , Owner->SelfData.ReturnPos.Z , Owner->SelfData.ReturnPos.Dir );
+@@ -340,7 +391,7 @@
+ 			}
+ 			else
+ 			{
+-				int ZoneID = GlobalBase::GetParallelZoneID( Ini()->RevZoneID ,  Owner->PlayerTempData->ParallelZoneID );
++				int ZoneID = RoM_GetZoneToGo( Owner , Ini()->RevZoneID ,  Owner->PlayerTempData->ParallelZoneID );
+ 				if( ZoneID == -1 )
+ 				{
+ 					Global::SafeChangeZone( Owner->GUID() , Owner->SelfData.RevZoneID , 0 , Owner->SelfData.RevPos.X , Owner->SelfData.RevPos.Y , Owner->SelfData.RevPos.Z , Owner->SelfData.RevPos.Dir );
+@@ -356,7 +407,7 @@
+ 			Owner->PlayerTempData->VisitHouseDBID = Owner->PlayerBaseData->HouseDBID;
+ 			if( Owner->PlayerBaseData->HouseDBID <= 0 )
+ 			{
+-				int ZoneID = GlobalBase::GetParallelZoneID( Owner->SelfData.ReturnZoneID ,  Owner->PlayerTempData->ParallelZoneID );
++				int ZoneID = RoM_GetZoneToGo( Owner , Owner->SelfData.ReturnZoneID ,  Owner->PlayerTempData->ParallelZoneID );
+ 				if( ZoneID == -1 || ZoneID == RoleDataEx::G_ZoneID )
+ 				{
+ 					Global::SafeChangeZone( Owner->GUID() , Owner->SelfData.RevZoneID , 0 , Owner->SelfData.RevPos.X , Owner->SelfData.RevPos.Y , Owner->SelfData.RevPos.Z , Owner->SelfData.RevPos.Dir );
+@@ -368,7 +419,7 @@
+ 		}
+ 		else if( Ini()->IsGuildHouseZone != false  )
+ 		{
+-			int ZoneID = GlobalBase::GetParallelZoneID( Owner->SelfData.ReturnZoneID ,  Owner->PlayerTempData->ParallelZoneID );
++			int ZoneID = RoM_GetZoneToGo( Owner , Owner->SelfData.ReturnZoneID ,  Owner->PlayerTempData->ParallelZoneID );
+ 			if( ZoneID == -1 || ZoneID == RoleDataEx::G_ZoneID )
+ 			{
+ 				Global::SafeChangeZone( Owner->GUID() , Owner->SelfData.RevZoneID , 0 , Owner->SelfData.RevPos.X , Owner->SelfData.RevPos.Y , Owner->SelfData.RevPos.Z , Owner->SelfData.RevPos.Dir );
+@@ -379,7 +430,7 @@
+ 		}
+ 		else if( Ini()->IsGuildHouseWarZone != false )
+ 		{
+-			int ZoneID = GlobalBase::GetParallelZoneID( Owner->SelfData.ReturnZoneID ,  Owner->PlayerTempData->ParallelZoneID );
++			int ZoneID = RoM_GetZoneToGo( Owner , Owner->SelfData.ReturnZoneID ,  Owner->PlayerTempData->ParallelZoneID );
+ 			if( ZoneID == -1 || ZoneID == RoleDataEx::G_ZoneID )
+ 			{
+ 				Global::SafeChangeZone( Owner->GUID() , Owner->SelfData.RevZoneID , 0 , Owner->SelfData.RevPos.X , Owner->SelfData.RevPos.Y , Owner->SelfData.RevPos.Z , Owner->SelfData.RevPos.Dir );
+@@ -413,7 +464,7 @@
+ 
+ 				/*	if( IsFind == false )
+ 					{	
+-						int ZoneID = GlobalBase::GetParallelZoneID( Ini()->RevZoneID ,  Owner->PlayerTempData->ParallelZoneID );
++						int ZoneID = RoM_GetZoneToGo( Owner , Ini()->RevZoneID ,  Owner->PlayerTempData->ParallelZoneID );
+ 						if( ZoneID != -1)
+ 							Global::ChangeZone( Owner->GUID() , ZoneID , 0 , (float)Ini()->RevX , (float)Ini()->RevY , (float)Ini()->RevZ , 0 );
+ 						else
+@@ -440,7 +491,7 @@
+ 					{	
+ 						//換區處理
+ 						//int ZoneID = Ini()->RevZoneID  % _DEF_ZONE_BASE_COUNT_ + _DEF_ZONE_BASE_COUNT_ * Owner->PlayerTempData->ParallelZoneID;
+-						int ZoneID = GlobalBase::GetParallelZoneID( Ini()->RevZoneID ,  Owner->PlayerTempData->ParallelZoneID );
++						int ZoneID = RoM_GetZoneToGo( Owner , Ini()->RevZoneID ,  Owner->PlayerTempData->ParallelZoneID );
+ 						if( ZoneID == -1 )
+ 						{
+ 							Global::ChangeZone( Owner->GUID() , Owner->SelfData.RevZoneID , 0 , Owner->SelfData.RevPos.X , Owner->SelfData.RevPos.Y , Owner->SelfData.RevPos.Z , Owner->SelfData.RevPos.Dir );
+@@ -506,7 +557,7 @@
+ 			{	
+ 				if( Global::Ini()->IsReturnSavePoint != false )
+ 				{
+-					int ZoneID = GlobalBase::GetParallelZoneID( Owner->SelfData.ReturnZoneID ,  Owner->PlayerTempData->ParallelZoneID );
++					int ZoneID = RoM_GetZoneToGo( Owner , Owner->SelfData.ReturnZoneID ,  Owner->PlayerTempData->ParallelZoneID );
+ 					if( ZoneID != -1 )
+ 					{
+ 						Global::SafeChangeZone( Owner->GUID() , ZoneID , 0 , Owner->SelfData.ReturnPos.X , Owner->SelfData.ReturnPos.Y , Owner->SelfData.ReturnPos.Z , Owner->SelfData.ReturnPos.Dir );
+@@ -524,7 +575,7 @@
+ 				}
+ 				else
+ 				{
+-					int ZoneID = GlobalBase::GetParallelZoneID( Ini()->RevZoneID ,  Owner->PlayerTempData->ParallelZoneID );
++					int ZoneID = RoM_GetZoneToGo( Owner , Ini()->RevZoneID ,  Owner->PlayerTempData->ParallelZoneID );
+ 					if( ZoneID == -1 )
+ 					{
+ 						Global::SafeChangeZone( Owner->GUID() , Owner->SelfData.RevZoneID , 0 , Owner->SelfData.RevPos.X , Owner->SelfData.RevPos.Y , Owner->SelfData.RevPos.Z , Owner->SelfData.RevPos.Dir );
+@@ -646,7 +697,7 @@
+ 			if( IsFind == false )
+ 			{
+ 				Owner->Msg("房屋處理忙碌中");
+-				int ZoneID = GlobalBase::GetParallelZoneID( Owner->SelfData.ReturnZoneID ,  Owner->PlayerTempData->ParallelZoneID );
++				int ZoneID = RoM_GetZoneToGo( Owner , Owner->SelfData.ReturnZoneID ,  Owner->PlayerTempData->ParallelZoneID );
+ 				if( ZoneID == -1 || ZoneID == RoleDataEx::G_ZoneID )
+ 				{
+ 					Global::SafeChangeZone( Owner->GUID() , Owner->SelfData.RevZoneID , 0 , Owner->SelfData.RevPos.X , Owner->SelfData.RevPos.Y , Owner->SelfData.RevPos.Z , Owner->SelfData.RevPos.Dir );
+@@ -713,7 +764,7 @@
+ 			if( IsFind == false )
+ 			{
+ 				Owner->Msg("房屋處理忙碌中");
+-				int ZoneID = GlobalBase::GetParallelZoneID( Owner->SelfData.ReturnZoneID ,  Owner->PlayerTempData->ParallelZoneID );
++				int ZoneID = RoM_GetZoneToGo( Owner , Owner->SelfData.ReturnZoneID ,  Owner->PlayerTempData->ParallelZoneID );
+ 				if( ZoneID == -1 )
+ 				{
+ 					Global::SafeChangeZone( Owner->GUID() , Owner->SelfData.RevZoneID , 0 , Owner->SelfData.RevPos.X , Owner->SelfData.RevPos.Y , Owner->SelfData.RevPos.Z , 0 );
+@@ -740,7 +791,7 @@
+ 		}
+ 		else if( houseClass == NULL || houseClass->CheckLoadOK() == false )
+ 		{
+-			int ZoneID = GlobalBase::GetParallelZoneID( Owner->SelfData.ReturnZoneID ,  Owner->PlayerTempData->ParallelZoneID );
++			int ZoneID = RoM_GetZoneToGo( Owner , Owner->SelfData.ReturnZoneID ,  Owner->PlayerTempData->ParallelZoneID );
+ 			if( ZoneID == -1 || ZoneID == RoleDataEx::G_ZoneID )
+ 			{
+ 				Global::SafeChangeZone( Owner->GUID() , Owner->SelfData.RevZoneID , 0 , Owner->SelfData.RevPos.X , Owner->SelfData.RevPos.Y , Owner->SelfData.RevPos.Z , 0 );
+@@ -1011,7 +1062,7 @@
+ 		else
+ 		{
+ 			//把角色傳出去
+-			int ZoneID = GlobalBase::GetParallelZoneID( Ini()->RevZoneID ,  Owner->PlayerTempData->ParallelZoneID );
++			int ZoneID = RoM_GetZoneToGo( Owner , Ini()->RevZoneID ,  Owner->PlayerTempData->ParallelZoneID );
+ 			if( ZoneID == -1 )
+ 			{
+ 				Global::SafeChangeZone( Owner->GUID() , Owner->SelfData.RevZoneID , 0 , Owner->SelfData.RevPos.X , Owner->SelfData.RevPos.Y , Owner->SelfData.RevPos.Z , Owner->SelfData.RevPos.Dir );
+@@ -1027,7 +1078,7 @@
+ 	Global::TimeFlagProc( Owner );
+ 
+ 
+-	if( Ini()->BG_Independence_Game == true )
++	if( Ini()->BG_Independence_Game == true || RoM_FromArena )
+ 	{
+ 		SendPlayerDataInfo_ZIP( Owner );
+ 		NetSrv_Shop::S_FixSellItemBackup( Owner );
+@@ -2421,7 +2472,7 @@
+ //	SendPlayerDataInfo_ZIP( Role );
+ 
+ 
+-	if( CheckZoneID( Role->PlayerTempData->ChangeWorld.RetZoneID ) == false )
++	if( RoM_GetZoneToGo( Role , Role->PlayerTempData->ChangeWorld.RetZoneID , 0 ) == -1 )
+ 	{
+ 		Role->PlayerTempData->ChangeWorld.RetZoneID = RoleDataEx::G_ZoneID;
+ 		Role->PlayerTempData->ChangeWorld.RetPos = *(Role->Pos());

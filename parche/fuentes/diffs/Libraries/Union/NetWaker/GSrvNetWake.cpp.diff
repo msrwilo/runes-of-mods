@@ -1,0 +1,34 @@
+--- a/Libraries/Union/NetWaker/GSrvNetWake.cpp
++++ b/Libraries/Union/NetWaker/GSrvNetWake.cpp
+@@ -1,5 +1,7 @@
+ #include	"GSrvNetWaker.h"
+ #include	"ControllerClient/ControllerClient.h"
++// Runes Of Mods (2026-12-23): Global::Release lo prende; un paquete que llega al cerrar usaba modulos ya borrados.
++bool g_RoMClosing = false;
+ //#include	"../mainproc/Global.h"
+ #pragma warning (disable:4949)
+ #pragma unmanaged
+@@ -173,6 +175,7 @@
+ }
+ bool	GSrvNetWaker::_OnGSrvPacket			( int id , int size , PacketBase* data )
+ {
++	if( g_RoMClosing )	return true;	// Runes Of Mods: ya se soltaron los modulos
+     if( (unsigned)data->Command >= _SrvPacketFunctionList.size() )
+     {
+         Print( Def_PrintLV4 , "_OnSrvPacket" , "( %d ) Packet command too big??" , (unsigned)data->Command );
+@@ -209,6 +212,7 @@
+ //bool	GSrvNetWaker::_OnGSrvPacket			( int id , int size , PacketBase* data )
+ bool	GSrvNetWaker::_OnOtherWorldPacket		( int worldid , int netid , int size, PacketBase* data )
+ {
++	if( g_RoMClosing )	return true;	// Runes Of Mods: ya se soltaron los modulos
+ 	if( (unsigned)data->Command >= _OtherWorldPacketFunctionList.size() )
+ 	{
+ 		Print( Def_PrintLV4 , "_OnOtherWorldPacket" , "( %d ) Packet command too big??" , (unsigned)data->Command );
+@@ -260,6 +264,7 @@
+ }
+ bool	GSrvNetWaker::_OnCliPacket			( int id , int size , PacketBase* data )
+ {
++	if( g_RoMClosing )	return true;	// Runes Of Mods: ya se soltaron los modulos
+ 
+     if( (unsigned)data->Command >= _CliPacketFunctionList.size() )
+     {

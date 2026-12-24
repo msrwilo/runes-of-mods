@@ -1,0 +1,170 @@
+--- a/Libraries/Union/RoleData/ObjectDataClass.cpp
++++ b/Libraries/Union/RoleData/ObjectDataClass.cpp
+@@ -1433,6 +1433,109 @@
+ }
+ 
+ //////////////////////////////////////////////////////////////////////////
++#ifndef _CLIENT
++// Runes Of Mods (2026-12-23): todas las zonas cargan las mismas tablas; se guarda una sola copia en memoria para todas.
++// La vista es de solo lectura; cuando una zona escribe en una pagina, RoM_ShareFault le da su copia propia de esos 4 KB.
++struct RoM_ShareRange { char* Begin; char* End; };
++static RoM_ShareRange	g_RoMShare[64];
++static volatile LONG	g_RoMShareCount = 0;
++static CRITICAL_SECTION	g_RoMShareLock;
++extern "C" __declspec(dllimport) void* __stdcall AddVectoredExceptionHandler(unsigned long First, LONG (CALLBACK* Handler)(EXCEPTION_POINTERS*));
++
++static LONG CALLBACK RoM_ShareFault(EXCEPTION_POINTERS* Info)
++{
++	EXCEPTION_RECORD* Rec = Info->ExceptionRecord;
++	if (Rec->ExceptionCode != EXCEPTION_ACCESS_VIOLATION || Rec->NumberParameters < 2 || Rec->ExceptionInformation[0] != 1)
++		return EXCEPTION_CONTINUE_SEARCH;
++	char* Addr = (char*)Rec->ExceptionInformation[1];
++	for (LONG i = 0; i < g_RoMShareCount; i++)
++	{
++		if (Addr < g_RoMShare[i].Begin || Addr >= g_RoMShare[i].End)
++			continue;
++		LONG Ret = EXCEPTION_CONTINUE_EXECUTION;
++		EnterCriticalSection(&g_RoMShareLock);
++		MEMORY_BASIC_INFORMATION Mem;
++		DWORD Old;
++		if (VirtualQuery(Addr, &Mem, sizeof(Mem)) == 0)
++			Ret = EXCEPTION_CONTINUE_SEARCH;
++		else if (Mem.Protect == PAGE_READONLY && VirtualProtect((void*)((UINT_PTR)Addr & ~(UINT_PTR)4095), 4096, PAGE_WRITECOPY, &Old) == FALSE)
++			Ret = EXCEPTION_CONTINUE_SEARCH;
++		LeaveCriticalSection(&g_RoMShareLock);
++		return Ret;
++	}
++	return EXCEPTION_CONTINUE_SEARCH;
++}
++
++static char* RoM_ShareData(const char* Data, size_t Size)
++{
++	const UINT64 Magic = 0x3153454E4F5A4D52ULL;
++	if (Size < 65536 || g_RoMShareCount >= 64)
++		return NULL;
++
++	// el nombre sale del contenido: si data.fdb cambia, las zonas nuevas usan otra copia
++	UINT64 H1 = 14695981039346656037ULL, H2 = 0x9E3779B97F4A7C15ULL;
++	size_t i = 0;
++	for (; i + 8 <= Size; i += 8)
++	{
++		UINT64 V;
++		memcpy(&V, Data + i, 8);
++		H1 = (H1 ^ V) * 1099511628211ULL;
++		H1 ^= H1 >> 29;
++		H2 = _rotl64(H2, 23) * 0xC2B2AE3D27D4EB4FULL + V;
++	}
++	for (; i < Size; i++)
++		H1 = (H1 ^ (unsigned char)Data[i]) * 1099511628211ULL;
++
++	size_t MagicPos = (Size + 15) / 8 * 8;
++	size_t Total = MagicPos + 8;
++	char Name[128], MutexName[140];
++	sprintf_s(Name, "Local\\RoMTabla_%016llx%016llx_%llu", H1, H2, (UINT64)Size);
++	sprintf_s(MutexName, "%s_m", Name);
++
++	HANDLE Mutex = CreateMutexA(NULL, FALSE, MutexName);
++	if (Mutex == NULL)
++		return NULL;
++	WaitForSingleObject(Mutex, INFINITE);
++	char* View = NULL;
++	HANDLE Map = CreateFileMappingA(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE, (DWORD)((UINT64)Total >> 32), (DWORD)Total, Name);
++	if (Map != NULL)
++	{
++		View = (char*)MapViewOfFile(Map, FILE_MAP_READ, 0, 0, Total);
++		if (View != NULL && *(UINT64*)(View + MagicPos) != Magic)
++		{
++			char* Write = (char*)MapViewOfFile(Map, FILE_MAP_WRITE, 0, 0, Total);
++			if (Write != NULL)
++			{
++				memcpy(Write, Data, Size);
++				*(UINT64*)(Write + MagicPos) = Magic;
++				UnmapViewOfFile(Write);
++			}
++		}
++		if (View != NULL && (*(UINT64*)(View + MagicPos) != Magic || memcmp(View, Data, Size) != 0))
++		{
++			UnmapViewOfFile(View);
++			View = NULL;
++		}
++		if (View == NULL)
++			CloseHandle(Map);	// si se usa, queda abierto hasta que la zona cierre
++	}
++	ReleaseMutex(Mutex);
++	CloseHandle(Mutex);
++	if (View == NULL)
++		return NULL;
++
++	if (g_RoMShareCount == 0)
++	{
++		InitializeCriticalSection(&g_RoMShareLock);
++		AddVectoredExceptionHandler(1, RoM_ShareFault);
++	}
++	g_RoMShare[g_RoMShareCount].Begin = View;
++	g_RoMShare[g_RoMShareCount].End = View + Total;
++	InterlockedIncrement(&g_RoMShareCount);
++	return View;
++}
++#endif
++
+ bool ObjectDataClass::LoadStringFile()
+ {
+ 	char	Buf[512];
+@@ -1551,12 +1654,23 @@
+ 				}
+ 				delete pStream;
+ 
+-				for (unsigned int i = 0; i < _AllString.size(); )
++				size_t AllSize = _AllString.size();
++				char* AllString = AllSize ? &_AllString[0] : NULL;
++#ifndef _CLIENT
++				char* Shared = AllSize ? RoM_ShareData(AllString, AllSize) : NULL;
++				if (Shared != NULL)
+ 				{
+-					char* Key = (&_AllString[i]);
++					AllString = Shared;
++					vector<char>().swap(_AllString);
++				}
++#endif
++				_SharedString = AllString;
++				for (size_t i = 0; i < AllSize; )
++				{
++					char* Key = AllString + i;
+ 					//					strupr( Key );
+ 					i += ((int)strlen(Key) + 1);
+-					char* Content = (&_AllString[i]);
++					char* Content = AllString + i;
+ 					i += ((int)strlen(Content) + 1);
+ 					_StringMap[Key] = Content;
+ 				}
+@@ -1976,6 +2090,9 @@
+ 
+ 	_ObjectDB = NEW ObjectDataFileClass<GameObjDbStructEx, RuStreamFile>;
+ 	_ObjectDB->SetInitFunc(St_InitObjFunc, this);
++#ifndef _CLIENT
++	_ObjectDB->SetShareFunc(RoM_ShareData);
++#endif
+ 	char	Buf[512];
+ 	ObjectDataClass::SetLanguageID(QueryCountryID(datalanguage), QueryLanguageID(stringlanguage));
+ 
+@@ -2191,6 +2308,11 @@
+ 	delete _ObjectDB;
+ }
+ //----------------------------------------------------------------------------------------------------
++// Runes Of Mods (2026-12-23): hay 12 zonas con mapa y personajes cuyo LanguageSet es 0; se ocultaban y Zone.exe se caia al abrirlas.
++static bool RoM_IsZoneWithMap(int ObjID, GameObjDbStructEx* Obj)
++{
++	return ObjID >= Def_ObjectClass_Zone && ObjID < Def_ObjectClass_Zone + 1000 && Obj->Zone.MapFile[0] != 0;
++}
+ GameObjDbStructEx* ObjectDataClass::GetObj(int ObjID)
+ {
+ 	g_CritSect()->Enter();
+@@ -2207,7 +2329,7 @@
+ 		{
+ 			int iLanguageBit = 1 << ObjectDataClass::GetDataLanguageID();
+ 
+-			if ((Ret->LanguageSet & iLanguageBit) == 0)
++			if ((Ret->LanguageSet & iLanguageBit) == 0 && RoM_IsZoneWithMap(ObjID, Ret) == false)
+ 				Ret = NULL;
+ 
+ 		}

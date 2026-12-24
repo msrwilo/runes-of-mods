@@ -1,0 +1,32 @@
+--- a/Libraries/Union/RoleData/RD_Utility.cxx
++++ b/Libraries/Union/RoleData/RD_Utility.cxx
+@@ -7,6 +7,11 @@
+ // COOLDOWN_V2: duration for the cooldown sweep. Uses what the server really set
+ // (weapon speed included) instead of the database value, never less than remaining.
+ extern int g_RoleColdownTotal[];
++// ROMGM2 (RD_Setting.cxx): enfriamiento propio por habilidad para la clase Game Master
++bool RoMGM_CdPropio( RoleDataEx* R , GameObjDbStructEx* Magic );
++int  RoMGM_CdResta( RoleDataEx* R , int MagicID , int* Total );	// en decimas de segundo
++void RoMGM_CdPon( RoleDataEx* R , int MagicID , int Decimas );
++void RoMGM_CdBorra( RoleDataEx* R );
+ static float CooldownV2_Total( GameObjDbStructEx* itemDB , bool allMagic , float dbTotal , float remaining )
+ {
+ 	int Pos = -1;
+@@ -324,6 +329,17 @@
+ 					remaining = 0.0f;
+ 				}
+ 				mutual = BaseData.Coldown.AllMagic * 0.1f;
++				if ( RoMGM_CdPropio( this , itemDB ) )	// ROMGM2
++				{
++					int total = 0;
++					remaining = RoMGM_CdResta( this , itemDB->GUID , &total ) * 0.1f;
++					if ( mutual <= remaining )
++					{
++						outTime[0] = remaining > 0.0f ? total * 0.1f : GetColdownTime( itemDB );
++						outTime[1] = remaining;
++						return true;
++					}
++				}
+ 				if ( mutual > remaining )
+ 				{
+ 					outTime[0] = CooldownV2_Total( itemDB , true , float( itemDB->MagicCol.Coldown.TimeAllMagic ) , mutual );	// COOLDOWN_V2

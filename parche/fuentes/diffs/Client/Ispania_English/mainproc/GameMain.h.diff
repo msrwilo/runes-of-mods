@@ -24,6 +24,6 @@
 +	int						m_padLockId;
 +	bool					m_padRecenter;
 +
- 	// ï¿½ï¿½ï¿½ï¿½
+ 	// ®£Äß
  	struct {
- 		int					dir;						// ï¿½ï¿½ï¿½eï¿½ï¿½V
+ 		int					dir;						// ©¹«e¤è¦V

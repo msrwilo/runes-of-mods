@@ -1,0 +1,186 @@
+--- a/Server/NetGameServer/NetWalker_Member/Net_BattleGround/NetSrv_BattleGround_Child.cpp
++++ b/Server/NetGameServer/NetWalker_Member/Net_BattleGround/NetSrv_BattleGround_Child.cpp
+@@ -15,6 +15,105 @@
+ */
+ 
+ 
++// Runes Of Mods (2026-12-23, todas las zonas): campos de batalla apagados
++bool RoM_ZoneIniPath( int ZoneID , char Path[MAX_PATH] );
++bool RoM_SendToLocalWait( int ZoneID , int Size , const void* Data , int GItemID );
++
++// Los campos "mundiales" (440 a 448) son de un segundo servidor que aqui no existe: se atienden en este como los
++// demas. BattleGroundWorld = 1 en Global.ini vuelve a mandarlos al otro mundo.
++static bool RoM_IsWorldBG( GameObjDbStructEx* ZoneObj )
++{
++	return ZoneObj->Zone.IsWorldBattleGround != false && Global::Ini()->Int( "BattleGroundWorld" ) == 1;
++}
++// Un dato del campo apagado: primero su Zone_<n>.ini, luego el objeto de zona (el mismo orden que usa al arrancar).
++static bool RoM_BGValue( GameObjDbStructEx* ZoneObj , const char* Path , const char* Key , int& Out )
++{
++	char Buf[64];
++	if( GetPrivateProfileStringA( "BOOT" , Key , "" , Buf , sizeof(Buf) , Path ) > 0 )
++	{
++		Out = atoi( Buf );
++		return true;
++	}
++	for( int i = 0 ; i < 30 ; i++ )
++	{
++		if( strcmp( ZoneObj->Zone.ZoneIni[i].Key , Key ) == 0 )
++		{
++			Out = atoi( ZoneObj->Zone.ZoneIni[i].Value );
++			return true;
++		}
++	}
++	return false;
++}
++// true si es un campo de batalla de este servidor y esta apagado. Info = lo que contestaria si estuviera abierto.
++bool RoM_OffBGInfo( int ZoneID , PG_BattleGround_LtoC_GetBattleGroundResult* Info )
++{
++	if( ZoneID <= 0 || ZoneID >= _DEF_ZONE_BASE_COUNT_ || Global::CheckZoneID( ZoneID ) )
++		return false;
++	GameObjDbStructEx* ZoneObj = Global::GetObjDB( Def_ObjectClass_Zone + ZoneID );
++	char Path[MAX_PATH];
++	if( ZoneObj == NULL || RoM_IsWorldBG( ZoneObj ) || RoM_ZoneIniPath( ZoneID , Path ) == false )
++		return false;
++	int Value = 0;
++	if( RoM_BGValue( ZoneObj , Path , "BattleGround" , Value ) == false || Value != 1 )
++		return false;
++	if( Info == NULL )
++		return true;
++
++	Info->iBattleGroundID	= ZoneID;
++	Info->iNumTeamPeople	= 0;
++	Info->iNumTeam			= 0;
++	RoM_BGValue( ZoneObj , Path , "BG_iNumTeamPeople" , Info->iNumTeamPeople );
++	RoM_BGValue( ZoneObj , Path , "BG_iNumTeam" , Info->iNumTeam );
++	Info->iMaxJoinLevel		= ZoneObj->Zone.iMaxJoinLevel;
++	Info->iMinJoinLevel		= ZoneObj->Zone.iMinJoinLevel;
++	RoM_BGValue( ZoneObj , Path , "BG_iMaxJoinLevel" , Info->iMaxJoinLevel );
++	RoM_BGValue( ZoneObj , Path , "BG_iMinJoinLevel" , Info->iMinJoinLevel );
++	Value = ZoneObj->Zone.IsLimitJoinLevel ? 1 : 0;
++	RoM_BGValue( ZoneObj , Path , "BG_IsLimitJoinLevel" , Value );
++	Info->IsLimitJoinLevel	= Value != 0;
++	Value = ZoneObj->Zone.IsForceGroup ? 1 : 0;
++	RoM_BGValue( ZoneObj , Path , "BG_IsForceGroup" , Value );
++	Info->IsForceGroup		= Value != 0;
++	return true;
++}
++// Contesta por el campo apagado, para que salga en la lista. No lo abre: eso lo hace inscribirse.
++bool RoM_ReplyOffBG( int ZoneID , int ClientDBID )
++{
++	PG_BattleGround_LtoC_GetBattleGroundResult Packet;
++	if( RoM_OffBGInfo( ZoneID , &Packet ) == false )
++		return false;
++	Global::SendToCli_ByDBID( ClientDBID , sizeof(Packet) , &Packet );
++	return true;
++}
++// Los que esperan turno estan en otras zonas y no cuentan como jugadores de esta; sin esto se cerraria por vacia.
++// Solo cuentan los conectados: quien se inscribe y sale del juego sigue en la cola, y la zona no se cerraba nunca.
++static bool RoM_IsOnline( int DBID )
++{
++	return AllOnlinePlayerInfoClass::This() != NULL && AllOnlinePlayerInfoClass::This()->GetInfo_ByDBID( DBID ) != NULL;
++}
++int RoM_BGWaiting()
++{
++	CNetSrv_BattleGround_Child* This = (CNetSrv_BattleGround_Child*)CNetSrv_BattleGround_Child::m_pThis;
++	if( This == NULL || This->m_BG_iBattleGroundType == 0 )
++		return 0;
++	int Count = 0;
++	for( int LV = 0 ; LV < DF_BG_MAXLVGROUP ; LV++ )
++	{
++		for( int Team = 0 ; Team < DF_BG_MAXTEAM ; Team++ )
++			for( size_t q = 0 ; q < This->m_vecWaitQueue[ LV ][ Team ].size() ; q++ )
++				if( RoM_IsOnline( This->m_vecWaitQueue[ LV ][ Team ][ q ].iDBID ) )
++					Count++;
++		for( size_t i = 0 ; i < This->m_vecBattleGround[ LV ].size() ; i++ )
++			for( int Team = 0 ; Team < DF_BG_MAXTEAM ; Team++ )
++			{
++				vector<StructBattleGroundRoleInfo>& List = This->m_vecBattleGround[ LV ][ i ]->vecTeam[ Team ];
++				for( size_t j = 0 ; j < List.size() ; j++ )
++					if( List[j].emStatus == EM_BG_ROLEINFO_STATUS_NOTIFIED_WAIT_TO_ENTER_BG && RoM_IsOnline( List[j].iClienDBID ) )
++						Count++;
++			}
++	}
++	return Count;
++}
+ //-------------------------------------------------------------------
+ void    CNetSrv_BattleGround_Child::Init()
+ {
+@@ -101,7 +200,7 @@
+ 
+ 		if( pZoneObj != NULL )
+ 		{
+-			if( pZoneObj->Zone.IsWorldBattleGround != false )
++			if( RoM_IsWorldBG( pZoneObj ) )
+ 			{
+ 				m_BG_iWorldBattleGround			= 1;
+ 				Global::Ini()->IsBattleWorld	= true;
+@@ -216,7 +315,7 @@
+ 
+ 	if( pZoneObj != NULL )
+ 	{
+-		bWorldBattleGround	= pZoneObj->Zone.IsWorldBattleGround;
++		bWorldBattleGround	= RoM_IsWorldBG( pZoneObj );
+ 		iWorldID			= pZoneObj->Zone.iWorldBattleGroundWorldID;
+ 	}
+ 
+@@ -549,6 +648,9 @@
+ 	PG_BattleGround_LtoL_GetBattleGround	Packet;
+ 	Packet.iDBID		= pPlayer->DBID();
+ 
++	if( RoM_ReplyOffBG( ZoneID , Packet.iDBID ) )
++		return;
++
+ 	SendToLocal( ZoneID, sizeof(Packet), &Packet );
+ }
+ //-------------------------------------------------------------------
+@@ -570,7 +672,7 @@
+ 
+ 	if( pZoneObj != NULL )
+ 	{
+-		bWorldBattleGround	= pZoneObj->Zone.IsWorldBattleGround;
++		bWorldBattleGround	= RoM_IsWorldBG( pZoneObj );
+ 		iWorldID			= pZoneObj->Zone.iWorldBattleGroundWorldID;
+ 	}
+ 	else
+@@ -685,7 +787,11 @@
+ 		//Packet.fZ				= pPlayer->BaseData.Pos.Z;
+ 		//Packet.fDir				= pPlayer->BaseData.Pos.Dir;
+ 
+-		SendToLocal( iSrvID, sizeof(Packet), &Packet );
++		// Runes Of Mods: si el campo esta apagado, se pide y la inscripcion sale en cuanto abra.
++		if( RoM_OffBGInfo( iSrvID , NULL ) )
++			RoM_SendToLocalWait( iSrvID, sizeof(Packet), &Packet, pPlayer->GUID() );
++		else
++			SendToLocal( iSrvID, sizeof(Packet), &Packet );
+ 	}
+ }
+ //-------------------------------------------------------------------
+@@ -3572,7 +3678,8 @@
+ 
+ 			Packet.iDBID			= iClientDBID;
+ 
+-			Global::SendToLocal( Info.iZoneID, sizeof(Packet), &Packet );
++			if( RoM_ReplyOffBG( Info.iZoneID , iClientDBID ) == false )
++				Global::SendToLocal( Info.iZoneID, sizeof(Packet), &Packet );
+ 		}
+ 		else
+ 		{
+@@ -3743,7 +3850,7 @@
+ 
+ 				Info.iZoneID	= ( iZoneID - Def_ObjectClass_Zone );
+ 
+-				if( pZoneObj->Zone.IsWorldBattleGround != false )
++				if( RoM_IsWorldBG( pZoneObj ) )
+ 				{
+ 					Info.iWorldID	= pZoneObj->Zone.iWorldBattleGroundWorldID;
+ 				}
+@@ -3770,7 +3877,7 @@
+ 
+ 	pZoneObj = Global::GetObjDB( Def_ObjectClass_Zone + ( iBattleGroundType % 1000 ) );
+ 
+-	if( pZoneObj && pZoneObj->Zone.IsWorldBattleGround != false )
++	if( pZoneObj && RoM_IsWorldBG( pZoneObj ) )
+ 	{
+ 		iWorldID = pZoneObj->Zone.iWorldBattleGroundWorldID;
+ 	}

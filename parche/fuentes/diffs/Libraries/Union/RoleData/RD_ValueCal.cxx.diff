@@ -1,0 +1,36 @@
+--- a/Libraries/Union/RoleData/RD_ValueCal.cxx
++++ b/Libraries/Union/RoleData/RD_ValueCal.cxx
+@@ -1366,6 +1366,18 @@
+ 	Attr.Effect._Value[1] = Attr.Effect._Value[1] | OrgDB->MagicBase.Effect._Value[1];
+ 	Attr.DisableMagicSet = Attr.DisableMagicSet | OrgDB->MagicBase.ClearMagicGroupSet;
+ 	Attr.AssistMagicSetting._Type = Attr.AssistMagicSetting._Type | OrgDB->MagicBase.Setting._Type;
++	// GMTAB-gatovel: velocidad del gatito elegida por el GM en la pestana Game Master (100 = paso normal).
++	GameObjectWearEqStruct GMTabGato;
++	if( OrgDBID == GMTAB_GATO_BUFF && IsPlayer() && GMTAB_ACTIVO( this ) && GMTAB_VALOR( this , GMTAB_GATO_VEL ) >= 10 )
++	{
++		GMTabGato = *Ability;
++		for( int i = 0 ; i < Max_WearEqType_Count ; i++ )
++		{
++			if( GMTabGato.EqType[i] == EM_WearEqType_MoveSpeed )
++				GMTabGato.EqTypeValue[i] = int( ( GMTAB_VALOR( this , GMTAB_GATO_VEL ) - 100 ) / ( Power != 0 ? Power : 1 ) );
++		}
++		Ability = &GMTabGato;
++	}
+ 	Attr.AddAbility_Buff( Ability , Power );
+ 
+     return true; // add by slime 2010/08/03
+@@ -3751,6 +3763,14 @@
+ //取得法術等級
+ int		RoleDataEx::GetMagicLv( int MagicPos )
+ {
++	// GMTAB-nivel: nivel guardado de una habilidad de la pestana Game Master
++	if( (unsigned)( MagicPos - GMTAB_POS ) < GMTAB_SLOTS )
++	{
++		if( IsPlayer() == false )
++			return 0;
++		return __min( Level() , int( GMTAB_VALOR( this , GMTAB_LV( MagicPos - GMTAB_POS ) ) ) );
++	}
++
+ 	if( MagicPos < 0 || MagicPos >= _MAX_SPSkill_COUNT_+_MAX_NormalSkill_COUNT_+_MAX_NormalSkill_COUNT_ )
+ 		return 0;
+ 

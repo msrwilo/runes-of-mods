@@ -1,0 +1,19 @@
+--- a/Server/NetGameServer/NetWalker_Member/Net_DCBase/Net_DCBase.cpp
++++ b/Server/NetGameServer/NetWalker_Member/Net_DCBase/Net_DCBase.cpp
+@@ -162,6 +162,8 @@
+ 	This->NPCMoveInfoResult( PG->ZoneID , PG->NPCDBID , PG->TotalCount , PG->IndexID , PG->Base );
+ }
+ //-------------------------------------------------------------------
++// Runes Of Mods (2026-12-23): arenas que vacian al jugador (BG_Independence_Game) atendidas en este mismo servidor.
++void RoM_ArenaPutReal( PlayerRoleData& Out );
+ void Net_DCBase::SavePlayer( int ID ,PlayerRoleData* Role , int Start , int Size  , int SaveTime )
+ {	
+ 	if(     Start + Size > (int)sizeof( PlayerRoleData ) )
+@@ -177,6 +179,7 @@
+ 	if( Start == 0 && Size == sizeof(PlayerRoleData) )
+ 	{
+ 		Send.Player.Copy( Role );
++		RoM_ArenaPutReal( Send.Player );	// RoM_IsArenaCopy
+ 
+ 		RoleDataEx* TempRole = (RoleDataEx*)&Send.Player;
+ 		TempRole->SaveDB_DelTime();

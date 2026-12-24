@@ -9,12 +9,18 @@
  
  #pragma managed(push, off)
  
-@@ -1490,7 +1493,27 @@
+@@ -1490,7 +1493,32 @@
  		// Present the back buffer
  //		m_swapChain->Present(NULL, NULL, NULL, NULL, 0);
  //		HRESULT result = m_swapChain->Present(NULL, NULL, NULL, NULL, D3DPRESENT_DONOTWAIT);
+-		HRESULT result = m_swapChain->Present(NULL, NULL, NULL, NULL, 0);
 +		RomDLSS_OnPresent();	// Runes Of Mods B4
- 		HRESULT result = m_swapChain->Present(NULL, NULL, NULL, NULL, 0);
++		// Runes Of Mods (23 dic 2026): con DirectX 12 se presenta con cadena propia; el Present de D3D9On12 sale negro o se cuelga
++		HRESULT result;
++		if(m_isPrimarySwapChain && RomDX12_Presenta(m_parentDevice, m_backBuffer, m_presentParameters.hDeviceWindow, m_presentParameters.PresentationInterval != D3DPRESENT_INTERVAL_IMMEDIATE))
++			result = D3D_OK;
++		else
++			result = m_swapChain->Present(NULL, NULL, NULL, NULL, 0);
 +
 +		{
 +			// Runes Of Mods (4 dic 2026): que responde Present, para saber por que DirectX 12 sale en negro
@@ -37,7 +43,7 @@
  
  		if(result == D3D_OK)
  		{
-@@ -2185,9 +2208,80 @@
+@@ -2185,9 +2213,80 @@
  	@retval TRUE The startup succeeded
  	@retval FALSE The startup failed
  */
@@ -119,16 +125,17 @@
  
  	if(m_d3dObject == NULL)
  	{
-@@ -2239,6 +2333,8 @@
+@@ -2239,6 +2338,9 @@
  	if(m_defaultDepthStencilSurface)
  		m_defaultDepthStencilSurface->Release();
  
++	RomDX12_PresentaSuelta();
 +	RomDLSS_Shutdown();	// Runes Of Mods B2a: soltar NGX antes que el dispositivo
 +
  	if(m_d3dDevice)
  		m_d3dDevice->Release();
  
-@@ -2265,8 +2361,58 @@
+@@ -2265,8 +2367,58 @@
  	return m_primaryWindow;
  }
  
@@ -187,7 +194,7 @@
  	// Set render targets to uninitialized values
  	for(INT32 i = 0; i < s_maxRenderTargets; ++i)
  	{
-@@ -2804,6 +2950,9 @@
+@@ -2804,6 +2956,9 @@
  	// Create depth stencil surface object
  	CRuSurfaceD3D *surfaceObject = ruNEW CRuSurfaceD3D(depthStencilSurface);
  
@@ -197,7 +204,7 @@
  	// Add to list of depth stencil surfaces
  	m_depthStencilSurfaces.Add(surfaceObject);
  
-@@ -3094,6 +3243,28 @@
+@@ -3094,6 +3249,28 @@
  		if(FAILED(hr = m_d3dDevice->GetDeviceCaps(&m_d3dDeviceCaps)))
  			return NULL;
  
@@ -226,7 +233,7 @@
  		// Retrieve Direct3D's implicit swap chain
  		if(FAILED(hr = m_d3dDevice->GetSwapChain(0, &d3dSwapChain)))
  			return NULL;
-@@ -3101,6 +3272,7 @@
+@@ -3101,6 +3278,7 @@
  		// Retrieve Direct3D's implicit depth stencil surface
  		if(FAILED(hr = m_d3dDevice->GetDepthStencilSurface(&m_defaultDepthStencilSurface)))
  			return NULL;
@@ -234,17 +241,69 @@
  
  		// Create swap chain object
  		swapChain = ruNEW CRuSwapChainD3D(d3dSwapChain, TRUE);
-@@ -3224,6 +3396,9 @@
+@@ -3129,8 +3307,20 @@
+ 	return swapChain;
+ }
+ 
++// Runes Of Mods (23 dic 2026): con DirectX 12 la pantalla completa es una ventana sin bordes que cubre el
++// monitor. La exclusiva sobre D3D9On12 se quedaba parada en el Reset algunas veces (pantalla negra al abrir).
++static BOOL s_romSinBordes = FALSE;
++
++int RomGfx_SinBordes()
++{
++	return s_romSinBordes ? 1 : 0;
++}
++
+ BOOL CRuEngineD3D::IsFullscreen()
+ {
++	if(s_romSinBordes)
++		return TRUE;	// Runes Of Mods: para el menu sigue siendo pantalla completa
++
+ 	return m_engineSetting.m_isWindowed ? FALSE : TRUE;
+ }
+ 
+@@ -3168,8 +3358,11 @@
+ 			swapChain->PresentParameters().hDeviceWindow = deviceWindow;
+ 		}
+ 
++		if(swapChainIndex == 0)
++			s_romSinBordes = (fullscreen && RomGfx_DX12Active()) ? TRUE : FALSE;	// Runes Of Mods (23 dic 2026)
++
+ 		// If fullscreen mode is enabled, set its properties and find the best display mode
+-		if(swapChainIndex == 0 && fullscreen)
++		if(swapChainIndex == 0 && fullscreen && !s_romSinBordes)
+ 		{
+ 			swapChain->PresentParameters().Windowed = FALSE;
+ 
+@@ -3190,7 +3383,15 @@
+ 		}
+ 
+ 		// Restore the device
+-		RestoreDevice();
++		if(s_romDX12Asked && swapChainIndex == 0)
++		{
++			char texto[160];
++			sprintf(texto, "Tamano %u x %u, %s: empieza.", width, height, s_romSinBordes ? "pantalla completa sin bordes" : (fullscreen ? "pantalla completa exclusiva" : "ventana"));
++			RomDX12Log(texto);
++		}
++		BOOL romBien = RestoreDevice();
++		if(s_romDX12Asked && swapChainIndex == 0)
++			RomDX12Log(romBien ? "Tamano: listo." : "Tamano: el reinicio del dispositivo fallo.");
+ 
+ 		return TRUE;
+ 	}
+@@ -3223,6 +3424,10 @@
+ 
  		query->Release();
  	}
- 
++
++	RomDX12_PresentaEspera();
 +	RomDLSS_BeforeReset();	// Runes Of Mods B4: que la tarjeta termine lo de DLAA
 +	RomAO_Libera();			// Runes Of Mods S7: la profundidad legible y la textura de oclusion no sobreviven al reinicio
-+
+ 
  	// Trigger device reset
  	RuEventArgs eventArgs = { NULL };
- 	Event_DeviceReset().Trigger(&eventArgs);
-@@ -3251,6 +3426,7 @@
+@@ -3251,6 +3456,7 @@
  	// Retrieve Direct3D's implicit depth stencil surface
  	if(FAILED(hr = m_d3dDevice->GetDepthStencilSurface(&m_defaultDepthStencilSurface)))
  		return FALSE;
@@ -252,7 +311,7 @@
  
  	// Restore cursor
  	if(m_cursor_Texture)
-@@ -3582,66 +3758,53 @@
+@@ -3582,66 +3788,53 @@
  
  	HRESULT result;
  
@@ -360,7 +419,7 @@
  
  	RUPROFILE_SAMPLE_END(m_probe_StateChanges, 3);
  
-@@ -3762,6 +3925,8 @@
+@@ -3762,6 +3955,8 @@
  		{
  			++m_numStateChanges;
  
@@ -369,7 +428,7 @@
  			m_renderStatesChanged[state] = TRUE;
  			m_renderStatesOK[state] = TRUE;
  			m_renderStates[state] = value;
-@@ -3797,6 +3962,8 @@
+@@ -3797,6 +3992,8 @@
  		{
  			++m_numStateChanges;
  
@@ -378,7 +437,7 @@
  			m_textureStageStatesChanged[stage][state] = TRUE;
  			m_textureStageStatesOK[stage][state] = TRUE;
  			m_textureStageStates[stage][state] = value;
-@@ -3824,6 +3991,8 @@
+@@ -3824,6 +4021,8 @@
  		{
  			++m_numStateChanges;
  
@@ -387,7 +446,7 @@
  			m_samplerStageStatesChanged[stage][state] = TRUE;
  			m_samplerStageStatesOK[stage][state] = TRUE;
  			m_samplerStageStates[stage][state] = value;
-@@ -3955,12 +4124,20 @@
+@@ -3955,12 +4154,20 @@
  
  	RUPROFILE_SAMPLE_BEGIN(m_probe_VSConstantChanges, 3);
  
@@ -414,7 +473,7 @@
  
  	RUPROFILE_SAMPLE_END(m_probe_VSConstantChanges, 3);
  
-@@ -3976,12 +4153,20 @@
+@@ -3976,12 +4183,20 @@
  
  	RUPROFILE_SAMPLE_BEGIN(m_probe_PSConstantChanges, 3);
  
@@ -441,7 +500,7 @@
  
  	RUPROFILE_SAMPLE_END(m_probe_PSConstantChanges, 3);
  
-@@ -4321,7 +4506,10 @@
+@@ -4321,7 +4536,10 @@
  {
  	CRuVertexBufferD3D *vertexBuffer = NULL;
  	IDirect3DVertexBuffer9 *vb = NULL;
@@ -453,7 +512,7 @@
  
  	if(result == D3D_OK)
  	{
-@@ -4354,7 +4542,10 @@
+@@ -4354,7 +4572,10 @@
  {
  	CRuIndexBufferD3D *indexBuffer = NULL;
  	IDirect3DIndexBuffer9 *ib = NULL;
@@ -465,7 +524,7 @@
  
  	if(result == D3D_OK)
  	{
-@@ -4606,3 +4797,460 @@
+@@ -4606,3 +4827,460 @@
  // ************************************************************************************************************************************************************
  
  #pragma managed(pop)

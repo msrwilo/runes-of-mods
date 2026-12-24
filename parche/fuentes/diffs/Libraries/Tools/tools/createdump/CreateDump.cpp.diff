@@ -1,0 +1,51 @@
+--- a/Libraries/Tools/tools/createdump/CreateDump.cpp
++++ b/Libraries/Tools/tools/createdump/CreateDump.cpp
+@@ -56,9 +56,37 @@
+ 
+ 
+ #define MAXIMUM_DUMP_PATH_SIZE	250
++// Runes Of Mods (2026-12-23): deja solo los RoM_MAX_DUMPS volcados mas nuevos de este programa (appName-*.dmp).
++#define RoM_MAX_DUMPS	10
++static void RoM_RemoveOldDumps(const char* folder, const char* appName)
++{
++	for (int vuelta = 0; vuelta < 200; vuelta++)
++	{
++		char path[MAX_PATH], oldest[MAX_PATH] = "";
++		FILETIME oldestTime = { 0 };
++		int count = 0;
++		WIN32_FIND_DATAA fd;
++		StringCchPrintfA(path, MAX_PATH, "%s\\%s-*.dmp", folder, appName);
++		HANDLE h = FindFirstFileA(path, &fd);
++		if (h == INVALID_HANDLE_VALUE)
++			return;
++		do
++		{
++			if (count++ == 0 || CompareFileTime(&fd.ftLastWriteTime, &oldestTime) < 0)
++			{
++				oldestTime = fd.ftLastWriteTime;
++				StringCchPrintfA(oldest, MAX_PATH, "%s\\%s", folder, fd.cFileName);
++			}
++		} while (FindNextFileA(h, &fd));
++		FindClose(h);
++		if (count <= RoM_MAX_DUMPS || DeleteFileA(oldest) == FALSE)
++			return;
++	}
++}
+ int GenerateCrashDumpFile(EXCEPTION_POINTERS* pExcptr, char* appName, char* pathOut/* = nullptr */, char* dumpName /*= nullptr*/ )
+ {
+-	return GenerateCrashDumpFile(pExcptr, appName, MiniDumpWithFullMemory, pathOut, dumpName);
++	// Runes Of Mods (2026-12-23): el volcado completo pesaba de 0.7 a 1.6 GB; este trae lo necesario para ver la pila y pesa unos MB.
++	return GenerateCrashDumpFile(pExcptr, appName, (MINIDUMP_TYPE)(MiniDumpWithDataSegs | MiniDumpWithIndirectlyReferencedMemory | MiniDumpWithThreadInfo | MiniDumpWithUnloadedModules), pathOut, dumpName);
+ }
+ 
+ int GenerateCrashDumpFile(EXCEPTION_POINTERS* pExcptr, char* appName, MINIDUMP_TYPE type, char* pathOut, char* dumpName)
+@@ -114,6 +142,9 @@
+ 
+ 		bool bSuccessful = MiniDumpWriteDump(GetCurrentProcess(), GetCurrentProcessId(), hDumpFile, type, ExpInfoPtr, NULL, NULL );
+ 		CloseHandle(hDumpFile);
++		char szFolder[MAXIMUM_DUMP_PATH_SIZE];
++		StringCchPrintfA(szFolder, MAXIMUM_DUMP_PATH_SIZE, "%s\\%s", szPath, pszPathName);
++		RoM_RemoveOldDumps(szFolder, appName);
+ 	}
+ 	return EXCEPTION_EXECUTE_HANDLER;
+ }

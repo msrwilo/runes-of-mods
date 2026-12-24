@@ -1,0 +1,20 @@
+--- a/Libraries/Rune Engine/Rune/Direct3D/Engine/RuEngineD3D.cpp
++++ b/Libraries/Rune Engine/Rune/Direct3D/Engine/RuEngineD3D.cpp
+@@ -5082,7 +5082,7 @@
+ 	if(dev == NULL) return 0;
+ 	if(s_romTechoTex == NULL)
+ 	{
+-		if(FAILED(dev->CreateTexture(ROM_TECHO_LADO, ROM_TECHO_LADO, 1, D3DUSAGE_DYNAMIC, D3DFMT_R32F, D3DPOOL_DEFAULT, &s_romTechoTex, NULL)) || s_romTechoTex == NULL)
++		if(FAILED(dev->CreateTexture(ROM_TECHO2_LADO, ROM_TECHO_LADO + ROM_TECHO2_LADO, 1, D3DUSAGE_DYNAMIC, D3DFMT_R32F, D3DPOOL_DEFAULT, &s_romTechoTex, NULL)) || s_romTechoTex == NULL)
+ 		{
+ 			s_romTechoTex = NULL;
+ 			++s_fallos;
+@@ -5097,6 +5097,8 @@
+ 		D3DLOCKED_RECT r;
+ 		if(FAILED(s_romTechoTex->LockRect(0, &r, NULL, D3DLOCK_DISCARD))) return 0;
+ 		for(int z = 0; z < ROM_TECHO_LADO; ++z) memcpy((char *) r.pBits + z * r.Pitch, &g_romTecho.altura[z * ROM_TECHO_LADO], ROM_TECHO_LADO * sizeof(float));
++		// ROMTECHO2
++		for(int z = 0; z < ROM_TECHO2_LADO; ++z) memcpy((char *) r.pBits + (z + ROM_TECHO_LADO) * r.Pitch, &g_romTecho.lejos[z * ROM_TECHO2_LADO], ROM_TECHO2_LADO * sizeof(float));
+ 		s_romTechoTex->UnlockRect(0);
+ 		s_romTechoVersion = g_romTecho.version;
+ 	}

@@ -101,7 +101,9 @@
  	}
  	lua_pushstring(L, link.c_str() );
  	return 1;
--}+}
+-}
+\ No newline at end of file
++}
 +
 +// --------------------------------------------------------------------------------------
 +// GMTAB-funcs (Claude, 6 dic 2026): datos de la pestana Game Master para el Lua del libro.

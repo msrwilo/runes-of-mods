@@ -1,0 +1,52 @@
+--- a/Libraries/Union/RoleData/RD_Setting.cxx
++++ b/Libraries/Union/RoleData/RD_Setting.cxx
+@@ -581,6 +581,17 @@
+ 		return;
+ 	}
+ 
++	// GMTAB-set: habilidades y ajustes de la pestana Game Master (fila de la clase GM).
++	ID = Type - EM_RoleValue_GMSkill;
++	if (ID < _MAX_SPSkill_COUNT_ && IsPlayer())
++	{
++		PlayerBaseData->AbilityList[EM_Vocation16].SPSkill[ID] = float(Value);
++		TempData.UpdateInfo.ReSetTalbe = true;
++		TempData.UpdateInfo.Recalculate_All = true;
++		Net_FixRoleValue(Type, Value);
++		return;
++	}
++
+ 	ID = Type - EM_RoleValue_LuaMagicID;
+ 	if (ID < _MAX_Lua_Skill_COUNT_)
+ 	{
+@@ -1360,6 +1371,17 @@
+ 		}
+ 
+ 		Net_FixRoleValue(Type, double(TempData.Attr.SkillValue->Skill[ID]));
++		return;
++	}
++
++	// GMTAB-add
++	ID = Type - EM_RoleValue_GMSkill;
++	if (ID < _MAX_SPSkill_COUNT_ && IsPlayer())
++	{
++		PlayerBaseData->AbilityList[EM_Vocation16].SPSkill[ID] += float(Value);
++		TempData.UpdateInfo.ReSetTalbe = true;
++		TempData.UpdateInfo.Recalculate_All = true;
++		Net_FixRoleValue(Type, double(PlayerBaseData->AbilityList[EM_Vocation16].SPSkill[ID]));
+ 		return;
+ 	}
+ 
+@@ -1984,6 +2006,13 @@
+ 	if (ID < _MAX_CLIENT_SETTING_SIZE_)
+ 	{
+ 		return PlayerBaseData->ClinetSetting[ID];
++	}
++
++	// GMTAB-get
++	ID = Type - EM_RoleValue_GMSkill;
++	if (ID < _MAX_SPSkill_COUNT_ && IsPlayer())
++	{
++		return PlayerBaseData->AbilityList[EM_Vocation16].SPSkill[ID];
+ 	}
+ 
+ 	ID = Type - EM_RoleValue_LuaMagicID;

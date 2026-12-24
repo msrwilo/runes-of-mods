@@ -1,0 +1,122 @@
+--- a/Server/MasterServer/NetWalker_Member/Net_Login/NetSrv_Master_Login_Child.cpp
++++ b/Server/MasterServer/NetWalker_Member/Net_Login/NetSrv_Master_Login_Child.cpp
+@@ -1374,6 +1374,91 @@
+ 	*/
+ 
+ }
++// Runes Of Mods (2026-12-23, todas las zonas): entrar con un personaje cuya zona esta apagada. Se pide la zona
++// (ZoneRequest\\<zona>.txt junto a Master.exe, lo vigila Runes Of Mods) y se espera hasta 180 s antes de seguir como antes.
++struct RoM_RoleWaitStruct
++{
++	int		ClientID;
++	int		DBID;
++	int		ParallelZoneID;
++	bool	EnterZone1;
++	int		WaitCount;
++	int		Grace;
++};
++static bool RoM_RoleZoneOpen( int ZoneID , int ParallelZoneID , bool EnterZone1 )
++{
++	return GlobalBase::GetParallelZoneID( ZoneID , ParallelZoneID ) != -1
++		|| ( EnterZone1 && GlobalBase::GetParallelZoneID( 1 , ParallelZoneID ) != -1 );
++}
++// false = esa zona no existe en este servidor (no hay Zone_<n>.ini)
++static bool RoM_RequestZone( int ZoneID )
++{
++	char Folder[MAX_PATH];
++	char Path[MAX_PATH];
++	DWORD Len = GetModuleFileNameA( NULL , Folder , MAX_PATH );
++	if( ZoneID <= 0 || Len == 0 || Len >= MAX_PATH - 40 )
++		return false;
++	while( Len > 0 && Folder[Len - 1] != '\\' )
++		Len--;
++	Folder[Len] = 0;
++	sprintf_s( Path , MAX_PATH , "%sZone_%d.ini" , Folder , ZoneID );
++	if( GetFileAttributesA( Path ) == INVALID_FILE_ATTRIBUTES )
++		return false;
++	strcat_s( Folder , MAX_PATH , "ZoneRequest" );
++	CreateDirectoryA( Folder , NULL );
++	sprintf_s( Path , MAX_PATH , "%s\\%d.txt" , Folder , ZoneID );
++	FILE* File = NULL;
++	if( fopen_s( &File , Path , "w" ) != 0 || File == NULL )
++		return false;
++	fprintf( File , "%d\n" , ZoneID );
++	fclose( File );
++	return true;
++}
++static int RoM_RoleWaitProc( SchedularInfo* pInfo , PVOID pContext )
++{
++	RoM_RoleWaitStruct* Wait = (RoM_RoleWaitStruct*)pContext;
++	ClientInfo* pClientInfo = g_pClientManger->GetClientInfoByID( Wait->ClientID );
++	// se desconecto o ya no espera a este personaje
++	if( pClientInfo == NULL || pClientInfo->m_iSelectedRoleDBID != Wait->DBID )
++	{
++		delete Wait;
++		return 0;
++	}
++	map< int , PlayerRoleData* >::iterator it = pClientInfo->m_mapRoleData.find( Wait->DBID );
++	if( it == pClientInfo->m_mapRoleData.end() )
++	{
++		delete Wait;
++		return 0;
++	}
++	pClientInfo->m_iLastRespond = GetTickCount();
++	bool Open = RoM_RoleZoneOpen( it->second->BaseData.ZoneID , Wait->ParallelZoneID , Wait->EnterZone1 );
++	if( ( Open == false && Wait->WaitCount++ < 360 ) || ( Open && Wait->Grace++ < 6 ) )
++	{
++		Global::Schedular()->Push( RoM_RoleWaitProc , 500 , Wait , NULL );
++		return 0;
++	}
++	Print( LV2 , "RoM_RoleWaitProc" , "zone %d  vueltas=%d  abierta=%d" , it->second->BaseData.ZoneID , Wait->WaitCount , Open ? 1 : 0 );
++	CNetSrv_MasterServer::SetRoleToWorld( Wait->ClientID , it->second , Wait->ParallelZoneID , Wait->EnterZone1 );
++	delete Wait;
++	return 0;
++}
++// true = la zona estaba apagada, ya se pidio y se esta esperando
++static bool RoM_WaitRoleZone( int ClientID , PlayerRoleData* pRole , int ParallelZoneID , bool EnterZone1 )
++{
++	if( ParallelZoneID < 0 || ParallelZoneID >= 100 || RoM_RoleZoneOpen( pRole->BaseData.ZoneID , ParallelZoneID , EnterZone1 ) )
++		return false;
++	if( RoM_RequestZone( EnterZone1 ? 1 : pRole->BaseData.ZoneID % _DEF_ZONE_BASE_COUNT_ ) == false )
++		return false;
++	RoM_RoleWaitStruct* Wait = new RoM_RoleWaitStruct;
++	Wait->ClientID			= ClientID;
++	Wait->DBID				= pRole->Base.DBID;
++	Wait->ParallelZoneID	= ParallelZoneID;
++	Wait->EnterZone1		= EnterZone1;
++	Wait->WaitCount			= 0;
++	Wait->Grace				= 0;
++	Global::Schedular()->Push( RoM_RoleWaitProc , 500 , Wait , NULL );
++	return true;
++}
+ //-------------------------------------------------------------------
+ void CNetSrv_MasterServer_Child::On_SelectRole				( int iClientID, const char* pszAccount, int iDBID , int ParallelZoneID , bool EnterZone1 )
+ {
+@@ -1484,7 +1569,8 @@
+ 			pClientInfo->m_iLastRespond			= GetTickCount();
+ 
+ 			 
+-			SetRoleToWorld( iClientID, pRole , ParallelZoneID , EnterZone1 );
++			if( RoM_WaitRoleZone( iClientID , pRole , ParallelZoneID , EnterZone1 ) == false )
++				SetRoleToWorld( iClientID, pRole , ParallelZoneID , EnterZone1 );
+ 		}
+ 	}
+ }
+@@ -2616,4 +2702,15 @@
+ 
+ 	Schedular()->Push( OnEvent_VivoxUpdate,	100, m_pThis,	NULL );*/
+ 	return 0;
+-}
+\ No newline at end of file
++}
++// Runes Of Mods: Master.exe no dibuja; funciones del motor grafico que pide Rune.lib, vacias (como en Zone.exe).
++void RomClima_Dibuja( void ) {}
++int RomDLSS_Wanted( void ) { return 0; }
++void RomAO_Dibuja( void ) {}
++void RomDLSS_HazN( int , float , float , float , float , float , float , float , float , float , float , float , float ) {}
++int RomDLSS_BeginWorld( const float* , const float* , float* , float* ) { return 0; }
++int RomDLSS_FrameJitter( float* , float* ) { return 0; }
++void RomDLSS_EndWorld( void ) {}
++void RomDLSS_Astro( float , float , float , int , float ) {}
++void RomDLSS_Ambiente( float , int , int , float ) {}
++void RomDLSS_Luces( const float* , const float* , int ) {}

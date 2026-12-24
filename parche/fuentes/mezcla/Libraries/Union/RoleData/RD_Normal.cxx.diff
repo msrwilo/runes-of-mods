@@ -1,0 +1,20 @@
+--- a/Libraries/Union/RoleData/RD_Normal.cxx
++++ b/Libraries/Union/RoleData/RD_Normal.cxx
+@@ -190,6 +190,8 @@
+ 	case EM_MagicSpellCostType_Ammo_Throw:				//???? ???Y??
+ 		{
+ 			ItemFieldStruct* Item = GetEqItem( EM_EQWearPos_Ammo );
++			if( IsPlayer() && GMTAB_ACTIVO( this ) )	// ROMGM: no gasta flechas
++				break;
+ 			Log_ItemDestroy( EM_ActionType_MagicDestory , *Item , CostValue , "" );
+ 			Item->Count -= CostValue;
+ 			if( Item->Count <= 0 )
+@@ -204,6 +206,8 @@
+ 	case EM_MagicSpellCostType_Ammo_All:
+ 		{
+ 			ItemFieldStruct* Item = GetEqItem( EM_EQWearPos_Ammo );
++			if( IsPlayer() && GMTAB_ACTIVO( this ) )	// ROMGM: no gasta flechas
++				break;
+ 			Log_ItemDestroy( EM_ActionType_MagicDestory , *Item , 1 , "" );
+ 			Item->Count -= CostValue;
+ 			if( Item->Count <= 0 )

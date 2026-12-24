@@ -1,3 +1,5 @@
 * text=auto
 *.bat text eol=crlf
 *.woff2 binary
+# exact bytes: the originals mix BIG5, CRLF and LF
+parche/fuentes/** -text

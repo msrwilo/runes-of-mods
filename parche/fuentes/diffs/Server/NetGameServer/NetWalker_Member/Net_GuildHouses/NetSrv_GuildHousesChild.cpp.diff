@@ -1,0 +1,20 @@
+--- a/Server/NetGameServer/NetWalker_Member/Net_GuildHouses/NetSrv_GuildHousesChild.cpp
++++ b/Server/NetGameServer/NetWalker_Member/Net_GuildHouses/NetSrv_GuildHousesChild.cpp
+@@ -1,6 +1,8 @@
+ #include "../NetWakerGSrvInc.h"
+ #include "NetSrv_GuildHousesChild.h"
+ #include "../../mainproc/GuildHouseManage/GuildHousesClass.h"
++// Runes Of Mods (2026-12-23): como GetParallelZoneID, pero si la zona esta apagada y existe da su numero para que ChangeZone la pida.
++int RoM_GetZoneToGo( RoleDataEx* Who , int ZoneID , int ParallelID );
+ //--------------------------------------------------------------------------------------------------------------
+ bool    NetSrv_GuildHousesChild::Init()
+ {
+@@ -113,7 +115,7 @@
+ 		return;
+ 	}
+ 
+-	int ZoneID = GlobalBase::GetParallelZoneID( Target->SelfData.ReturnZoneID ,  Target->PlayerTempData->ParallelZoneID );
++	int ZoneID = RoM_GetZoneToGo( Role , Target->SelfData.ReturnZoneID ,  Target->PlayerTempData->ParallelZoneID );
+ 	if( ZoneID == -1 )
+ 		return;
+ 	Global::ChangeZone( Role->GUID() , ZoneID , 0 , Target->SelfData.ReturnPos.X , Target->SelfData.ReturnPos.Y , Target->SelfData.ReturnPos.Z , Target->SelfData.ReturnPos.Dir );

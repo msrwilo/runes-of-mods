@@ -1,0 +1,20 @@
+--- a/Server/NetGameServer/MainProc/MagicProc/MagicProcess.cpp
++++ b/Server/NetGameServer/MainProc/MagicProc/MagicProcess.cpp
+@@ -2,6 +2,8 @@
+ #include "MagicProcess.h"
+ #include "../../NetWalker_Member/NetWakerGSrvInc.h"
+ #include "../Combo/SkillComboClass.h"
++// Runes Of Mods (2026-12-23): como GetParallelZoneID, pero si la zona esta apagada y existe da su numero para que ChangeZone la pida.
++int RoM_GetZoneToGo( RoleDataEx* Who , int ZoneID , int ParallelID );
+ 
+ #define _DEF_MAX_MAGIC_TYPE_	256
+ //----------------------------------------------------------------------------------------
+@@ -4230,7 +4232,7 @@
+ 					return false;
+ 
+ 				//int ZoneID = OrgDB->MagicBase.Teleport.ZoneID  % _DEF_ZONE_BASE_COUNT_ + _DEF_ZONE_BASE_COUNT_ * Owner->PlayerTempData->ParallelZoneID;
+-				int ZoneID = GlobalBase::GetParallelZoneID( OrgDB->MagicBase.Teleport.ZoneID ,  Owner->PlayerTempData->ParallelZoneID );
++				int ZoneID = RoM_GetZoneToGo( Target , OrgDB->MagicBase.Teleport.ZoneID ,  Owner->PlayerTempData->ParallelZoneID );
+ 				if( ZoneID == -1 )
+ 					return false;
+ 				Global::ChangeZone( Target->GUID() , ZoneID , -1 , X , Y , Z , Target->Pos()->Dir );

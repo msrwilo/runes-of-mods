@@ -96,3 +96,8 @@ void RomDLSS_Haz(float x, float yAbajo, float z, float radio, float yArriba, flo
 // 4 dic 2026: prueba que adaptador de DirectX 12 pinta con D3D9On12. Devuelve un ID3D12Device (con referencia)
 // para pasarselo a Direct3DCreate9On12, o NULL si sirve el que escoge Windows. crearFn = Direct3DCreate9On12.
 IUnknown *RomDX12_ElegirDispositivo(void *crearFn);
+
+// ---- Presentar con cadena propia de DirectX 12 (23 dic 2026); ver el final de RomDLSS.cpp ----
+int  RomDX12_Presenta(IUnknown *dev9, IUnknown *superficie, void *ventana, int espera);	// 1 = ya se presento
+void RomDX12_PresentaEspera();		// antes de reiniciar el dispositivo Direct3D 9
+void RomDX12_PresentaSuelta();		// antes de soltar el dispositivo Direct3D 9

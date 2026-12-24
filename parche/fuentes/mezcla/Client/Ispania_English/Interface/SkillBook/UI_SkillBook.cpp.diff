@@ -1,0 +1,56 @@
+--- a/Client/Ispania_English/Interface/SkillBook/UI_SkillBook.cpp
++++ b/Client/Ispania_English/Interface/SkillBook/UI_SkillBook.cpp
+@@ -630,8 +630,7 @@
+ 
+ 	    // GM631_SKILLBOOK_TABS_V10: distribute GM catalog by original class category.
+     // Display-only: no fabricated learned levels, no changes to 250-slot character arrays.
+-    if ((iType == ST_MainJob || iType == ST_SP) &&
+-        pRole != NULL && pRole->BaseData.Voc == EM_Vocation_GameMaster)
++    if (iType == ST_MainJob && pRole != NULL && GMTAB_ACTIVO( pRole ))	// ROMGM: todo junto en la principal
+     {
+         std::set<int> present;
+         for (size_t n = 0; n < m_vecSkill[iType].size(); ++n)
+@@ -651,16 +650,32 @@
+                 normalIds.insert(jobData->LearnMagic.NormalSkill[s].MagicID);
+         }
+ 
++        // ROMGM: las que el GM agrego con el boton del libro
++        {
++            vector<SpellInfo>* pAgregadas = GetSpellInfoVector( ST_GM );
++            for( size_t n = 0 ; pAgregadas != NULL && n < pAgregadas->size() ; ++n )
++            {
++                if( present.insert( (*pAgregadas)[n].iGUID ).second == false ) continue;
++                SpellInfo agregada = (*pAgregadas)[n];
++                int nivelCat = 0;
++                if( RoMGM::GMFullSkillLookup631( agregada.iGUID , &nivelCat ) && nivelCat > agregada.iPowerLV )
++                    agregada.iPowerLV = __min( nivelCat , pRole->Level() );
++                m_vecSkill[iType].push_back( agregada );
++            }
++        }
+         const std::vector<JobSkillBaseStruct>& catalog = RoMGM::GMFullSkillCatalog631();
+         for (size_t n = 0; n < catalog.size(); ++n)
+         {
+             const int magicId = catalog[n].MagicID;
+             if (magicId <= 0) continue;
+-            const bool isNormal = normalIds.find(magicId) != normalIds.end();
+-            if ((iType == ST_MainJob) != isNormal) continue;
+             if (present.find(magicId) != present.end()) continue;
+             GameObjDbStructEx* obj = g_ObjectData->GetObj(magicId);
+             if (obj == NULL || !obj->IsMagicCollect()) continue;
++            {	// ROMGM2: sin nombre no sale (restos de prueba del juego)
++                const char* nom = obj->GetName();
++                while (nom && *nom == ' ') ++nom;
++                if (nom == NULL || *nom == 0) continue;
++            }
+             present.insert(magicId);
+ 
+             SpellInfo extra;
+@@ -677,7 +692,7 @@
+             if (RoMGM::GMFullSkillLookup631(magicId, &gmCatalogLevel) && gmCatalogLevel > 0)
+             {
+                 extra.bLearned = true;
+-                extra.iPowerLV = gmCatalogLevel;
++                extra.iPowerLV = __min( gmCatalogLevel , pRole->Level() );	// ROMGM
+             }
+             // Keep the future authoritative per-character snapshot bridge.
+             // It may override the display level once the network sync exists.

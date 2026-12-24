@@ -1,0 +1,23 @@
+--- a/Client/Ispania_English/mainproc/GameMain.cpp
++++ b/Client/Ispania_English/mainproc/GameMain.cpp
+@@ -1101,10 +1101,10 @@
+ 				}
+ 				InternetCloseHandle(hInternet);
+ 			}
+-			MessageBox(NULL, _T("The Crash has been reported!"), _T("Save Dialog"), MB_OK);
++			MessageBox(NULL, _T("The Crash has been reported!"), _T("Save Dialog"), MB_OK | MB_TOPMOST | MB_SETFOREGROUND);
+ 		}
+ 		else
+-			MessageBox(NULL, _T("The Crash has been saved!"), _T("Save Dialog"), MB_OK);
++			MessageBox(NULL, _T("The Crash has been saved!"), _T("Save Dialog"), MB_OK | MB_TOPMOST | MB_SETFOREGROUND);
+ 
+ 	}
+ 	return reuslt;
+@@ -2880,6 +2880,7 @@
+ // --------------------------------------------------------------------------------------
+ bool CGameMain::CheckSecondPassword()
+ {
++	return true;	// ROMGM (23 dic 2026): la segunda contrasena ya no se pide; el servidor tampoco la revisa
+ 	if (m_secondPassword.empty())
+ 	{
+ 		// ?w?g?e?X????^??

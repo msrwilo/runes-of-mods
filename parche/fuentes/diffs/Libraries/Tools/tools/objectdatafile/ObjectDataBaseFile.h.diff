@@ -1,0 +1,79 @@
+--- a/Libraries/Tools/tools/objectdatafile/ObjectDataBaseFile.h
++++ b/Libraries/Tools/tools/objectdatafile/ObjectDataBaseFile.h
+@@ -27,6 +27,8 @@
+ #define DEF_ITEMOBJ_FILE_ID 0x6396
+ typedef void (*pFuncMessageOut)(int, const char *, const char *, ...);
+ typedef void (*pFuncInitObj)(void *, void *);
++// Runes Of Mods (2026-12-23): devuelve una copia compartida entre procesos (copia al escribir), o NULL si no se pudo.
++typedef char *(*pFuncShareData)(const char *Data, size_t Size);
+ 
+ struct ObjFileHead
+ {
+@@ -102,6 +104,7 @@
+ 	typename map<int, ObjBaseStruct<T> *>::iterator _SearchIter;
+ 	pFuncMessageOut _MsgOutFunc;
+ 	pFuncInitObj _InitObjFunc;
++	pFuncShareData _ShareFunc;
+ 	int _NeedFreeCount;
+ 	RecycleBin<ObjBaseStruct<T>> _ObjBaseRecycleBin;
+ 	void *_InitUserObj;
+@@ -133,6 +136,7 @@
+ 	vector<ObjFileInfo *> *FileInfoList() { return &_FileInfoList; }
+ 
+ 	void SetOutPutFunc(pFuncMessageOut pFunc) { _MsgOutFunc = pFunc; }
++	void SetShareFunc(pFuncShareData pFunc) { _ShareFunc = pFunc; }
+ 	void SetInitFunc(pFuncInitObj pFunc, void *UserObj)
+ 	{
+ 		_InitObjFunc = pFunc;
+@@ -182,6 +186,7 @@
+ 	: _ObjBaseRecycleBin(1000)
+ {
+ 	_InitObjFunc = NULL;
++	_ShareFunc = NULL;
+ 	_MsgOutFunc = NULL;
+ 	_NeedFreeCount = 0;
+ };
+@@ -259,13 +264,24 @@
+ 	case EM_ObjectDataLoadType_LoadAll_NoFree:
+ 	{
+ 		int DataSizeBase = (Head.Size + sizeof(int) - 1) / sizeof(int) * sizeof(int);
+-		Data = NEW(char[DataSizeBase * Head.Count + sizeof(T)]);
+-		_SourceData.push_back((char *)Data);
+-
++		size_t DataSizeAll = (size_t)DataSizeBase * Head.Count + sizeof(T);
++		Data = NEW(char[DataSizeAll]);
++		memset(Data, 0, DataSizeAll);
+ 		for (i = 0; i < Head.Count; i++)
++			File->Read(Data + i * DataSizeBase, Head.Size);
++
++		char *Shared = _ShareFunc ? _ShareFunc(Data, DataSizeAll) : NULL;
++		if (Shared != NULL)
++		{
++			delete[] Data;
++			Data = Shared;
++		}
++		else
++			_SourceData.push_back((char *)Data);
++
++		for (i = 0; i < Head.Count; i++)
+ 		{
+ 			T *D1 = (T *)(Data + i * DataSizeBase);
+-			File->Read(D1, Head.Size);
+ 			ObjBaseStruct<T> *TempObjBase = _ObjBaseRecycleBin.NewObj();
+ 			TempObjBase->Init();
+ 			TempObjBase->FileInfo = FileInfo;
+@@ -364,6 +380,14 @@
+ 		Print(LV5, FileName, "-------------------------------------------");
+ 	}
+ 
++	// Runes Of Mods (2026-12-23): con LoadAll_NoFree ya no se vuelve a leer del archivo y este seguia completo en memoria.
++	if (LoadType == EM_ObjectDataLoadType_LoadAll_NoFree)
++	{
++		File->Close();
++		delete File;
++		FileInfo->File = NULL;
++	}
++
+ 	return true;
+ };
+ 

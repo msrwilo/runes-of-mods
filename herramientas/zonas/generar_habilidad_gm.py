@@ -2,7 +2,9 @@
 Reemplaza TransferLove (la habilidad «Transporte de gatito» del GM: magia 500986 -> TransferCombo -> TransferLove, en 00538.lua)
 sin tocar el original: este archivo se carga después (zz_) y redefine la función.
 Menú: región -> Zonas | Instancias -> lugar, en el orden de la tabla maestra, con páginas de 12.
-Los nombres van como claves [ZONE_...] para que el cliente los traduzca (como zz_runesofmods_dificultad.lua); el texto propio va en ASCII.
+Idioma (23 dic 2026): el servidor no le pasa a Lua el idioma del jugador, asi que todo el menu va en claves de texto del juego
+([ZONE_...], [C_NEXT_PAGE]...) que cada cliente traduce al suyo. Solo sirven claves que existan en el juego: una inventada sale vacia.
+Lo que no tiene clave va en ingles y en ASCII.
 """
 import csv, os, sys, unicodedata, collections
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -20,6 +22,13 @@ def ascii(s):
 def lua_str(s):
     return '"' + ascii(s).replace('\\', '\\\\').replace('"', '\\"') + '"'
 
+# Textos propios -> claves del juego (comprobadas en eneu, es, ru y cn)
+REGION = {'Candara': '[ZONE_YGGNO LAND]', 'Zandorya': '[ZONE_SAVILLEPLAINS]', 'Kolydia': '[ZONE_KOLYDIA]',
+          'Otras': '[UI_WORLDMAP_OTHER]',
+          'Archipielago De Shataem': 'Shataem Archipelago'}    # sin clave en el juego
+GRUPO = {'Zonas': '[CHAT_MSG_ZONE]', 'Instancias': '[PB_DROPDOWN_INSTANCE]', 'PvP': 'PvP'}
+NOMBRE = {'Residencia': '[ZONE_CUBE_1]'}
+
 DIF = {'Difícil': '[INSTANCE_LEVEL_HARD]', 'Fácil': '[INSTANCE_LEVEL_EASY]', 'Normal': '[INSTANCE_LEVEL_NORMAL]'}
 con_dif = collections.Counter((f['madre'], f['mapa']) for f in filas if f['dificultad'])
 
@@ -32,7 +41,7 @@ for f in filas:
     if f['clave_nombre'] and f['clave_nombre'] != 'ZONE_DEFAULT':
         texto = '[%s]' % f['clave_nombre']
     elif f['nombre'] and f['nombre'] != 'ZONE_DEFAULT':
-        texto = f['nombre']      # sin clave traducida: el nombre interno (p. ej. dgn_mirror_world01)
+        texto = NOMBRE.get(f['nombre'], f['nombre'])      # sin clave traducida: el nombre interno (p. ej. dgn_mirror_world01)
     else:
         continue
     dif = f['dificultad'] or ('Normal' if con_dif[(f['madre'], f['mapa'])] else '')
@@ -58,9 +67,9 @@ L = ['-- Generado por generar_habilidad_gm.py desde zonas_maestra.csv (Runes Of 
      '-- Un destino que termina en ">" lleva a la puerta de la instancia en el mundo, no adentro.',
      'RoM_ZonasGM = {']
 for r in regiones:
-    L.append('\t{ %s,' % lua_str(r))
+    L.append('\t{ %s,' % lua_str(REGION.get(r, r)))
     for g in ('Zonas', 'Instancias', 'PvP'):
-        L.append('\t\t{ %s,' % lua_str(g))
+        L.append('\t\t{ %s,' % lua_str(GRUPO[g]))
         for texto, zona, zdest, x, y, z in datos[r][g]:
             L.append('\t\t\t{ %s, %d, %.1f, %.1f, %.1f },\t-- zona %s' % (lua_str(texto), zdest, x, y, z, zona))
         L.append('\t\t},')
@@ -80,10 +89,10 @@ function RoM_ZonasMenu( Player, titulo, opciones, con_atras )
 		for i = ini, fin do
 			DialogSelectStr( Player, opciones[i] ); table.insert( acc, i )
 		end
-		if fin < table.getn( opciones ) then DialogSelectStr( Player, "Pagina siguiente >>" ); table.insert( acc, "sig" ) end
-		if pagina > 0 then DialogSelectStr( Player, "<< Pagina anterior" ); table.insert( acc, "ant" ) end
+		if fin < table.getn( opciones ) then DialogSelectStr( Player, "[C_NEXT_PAGE] >>" ); table.insert( acc, "sig" ) end
+		if pagina > 0 then DialogSelectStr( Player, "<< [SC_DANCEFES_SUKI_MAKE05]" ); table.insert( acc, "ant" ) end
 		if con_atras then
-			DialogSelectStr( Player, "<< Atras" ); table.insert( acc, "atras" )
+			DialogSelectStr( Player, "<< [SO_110111_9]" ); table.insert( acc, "atras" )
 		else
 			DialogSelectStr( Player, "[SO_EXIT]" ); table.insert( acc, "salir" )
 		end
@@ -116,7 +125,7 @@ function TransferLove()
 	local nombres = {}
 	for i = 1, table.getn( RoM_ZonasGM ) do nombres[i] = RoM_ZonasGM[i][1] end
 	while true do
-		local ir = RoM_ZonasMenu( Player, "Region", nombres, false )
+		local ir = RoM_ZonasMenu( Player, "[BINDING_NAME_CHAT_ZONE]", nombres, false )
 		if ir <= 0 then break end
 		local region = RoM_ZonasGM[ir]
 		local grupos, idx = {}, {}

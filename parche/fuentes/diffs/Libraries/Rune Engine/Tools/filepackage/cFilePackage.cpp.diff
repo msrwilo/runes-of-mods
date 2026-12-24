@@ -2,8 +2,8 @@
 +++ b/Libraries/Rune Engine/Tools/filepackage/cFilePackage.cpp
 @@ -597,6 +597,46 @@
  
- // keyStr ï¿½É®×¯ï¿½ï¿½Þ¦Wï¿½ï¿½
- // boLoadAllData ï¿½ï¿½ï¿½Jï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+ // keyStr ÀÉ®×¯Á¤Þ¦WºÙ
+ // boLoadAllData ¸ü¤J§¹¾ã¸ê®Æ
 +// Runes Of Mods B3-5: recuerda si existe la carpeta suelta de primer nivel de un recurso
 +#include <map>
 +#include <string>

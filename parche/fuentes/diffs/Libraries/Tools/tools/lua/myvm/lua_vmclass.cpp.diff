@@ -1,0 +1,18 @@
+--- a/Libraries/Tools/tools/lua/myvm/lua_vmclass.cpp
++++ b/Libraries/Tools/tools/lua/myvm/lua_vmclass.cpp
+@@ -110,13 +110,14 @@
+ 	MaxVMCount = _MaxVMCount;
+ 	VMTime = 0;
+ 	L_State = lua_open();
++	lua_gc(L_State, LUA_GCSETPAUSE, 130);	// Runes Of Mods (2026-12-23): con 200 (lo normal) la zona crecia al doble de lo que usa
+ 	ProcReg = NULL;
+ 	OutputErrorFunc = NULL;
+ 	IsPCall = false;
+ 	IsRunning = false;
+ 	IsAllowDebugger = false;
+ 	IsLogPCall = false;
+-	UnUsedPlotReg = NEW RecycleBin<PlotRegStruct>(MaxVMCount);
++	UnUsedPlotReg = NEW RecycleBin<PlotRegStruct>(1000);	// Runes Of Mods (2026-12-23): antes apartaba MaxVMCount (50000) de golpe; crece solo
+ }
+ 
+ LUA_VMClass::StaticData::~StaticData()

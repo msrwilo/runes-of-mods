@@ -1,0 +1,28 @@
+--- a/Server/NetGameServer/NetWalker_Member/net_InstanceReset/NetSrv_InstanceChild.cpp
++++ b/Server/NetGameServer/NetWalker_Member/net_InstanceReset/NetSrv_InstanceChild.cpp
+@@ -1,5 +1,7 @@
+ #include "../NetWakerGSrvInc.h"
+ #include "NetSrv_InstanceChild.h"
++// Runes Of Mods (2026-12-23): como GetParallelZoneID, pero si la zona esta apagada y existe da su numero para que ChangeZone la pida.
++int RoM_GetZoneToGo( RoleDataEx* Who , int ZoneID , int ParallelID );
+ //-----------------------------------------------------------------
+ map< int , map< int , int > >	NetSrv_InstanceChild::_PartyKeyValue;	//PartyKeyValue[PartyKey][KeyID]
+ map< int , bool >				NetSrv_InstanceChild::_UpdatePartyLiveTime;
+@@ -138,7 +140,7 @@
+ 	for( PlayerObj = BaseItemObject::GetByOrder_Player(true) ; PlayerObj != NULL ; PlayerObj = BaseItemObject::GetByOrder_Player() )
+ 	{
+ 		RoleDataEx* Role = PlayerObj->Role();
+-		int ZoneID = GlobalBase::GetParallelZoneID( Ini()->RevZoneID ,  Role->PlayerTempData->ParallelZoneID );
++		int ZoneID = RoM_GetZoneToGo( Role , Ini()->RevZoneID ,  Role->PlayerTempData->ParallelZoneID );
+ 		Global::ChangeZone( Role->GUID() , ZoneID , 0 , (float)Ini()->RevX , (float)Ini()->RevY , (float)Ini()->RevZ , 0 );
+ 	}
+ 	//////////////////////////////////////////////////////////////////////////
+@@ -179,7 +181,7 @@
+ 	if(	Result == false &&	KeyID == -1 )
+ 	{
+ 		//把角色傳出去
+-		int ZoneID = GlobalBase::GetParallelZoneID( Ini()->RevZoneID ,  Owner->PlayerTempData->ParallelZoneID );
++		int ZoneID = RoM_GetZoneToGo( Owner , Ini()->RevZoneID ,  Owner->PlayerTempData->ParallelZoneID );
+ 		if( ZoneID == -1 )
+ 		{
+ 			Global::ChangeZone( Owner->GUID() , Owner->SelfData.RevZoneID , 0 , Owner->SelfData.RevPos.X , Owner->SelfData.RevPos.Y , Owner->SelfData.RevPos.Z , Owner->SelfData.RevPos.Dir );

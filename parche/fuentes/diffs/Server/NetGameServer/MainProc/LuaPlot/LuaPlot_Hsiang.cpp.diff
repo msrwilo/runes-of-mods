@@ -1,0 +1,96 @@
+--- a/Server/NetGameServer/MainProc/LuaPlot/LuaPlot_Hsiang.cpp
++++ b/Server/NetGameServer/MainProc/LuaPlot/LuaPlot_Hsiang.cpp
+@@ -17,6 +17,10 @@
+ #include "../../mainproc/GuildHouseManage/GuildHousesClass.h"
+ #include "../../mainproc/GuildHouseWarManage/GuildHouseWarManage.h"
+ #include "../../netwalker_member/Net_BG_GuildWar/BG_GuildWarManage/BG_GuildWarManage.h"
++// Runes Of Mods (2026-12-23): como GetParallelZoneID, pero si la zona esta apagada y existe da su numero para que ChangeZone la pida.
++int RoM_GetZoneToGo( RoleDataEx* Who , int ZoneID , int ParallelID );
++struct PG_BattleGround_LtoC_GetBattleGroundResult;
++bool RoM_OffBGInfo( int ZoneID , PG_BattleGround_LtoC_GetBattleGroundResult* Info );
+ //----------------------------------------------------------------------------------------
+ namespace  LuaPlotClass
+ {
+@@ -231,7 +235,7 @@
+ 			return false;
+ 
+ 		//int ZoneID = Item->ZoneID % _DEF_ZONE_BASE_COUNT_ + _DEF_ZONE_BASE_COUNT_ * Owner->PlayerTempData->ParallelZoneID;
+-		int ZoneID = GlobalBase::GetParallelZoneID( Item->ZoneID ,  Owner->PlayerTempData->ParallelZoneID );
++		int ZoneID = RoM_GetZoneToGo( Owner , Item->ZoneID ,  Owner->PlayerTempData->ParallelZoneID );
+ 		if( ZoneID == -1 )
+ 		{
+ 			Owner->Net_GameMsgEvent( EM_GameMessageEvent_ChanageZoneError_Failed );
+@@ -330,7 +334,7 @@
+ 			return false;
+ 
+ 		//ZoneID = ZoneID % _DEF_ZONE_BASE_COUNT_ + _DEF_ZONE_BASE_COUNT_ * Owner->PlayerTempData->ParallelZoneID;
+-		ZoneID = GlobalBase::GetParallelZoneID( ZoneID ,  Owner->PlayerTempData->ParallelZoneID );
++		ZoneID = RoM_GetZoneToGo( Owner , ZoneID ,  Owner->PlayerTempData->ParallelZoneID );
+ 		if( ZoneID == -1 )
+ 		{
+ 			Owner->Net_GameMsgEvent( EM_GameMessageEvent_ChanageZoneError_Failed );
+@@ -790,7 +794,7 @@
+ 			return false;
+ 
+ 		//int ZoneID = Owner->SelfData.RevZoneID % _DEF_ZONE_BASE_COUNT_ + _DEF_ZONE_BASE_COUNT_ * Owner->PlayerTempData->ParallelZoneID;
+-		int ZoneID = GlobalBase::GetParallelZoneID( Owner->SelfData.RevZoneID ,  Owner->PlayerTempData->ParallelZoneID );
++		int ZoneID = RoM_GetZoneToGo( Owner , Owner->SelfData.RevZoneID ,  Owner->PlayerTempData->ParallelZoneID );
+ 		if( ZoneID == -1 )
+ 		{
+ 			Owner->Net_GameMsgEvent( EM_GameMessageEvent_ChanageZoneError_Failed );
+@@ -1042,7 +1046,7 @@
+ 			return false;
+ 
+ 
+-		int ZoneID = GlobalBase::GetParallelZoneID( Owner->SelfData.ReturnZoneID ,  Owner->PlayerTempData->ParallelZoneID );
++		int ZoneID = RoM_GetZoneToGo( Owner , Owner->SelfData.ReturnZoneID ,  Owner->PlayerTempData->ParallelZoneID );
+ 		if( ZoneID == -1 )
+ 		{
+ 			Owner->Net_GameMsgEvent( EM_GameMessageEvent_ChanageZoneError_Failed );
+@@ -1052,6 +1056,9 @@
+ //			return false;
+ 
+ 		Global::ChangeZone( Owner->GUID() , ZoneID , 0 , Owner->SelfData.ReturnPos.X , Owner->SelfData.ReturnPos.Y , Owner->SelfData.ReturnPos.Z , Owner->SelfData.ReturnPos.Dir );
++		// Runes Of Mods: si hay que esperar a que abra, no se borra el punto de regreso (al salir del juego se guardaria en la zona 0).
++		if( Global::CheckZoneID( ZoneID ) == false )
++			return true;
+ 		Owner->SelfData.ReturnZoneID = 0;
+ 		Owner->SelfData.ReturnPos.X = 0;
+ 		Owner->SelfData.ReturnPos.Y = 0;
+@@ -1067,7 +1074,7 @@
+ 		if( NPC == NULL || Player == NULL || Player->IsPlayer() == false || NPC->IsNPC() == false )
+ 			return false;
+ 
+-		int ZoneID = GlobalBase::GetParallelZoneID( NPC->SelfData.ReturnZoneID ,  NPC->PlayerTempData->ParallelZoneID );
++		int ZoneID = RoM_GetZoneToGo( Player , NPC->SelfData.ReturnZoneID ,  NPC->PlayerTempData->ParallelZoneID );
+ 		if( ZoneID == -1 )
+ 		{
+ 			Player->Net_GameMsgEvent( EM_GameMessageEvent_ChanageZoneError_Failed );
+@@ -1109,7 +1116,7 @@
+ 			return false;
+ 		}*/
+ 
+-		int ZoneID = GlobalBase::GetParallelZoneID( g_ObjectData->GetSysKeyValue( "HouseZoneID" ) ,  0 );
++		int ZoneID = RoM_GetZoneToGo( Player , g_ObjectData->GetSysKeyValue( "HouseZoneID" ) ,  0 );
+ 		if( ZoneID == -1 )
+ 		{
+ 			Player->Net_GameMsgEvent( EM_GameMessageEvent_ChanageZoneError_Failed );
+@@ -1190,7 +1197,8 @@
+ 	//檢查區域是否開起
+ 	bool	CheckZone( int ZoneID )
+ 	{
+-		return Global::CheckZoneID( ZoneID );
++		// Runes Of Mods (2026-12-23, todas las zonas): un campo de batalla apagado cuenta como abierto; inscribirse lo abre.
++		return Global::CheckZoneID( ZoneID ) || RoM_OffBGInfo( ZoneID , NULL );
+ 	}
+ 
+ 	enum ItemValueTypeENUM
+@@ -1856,7 +1864,7 @@
+ 			return false;
+ 		}
+ 
+-		int ZoneID = GlobalBase::GetParallelZoneID( g_ObjectData->GetSysKeyValue( "GuildHouse_ZoneID" ) ,  0 );
++		int ZoneID = RoM_GetZoneToGo( Player , g_ObjectData->GetSysKeyValue( "GuildHouse_ZoneID" ) ,  0 );
+ 		if( ZoneID == -1 )
+ 		{
+ 			Player->Net_GameMsgEvent( EM_GameMessageEvent_ChanageZoneError_Failed );

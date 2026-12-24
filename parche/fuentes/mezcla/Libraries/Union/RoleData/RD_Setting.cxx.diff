@@ -1,0 +1,45 @@
+--- a/Libraries/Union/RoleData/RD_Setting.cxx
++++ b/Libraries/Union/RoleData/RD_Setting.cxx
+@@ -12,6 +12,42 @@
+ #endif
+ // Durations the server really set (weapon speed included), 1/10 s. Client display only.
+ int g_RoleColdownTotal[DEF_MAX_COLDOWN_COUNT_ALL] = { 0 };
++
++// ROMGM2 (RD_Setting.cxx): enfriamiento propio por habilidad para la clase Game Master
++bool RoMGM_CdPropio( RoleDataEx* R , GameObjDbStructEx* Magic );
++int  RoMGM_CdResta( RoleDataEx* R , int MagicID , int* Total );	// en decimas de segundo
++void RoMGM_CdPon( RoleDataEx* R , int MagicID , int Decimas );
++void RoMGM_CdBorra( RoleDataEx* R );
++#include <map>
++struct RoMGM_Cd { DWORD desde; int total; };
++static std::map< int , std::map< int , RoMGM_Cd > > s_romgmCd;	// personaje -> habilidad
++bool RoMGM_CdPropio( RoleDataEx* R , GameObjDbStructEx* Magic )
++{
++	return R != NULL && Magic != NULL && R->IsPlayer() && R->PlayerBaseData != NULL && GMTAB_ACTIVO( R )
++		&& Magic->IsMagicCollect() && Magic->MagicCol.Coldown.Class == EM_MagicColdownClass_Job;
++}
++int RoMGM_CdResta( RoleDataEx* R , int MagicID , int* Total )
++{
++	if( Total ) *Total = 0;
++	std::map< int , std::map< int , RoMGM_Cd > >::iterator r = s_romgmCd.find( R->DBID() );
++	if( r == s_romgmCd.end() ) return 0;
++	std::map< int , RoMGM_Cd >::iterator m = r->second.find( MagicID );
++	if( m == r->second.end() ) return 0;
++	const DWORD van = GetTickCount() - m->second.desde , dura = (DWORD)m->second.total * 100;
++	if( van >= dura ) { r->second.erase( m ); return 0; }
++	if( Total ) *Total = m->second.total;
++	return (int)( ( dura - van + 99 ) / 100 );
++}
++void RoMGM_CdPon( RoleDataEx* R , int MagicID , int Decimas )
++{
++	if( Decimas <= 0 ) return;
++	RoMGM_Cd c; c.desde = GetTickCount(); c.total = Decimas;
++	s_romgmCd[ R->DBID() ][ MagicID ] = c;
++}
++void RoMGM_CdBorra( RoleDataEx* R )
++{
++	if( R != NULL ) s_romgmCd.erase( R->DBID() );
++}
+ 
+ int RoleDataEx::CheckIntOverflow(INT64 currentValue, INT64 addValue)
+ {

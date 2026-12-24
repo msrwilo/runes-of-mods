@@ -58,7 +58,7 @@
 +			RomSombra_Hora(romMinuto);
  		}
  
- 		//ï¿½Cï¿½ï¿½ï¿½pï¿½ï¿½ï¿½ï¿½
+ 		//¹CÀ¸¤p´£¥Ü
 @@ -4006,6 +4044,7 @@
  		CBattleGroundOptionButtonFrame::LeaveBattleGroundGroup(m_zoneID);
  
@@ -304,7 +304,7 @@
  
  // --------------------------------------------------------------------------------------
 @@ -7795,6 +8063,89 @@
- 					//FollowSprite(NULL);		// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½H
+ 					//FollowSprite(NULL);		// °±¤î¸òÀH
  
  					controlSprite->SetMoveVector(controlSprite->ComputeMoveVector(forwardDelta, rightDelta), NEXT_MOVETIME);
 +				}
@@ -339,7 +339,7 @@
 +						// vista desde la camara, y gira hacia alla con suavidad. La camara queda libre.
 +						float padLen = sqrt(padX * padX + padZ * padZ);
 +						// Adelante y derecha de la camara, en el plano y con largo 1 (antes adelante
-+						// medï¿½a la distancia de la camara y dominaba sobre la derecha)
++						// medía la distancia de la camara y dominaba sobre la derecha)
 +						CRuVector3 camF = m_pCamera->GetTargetPosition() - m_pCamera->GetCameraPosition();
 +						CRuVector3 camR = m_pCamera->GetCameraRightVector();
 +						camF.m_y = 0.0f;
@@ -395,7 +395,7 @@
  
 @@ -10599,7 +10950,7 @@
  
- 	// ï¿½Ë¬dÂ¾ï¿½~ï¿½ï¿½ï¿½ï¿½
+ 	// ÀË¬dÂ¾·~Ãþ«¬
  	int skillIndex = -1;
 -	for (int i = 0; i < _MAX_SPSkill_COUNT_ + _MAX_NormalSkill_COUNT_ + _MAX_NormalSkill_COUNT_; i++)
 +	for (int i = 0; i < GMTAB_POS + GMTAB_SLOTS; i = GMTAB_SIGUIENTE(i))	// GMTAB-buscar
@@ -404,7 +404,7 @@
  		{
 @@ -11513,7 +11864,7 @@
  
- 		// ï¿½Ë¬dÂ¾ï¿½~ï¿½ï¿½ï¿½ï¿½
+ 		// ÀË¬dÂ¾·~Ãþ«¬
  		int skillIndex = -1;
 -		for (int i = 0; i < _MAX_SPSkill_COUNT_ + _MAX_NormalSkill_COUNT_ + _MAX_NormalSkill_COUNT_; i++)
 +		for (int i = 0; i < GMTAB_POS + GMTAB_SLOTS; i = GMTAB_SIGUIENTE(i))	// GMTAB-buscar
@@ -414,7 +414,7 @@
 @@ -11894,7 +12245,7 @@
  	int maxLv = -1;
  
- 	// ï¿½ï¿½ï¿½oï¿½kï¿½Nï¿½Cï¿½ï¿½ï¿½ï¿½ï¿½Ø¯ï¿½ï¿½Þ½sï¿½ï¿½
+ 	// ¨ú±oªk³N¦Cªí¶µ¥Ø¯Á¤Þ½s¸¹
 -	for (int i = 0; i < _MAX_SPSkill_COUNT_ + _MAX_NormalSkill_COUNT_ + _MAX_NormalSkill_COUNT_; i++)
 +	for (int i = 0; i < GMTAB_POS + GMTAB_SLOTS; i = GMTAB_SIGUIENTE(i))	// GMTAB-buscar
  	{
@@ -424,7 +424,9 @@
  	}
  }
  
--#endif // KALYDO+#endif // KALYDO
+-#endif // KALYDO
+\ No newline at end of file
++#endif // KALYDO
 +
 +// GMTAB-tam (Claude, 6 dic 2026): tamano del gatito (buff 500979) elegido por el GM en la pestana Game Master.
 +// Solo para la figura del propio jugador; 100 = tamano normal; sin valor = el de los datos.

@@ -1,0 +1,10 @@
+--- a/Libraries/Union/RoleData/ObjectDataClass.h
++++ b/Libraries/Union/RoleData/ObjectDataClass.h
+@@ -169,6 +169,7 @@
+ 	*/
+ 	map< const char* , const char* , LessCharStr >	_StringMap;
+ 	vector< char>							_AllString;
++	const char*								_SharedString;	// Runes Of Mods: textos compartidos entre zonas
+ 		
+ 	//static hash_map< string , string >		_DBStringMap;		//營運商改的字串表
+ 	static map< string , string >			_DBStringMap;		//營運商改的字串表

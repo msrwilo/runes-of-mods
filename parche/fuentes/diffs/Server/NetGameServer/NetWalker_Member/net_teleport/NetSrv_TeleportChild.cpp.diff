@@ -1,0 +1,19 @@
+--- a/Server/NetGameServer/NetWalker_Member/net_teleport/NetSrv_TeleportChild.cpp
++++ b/Server/NetGameServer/NetWalker_Member/net_teleport/NetSrv_TeleportChild.cpp
+@@ -1,5 +1,7 @@
+ #include "../NetWakerGSrvInc.h"
+ #include "NetSrv_TeleportChild.h"
++// Runes Of Mods (2026-12-23): como GetParallelZoneID, pero si la zona esta apagada y existe da su numero para que ChangeZone la pida.
++int RoM_GetZoneToGo( RoleDataEx* Who , int ZoneID , int ParallelID );
+ //-----------------------------------------------------------------
+ //-----------------------------------------------------------------
+ bool    NetSrv_TeleportChild::Init()
+@@ -190,7 +192,7 @@
+ 		return;
+ 	}
+ 
+-	int ZoneID = GlobalBase::GetParallelZoneID( SrvInfo.ZoneID ,  Owner->PlayerTempData->ParallelZoneID );
++	int ZoneID = RoM_GetZoneToGo( Owner , SrvInfo.ZoneID ,  Owner->PlayerTempData->ParallelZoneID );
+ 	if( ZoneID == -1 )
+ 	{
+ 		Owner->Net_FixItemInfo_Body( ItemPos );

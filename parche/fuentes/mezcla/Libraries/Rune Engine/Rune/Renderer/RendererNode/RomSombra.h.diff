@@ -1,0 +1,18 @@
+--- a/Libraries/Rune Engine/Rune/Renderer/RendererNode/RomSombra.h
++++ b/Libraries/Rune Engine/Rune/Renderer/RendererNode/RomSombra.h
+@@ -87,11 +87,15 @@
+ #define ROM_TECHO_LADO	48
+ #define ROM_TECHO_CELDA	10.0f
+ #define ROM_TECHO_NADA	-1000000.0f
++// ROMTECHO2: malla gruesa para lo lejano. En la textura (96 x 144) la fina va arriba a la izquierda y la gruesa desde la fila 48
++#define ROM_TECHO2_LADO	96
++#define ROM_TECHO2_CELDA	20.0f
+ struct RomTechoEstado
+ {
+ 	int			activo;
+ 	int			version;
+ 	float		altura[ROM_TECHO_LADO * ROM_TECHO_LADO];
++	float		lejos[ROM_TECHO2_LADO * ROM_TECHO2_LADO];
+ };
+ extern RomTechoEstado g_romTecho;
+ int		RomTecho_Pon();			// 1 si la textura quedo puesta

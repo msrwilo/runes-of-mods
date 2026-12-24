@@ -11,10 +11,10 @@
  	float					GetCameraMoveTime()							{ return m_cameraMoveTime; }
  	void					SetCameraFarPlane( float farPlane );
 @@ -416,6 +419,7 @@
- 	float					m_cameraBackdropNearPlane;		// ï¿½ï¿½ï¿½Yï¿½Iï¿½ï¿½ï¿½ï¿½Z
- 	float					m_cameraBackdropFarPlane;		// ï¿½ï¿½ï¿½Yï¿½Iï¿½ï¿½ï¿½ï¿½ï¿½Z
- 	float					m_cameraTempFarPlane;			// ï¿½È®É¥Hï¿½ï¿½ï¿½È¬ï¿½ï¿½ï¿½ï¿½Z
+ 	float					m_cameraBackdropNearPlane;		// ÃèÀY­I´ºªñ¶Z
+ 	float					m_cameraBackdropFarPlane;		// ÃèÀY­I´º»·¶Z
+ 	float					m_cameraTempFarPlane;			// ¼È®É¥H¦¹­È¬°»·¶Z
 +	float					m_romFarViewDistance;			// Runes Of Mods A1: 0 = original (tope de 3000)
- 	bool					m_cameraZoomLocked;				// ï¿½ï¿½wï¿½ï¿½ï¿½Yï¿½ï¿½ï¿½Z
+ 	bool					m_cameraZoomLocked;				// Âê©wÃèÀY»·¶Z
  
  	bool					m_isSprite_Render;

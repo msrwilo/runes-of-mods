@@ -50,11 +50,13 @@
  
      RoleDataEx *Owner = OwnerObj->Role();
  
-@@ -821,4 +864,14 @@
+@@ -821,4 +864,17 @@
  	MagicProcessClass::SpellMagic( Owner->GUID() , TargetID , PosX , PosY , PosZ  , BuffSkillID , BuffLv );	
  
  	S_BuffSkillResult( Owner->GUID() , true );
--}+}
+-}
+\ No newline at end of file
++}
 +
 +// GMTAB-stubs (Claude, 6 dic 2026): el motor de dibujo (Rune.lib) ahora llama funciones del cliente (DLSS, clima,
 +// sombras; chat de luces). Zone.exe no dibuja nunca: aqui van vacias solo para que enlace.
@@ -65,3 +67,6 @@
 +int RomDLSS_BeginWorld( const float* , const float* , float* , float* ) { return 0; }
 +int RomDLSS_FrameJitter( float* , float* ) { return 0; }
 +void RomDLSS_EndWorld( void ) {}
++void RomDLSS_Astro( float , float , float , int , float ) {}
++void RomDLSS_Ambiente( float , int , int , float ) {}
++void RomDLSS_Luces( const float* , const float* , int ) {}

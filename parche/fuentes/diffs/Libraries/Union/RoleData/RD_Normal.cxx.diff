@@ -1,0 +1,49 @@
+--- a/Libraries/Union/RoleData/RD_Normal.cxx
++++ b/Libraries/Union/RoleData/RD_Normal.cxx
+@@ -735,9 +735,11 @@
+     GameObjDbStructEx	*MagicCol;
+ //	GameObjDbStructEx	*MagicBase;
+ 	
+-    for( int i = 0 ; i < _MAX_NormalSkill_COUNT_+ _MAX_NormalSkill_COUNT_+ _MAX_SPSkill_COUNT_; i++ )
++    for( int i = 0 ; i < GMTAB_POS + GMTAB_SLOTS; i = GMTAB_SIGUIENTE( i ) )	// GMTAB-pasivas: tambien las de la pestana GM
+     {
+         int SkillID = PlayerTempData->Skill.AllSkill[ i ];
++        if( i >= GMTAB_POS && SkillID == 0 )
++            continue;
+ 
+         MagicCol = St_GetObjDB( SkillID );
+         if( MagicCol->IsMagicCollect() == false )
+@@ -975,6 +977,22 @@
+ 		}
+ 	}
+    
++	// GMTAB-libro: habilidades de la pestana Game Master (solo un GM de otra clase); van en Skill.LuaSkill.
++	memset( PlayerTempData->Skill.LuaSkill , 0 , sizeof(PlayerTempData->Skill.LuaSkill) );
++	if( GMTAB_ACTIVO( this ) )
++	{
++		for( int k = 0 ; k < GMTAB_SLOTS ; k++ )
++		{
++			int GMSkillID = int( GMTAB_VALOR( this , k ) );
++			if( GMSkillID <= 0 )
++				continue;
++			GameObjDbStructEx* GMSkillDB = St_GetObjDB( GMSkillID );
++			if( GMSkillDB == NULL || GMSkillDB->IsMagicCollect() == false )
++				continue;
++			PlayerTempData->Skill.LuaSkill[ k ] = GMSkillID;
++		}
++	}
++
+ 	SetPetSkill( );
+ 
+     return true;
+@@ -1122,6 +1140,10 @@
+ //檢查是否法術與位置資料與角色點術相符合
+ bool    RoleDataEx::CheckRoleMagic( int MagicID , int MagicPos )
+ {
++	// GMTAB-check: casilleros de la pestana Game Master
++	if( (unsigned)( MagicPos - GMTAB_POS ) < GMTAB_SLOTS )
++		return MagicID != 0 && PlayerTempData->Skill.AllSkill[ MagicPos ] == MagicID;
++
+ 	if( (unsigned)MagicPos >= _MAX_SPSkill_COUNT_+_MAX_NormalSkill_COUNT_+_MAX_NormalSkill_COUNT_  )
+ 		return false;
+ 

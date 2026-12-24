@@ -1,0 +1,22 @@
+--- a/Server/NetGameServer/NetWalker_Member/Net_Magic/NetSrv_Magic.cpp
++++ b/Server/NetGameServer/NetWalker_Member/Net_Magic/NetSrv_Magic.cpp
+@@ -2,6 +2,7 @@
+ #include "NetSrv_Magic.h"
+ #include "AllOnlinePlayerInfo/AllOnlinePlayerInfo.h"
+ #include "../../mainproc/PartyInfoList/PartyInfoList.h"
++void RoMGM_CdBorra( RoleDataEx* R );	// ROMGM2 (RD_Setting.cxx)
+ //-------------------------------------------------------------------
+ NetSrv_Magic*    NetSrv_Magic::This         = NULL;
+ 
+@@ -257,6 +258,11 @@
+ void NetSrv_Magic::S_ResetColdown		  ( int SendID , ResetColdownTypeENUM Type )
+ {
+ 	PG_Magic_LtoC_ResetColdown Send;
++	if( Type != EM_ResetColdownType_EQ && Type != EM_ResetColdownType_Item )	// ROMGM2
++	{
++		BaseItemObject* Obj = BaseItemObject::GetObj( SendID );
++		if( Obj != NULL ) RoMGM_CdBorra( Obj->Role() );
++	}
+ 	Send.Type = Type;
+ 
+ 	Global::SendToCli_ByGUID( SendID , sizeof(Send) , &Send );

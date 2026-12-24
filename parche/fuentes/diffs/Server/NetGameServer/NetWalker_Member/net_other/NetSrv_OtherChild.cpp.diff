@@ -1,0 +1,20 @@
+--- a/Server/NetGameServer/NetWalker_Member/net_other/NetSrv_OtherChild.cpp
++++ b/Server/NetGameServer/NetWalker_Member/net_other/NetSrv_OtherChild.cpp
+@@ -4,6 +4,8 @@
+ #include "MD5/Mymd5.h"
+ #include "../../mainproc/partyinfolist/PartyInfoList.h"
+ #include "../../MainProc/LuaPlot/LuaPlot.h"
++// Runes Of Mods (2026-12-23, todas las zonas): como GetParallelZoneID, pero si la zona esta apagada y existe da su numero para que ChangeZone la pida.
++int RoM_GetZoneToGo( RoleDataEx* Who , int ZoneID , int ParallelID );
+ //-----------------------------------------------------------------
+ int		NetSrv_OtherChild::MoneyKeyValueCount = 0;
+ int		NetSrv_OtherChild::MoneyKeyValueSize = 0;
+@@ -1809,7 +1811,7 @@
+ 		return;
+ 	}
+ 
+-	if( CheckZoneID( zoneID) == false )
++	if( RoM_GetZoneToGo( role , zoneID , 0 ) == -1 )
+ 	{
+ 		role->Msg( "zone not open" );
+ 		return;

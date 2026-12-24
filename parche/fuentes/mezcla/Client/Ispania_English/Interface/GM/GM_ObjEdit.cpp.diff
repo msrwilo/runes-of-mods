@@ -1,0 +1,46 @@
+--- a/Client/Ispania_English/Interface/GM/GM_ObjEdit.cpp
++++ b/Client/Ispania_English/Interface/GM/GM_ObjEdit.cpp
+@@ -178,9 +178,19 @@
+ // ----------------------------------------------------------------------------
+ void CGM_ObjEdit::Update(float elapsedTime)
+ {
++	// ROMGM3: first drop a selection whose sprite no longer exists (zone change,
++	// despawn). Following the new target before this check released a dead sprite
++	// and closed the game.
++	if(m_selectedSprite && !IBaseSprite::CheckedSpriteIsLife(m_selectedSprite))
++	{
++		m_selectedSprite = NULL;
++		ResetEditorFields();
++	}
++
+ 	// R9_NATIVE_AUTO_TARGET
+ 	// Follow the player's real current target directly from C++.
+-	CRoleSprite* player = g_pGameMain->GetPlayer();
++	// ROMGM3: only while the editor is open.
++	CRoleSprite* player = IsVisible() ? g_pGameMain->GetPlayer() : NULL;
+ 	if(player)
+ 	{
+ 		CRoleSprite* currentTarget = player->GetTargetSprite();
+@@ -188,13 +198,6 @@
+ 		{
+ 			NPC_SelectCurrentTarget();
+ 		}
+-	}
+-
+-	// Keep the original lifetime protection.
+-	if(m_selectedSprite && !IBaseSprite::CheckedSpriteIsLife(m_selectedSprite))
+-	{
+-		m_selectedSprite = NULL;
+-		ResetEditorFields();
+ 	}
+ }
+ 
+@@ -2465,7 +2468,7 @@
+ // ----------------------------------------------------------------------------
+ void CGM_ObjEdit::ResetEditorFields()
+ {
+-	if(m_selectedSprite)
++	if(m_selectedSprite && IBaseSprite::CheckedSpriteIsLife(m_selectedSprite))	// ROMGM3
+ 	{
+ 		g_pRuneDev->ForceDeleteSprite((CRoleSprite *) m_selectedSprite);
+ 	}

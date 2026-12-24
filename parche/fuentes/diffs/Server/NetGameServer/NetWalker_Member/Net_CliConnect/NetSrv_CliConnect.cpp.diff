@@ -1,0 +1,19 @@
+--- a/Server/NetGameServer/NetWalker_Member/Net_CliConnect/NetSrv_CliConnect.cpp
++++ b/Server/NetGameServer/NetWalker_Member/Net_CliConnect/NetSrv_CliConnect.cpp
+@@ -394,6 +394,8 @@
+ //-------------------------------------------------------------------
+ //L to L
+ //通知換區資訊 
++// Runes Of Mods (2026-12-23): arenas que vacian al jugador (BG_Independence_Game) atendidas en este mismo servidor.
++void RoM_ArenaPutReal( PlayerRoleData& Out );
+ bool NetSrv_CliConnect::SendChangeZone( RoleDataEx* Player )
+ {
+     PG_CliConnect_LtoL_ChangeZoneNodify Send;
+@@ -401,6 +403,7 @@
+ 	if( Player->IsPlayer() )
+ 	{
+ 		Send.Role = *( PlayerRoleData* )Player;
++		RoM_ArenaPutReal( Send.Role );	// RoM_IsArenaCopy
+ 	}
+ 	else
+ 	{

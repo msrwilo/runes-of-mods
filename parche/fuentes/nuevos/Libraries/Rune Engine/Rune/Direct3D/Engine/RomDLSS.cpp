@@ -25,6 +25,7 @@
 #include <d3d12.h>
 #include <d3d9on12.h>
 #include <d3dcompiler.h>
+#include <dxgi1_5.h>
 
 #include "nvsdk_ngx.h"
 #include "nvsdk_ngx_helpers.h"
@@ -1695,4 +1696,371 @@ IUnknown *RomDX12_ElegirDispositivo(void *crearFn)
 	else Log("DirectX 12 se abre sobre el adaptador que escoge Windows.");
 	
 	return d;
+}
+
+// ************************************************************************************************
+// Runes Of Mods (23 dic 2026): presentar con una cadena propia de DirectX 12
+//
+// El Present de D3D9On12 falla en algunos equipos: en ventana responde bien pero no pinta (negro), y
+// en pantalla completa exclusiva se queda parado al abrir. DirectX 12 nativo si pinta. Aqui, en cada
+// cuadro, se saca el back buffer de Direct3D 9 como textura DirectX 12, se dibuja en una cadena DXGI
+// nuestra (flip) y se devuelve. La cadena vive en una ventana hija que cubre la del juego y deja pasar
+// el raton. Si algo falla, RomDX12_Presenta responde 0 y el motor presenta como siempre.
+// ************************************************************************************************
+#define ROM_PR_CUADROS 3
+
+static bool						s_prFallo = false;
+static HWND						s_prPadre = NULL, s_prVentana = NULL;
+static IDirect3DDevice9On12		*s_pr9 = NULL;
+static ID3D12Device				*s_prDev = NULL;
+static ID3D12CommandQueue		*s_prCola = NULL;
+static IDXGISwapChain3			*s_prCadena = NULL;
+static ID3D12CommandAllocator	*s_prAlloc[ROM_PR_CUADROS] = { NULL };
+static UINT64					s_prAllocValor[ROM_PR_CUADROS] = { 0 };
+static ID3D12GraphicsCommandList *s_prLista = NULL;
+static ID3D12Resource			*s_prBufer[ROM_PR_CUADROS] = { NULL };
+static ID3D12DescriptorHeap		*s_prRtv = NULL, *s_prSrv = NULL;
+static UINT						s_prRtvPaso = 0, s_prSrvPaso = 0;
+static ID3D12RootSignature		*s_prRaiz = NULL;
+static ID3D12PipelineState		*s_prPso = NULL;
+static ID3D12Fence				*s_prValla = NULL;
+static HANDLE					s_prEvento = NULL;
+static UINT64					s_prValor = 0;
+static ID3D12Resource			*s_prSinMsaa = NULL;		// solo si el juego lleva antialias propio (MSAA)
+static unsigned int				s_prW = 0, s_prH = 0, s_prTurno = 0, s_prVentW = 0, s_prVentH = 0;
+static bool						s_prRasgado = false;		// presentar sin esperar al monitor
+
+static const char *SHADER_PR_VS =
+	"struct V { float4 p : SV_Position; float2 t : TEXCOORD0; };\n"
+	"V main(uint i : SV_VertexID) { V o; o.t = float2((i << 1) & 2, i & 2); o.p = float4(o.t * float2(2, -2) + float2(-1, 1), 0, 1); return o; }\n";
+static const char *SHADER_PR_PS =
+	"Texture2D<float4> T : register(t0); SamplerState S : register(s0);\n"
+	"float4 main(float4 p : SV_Position, float2 t : TEXCOORD0) : SV_Target { return float4(T.SampleLevel(S, t, 0).rgb, 1); }\n";
+
+static LRESULT CALLBACK RomPrProc(HWND h, UINT m, WPARAM w, LPARAM l)
+{
+	if(m == WM_NCHITTEST) return HTTRANSPARENT;
+	if(m == WM_ERASEBKGND) return 1;
+	if(m == WM_PAINT) { ValidateRect(h, NULL); return 0; }
+	return DefWindowProcA(h, m, w, l);
+}
+
+static void PrEspera(UINT64 valor)
+{
+	if(s_prValla && s_prEvento && s_prValla->GetCompletedValue() < valor && SUCCEEDED(s_prValla->SetEventOnCompletion(valor, s_prEvento)))
+		WaitForSingleObject(s_prEvento, 5000);
+}
+
+static void PrSueltaBuferes()
+{
+	for(int i = 0; i < ROM_PR_CUADROS; ++i)
+		ROM_RELEASE(s_prBufer[i]);
+	ROM_RELEASE(s_prSinMsaa);
+}
+
+static bool PrTomaBuferes()
+{
+	for(int i = 0; i < ROM_PR_CUADROS; ++i)
+	{
+		if(FAILED(s_prCadena->GetBuffer(i, IID_PPV_ARGS(&s_prBufer[i]))))
+			return false;
+		D3D12_CPU_DESCRIPTOR_HANDLE h = s_prRtv->GetCPUDescriptorHandleForHeapStart();
+		h.ptr += (SIZE_T) i * s_prRtvPaso;
+		s_prDev->CreateRenderTargetView(s_prBufer[i], NULL, h);
+	}
+	return true;
+}
+
+static void RomPresenta_Suelta()
+{
+	PrEspera(s_prValor);
+	PrSueltaBuferes();
+	ROM_RELEASE(s_prPso);
+	ROM_RELEASE(s_prRaiz);
+	ROM_RELEASE(s_prRtv);
+	ROM_RELEASE(s_prSrv);
+	ROM_RELEASE(s_prLista);
+	for(int i = 0; i < ROM_PR_CUADROS; ++i)
+	{
+		ROM_RELEASE(s_prAlloc[i]);
+		s_prAllocValor[i] = 0;
+	}
+	ROM_RELEASE(s_prCadena);
+	ROM_RELEASE(s_prValla);
+	ROM_RELEASE(s_prCola);
+	ROM_RELEASE(s_prDev);
+	ROM_RELEASE(s_pr9);
+	if(s_prEvento) { CloseHandle(s_prEvento); s_prEvento = NULL; }
+	if(s_prVentana) { DestroyWindow(s_prVentana); s_prVentana = NULL; }
+	s_prW = s_prH = s_prVentW = s_prVentH = 0;
+	s_prValor = 0;
+}
+
+static bool PrFalla(const char *donde, HRESULT hr)
+{
+	Log("Cadena propia: fallo en %s (0x%08X). Se presenta con D3D9On12, como antes.", donde, (unsigned int) hr);
+	s_prFallo = true;
+	RomPresenta_Suelta();
+	return false;
+}
+
+static bool PrArranca(IUnknown *dev9, HWND padre, unsigned int w, unsigned int h)
+{
+	HRESULT hr = dev9->QueryInterface(__uuidof(IDirect3DDevice9On12), (void **) &s_pr9);
+	if(FAILED(hr) || s_pr9 == NULL) return PrFalla("IDirect3DDevice9On12", hr);
+	if(FAILED(hr = s_pr9->GetD3D12Device(IID_PPV_ARGS(&s_prDev)))) return PrFalla("GetD3D12Device", hr);
+
+	D3D12_COMMAND_QUEUE_DESC qd; memset(&qd, 0, sizeof(qd));
+	qd.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;
+	if(FAILED(hr = s_prDev->CreateCommandQueue(&qd, IID_PPV_ARGS(&s_prCola)))) return PrFalla("la cola", hr);
+
+	// Ventana hija que cubre la del juego: la del juego ya tiene la cadena de D3D9On12 y no admite otra
+	static bool clase = false;
+	if(!clase)
+	{
+		WNDCLASSA wc; memset(&wc, 0, sizeof(wc));
+		wc.lpfnWndProc = RomPrProc; wc.hInstance = GetModuleHandleA(NULL); wc.lpszClassName = "RomPantallaDX12";
+		RegisterClassA(&wc);
+		clase = true;
+	}
+	RECT rc; GetClientRect(padre, &rc);
+	s_prVentW = rc.right; s_prVentH = rc.bottom;
+	s_prPadre = padre;
+	s_prVentana = CreateWindowExA(WS_EX_NOPARENTNOTIFY, "RomPantallaDX12", "", WS_CHILD | WS_VISIBLE | WS_DISABLED, 0, 0, rc.right, rc.bottom, padre, NULL, GetModuleHandleA(NULL), NULL);
+	if(s_prVentana == NULL) return PrFalla("la ventana", HRESULT_FROM_WIN32(GetLastError()));
+
+	IDXGIFactory4 *fab = NULL;
+	if(FAILED(hr = CreateDXGIFactory1(IID_PPV_ARGS(&fab)))) return PrFalla("la fabrica DXGI", hr);
+	{
+		IDXGIFactory5 *f5 = NULL; BOOL si = FALSE;
+		if(SUCCEEDED(fab->QueryInterface(IID_PPV_ARGS(&f5))))
+		{
+			if(FAILED(f5->CheckFeatureSupport(DXGI_FEATURE_PRESENT_ALLOW_TEARING, &si, sizeof(si)))) si = FALSE;
+			f5->Release();
+		}
+		s_prRasgado = (si != FALSE);
+	}
+	DXGI_SWAP_CHAIN_DESC1 sd; memset(&sd, 0, sizeof(sd));
+	sd.Width = w; sd.Height = h;
+	sd.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+	sd.SampleDesc.Count = 1;
+	sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+	sd.BufferCount = ROM_PR_CUADROS;
+	sd.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+	sd.Scaling = DXGI_SCALING_STRETCH;
+	sd.Flags = s_prRasgado ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0;
+	IDXGISwapChain1 *sc = NULL;
+	hr = fab->CreateSwapChainForHwnd(s_prCola, s_prVentana, &sd, NULL, NULL, &sc);
+	if(SUCCEEDED(hr))
+	{
+		fab->MakeWindowAssociation(padre, DXGI_MWA_NO_WINDOW_CHANGES | DXGI_MWA_NO_ALT_ENTER);
+		fab->MakeWindowAssociation(s_prVentana, DXGI_MWA_NO_WINDOW_CHANGES | DXGI_MWA_NO_ALT_ENTER);
+		hr = sc->QueryInterface(IID_PPV_ARGS(&s_prCadena));
+		sc->Release();
+	}
+	fab->Release();
+	if(FAILED(hr)) return PrFalla("la cadena", hr);
+
+	D3D12_DESCRIPTOR_HEAP_DESC hd; memset(&hd, 0, sizeof(hd));
+	hd.NumDescriptors = ROM_PR_CUADROS; hd.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
+	if(FAILED(hr = s_prDev->CreateDescriptorHeap(&hd, IID_PPV_ARGS(&s_prRtv)))) return PrFalla("la tabla RTV", hr);
+	hd.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV; hd.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
+	if(FAILED(hr = s_prDev->CreateDescriptorHeap(&hd, IID_PPV_ARGS(&s_prSrv)))) return PrFalla("la tabla SRV", hr);
+	s_prRtvPaso = s_prDev->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+	s_prSrvPaso = s_prDev->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+
+	for(int i = 0; i < ROM_PR_CUADROS; ++i)
+		if(FAILED(hr = s_prDev->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&s_prAlloc[i])))) return PrFalla("las ordenes", hr);
+	if(FAILED(hr = s_prDev->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, s_prAlloc[0], NULL, IID_PPV_ARGS(&s_prLista)))) return PrFalla("la lista", hr);
+	s_prLista->Close();
+	if(FAILED(hr = s_prDev->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&s_prValla)))) return PrFalla("la valla", hr);
+	s_prEvento = CreateEventA(NULL, FALSE, FALSE, NULL);
+
+	// Sombreador que copia el cuadro (el formato del juego, B8G8R8X8, no se puede copiar directo a la cadena)
+	HMODULE compilador = LoadLibraryA("d3dcompiler_47.dll");
+	HMODULE d3d12 = GetModuleHandleA("d3d12.dll");
+	RomD3DCompileFn compilar = compilador ? (RomD3DCompileFn) GetProcAddress(compilador, "D3DCompile") : NULL;
+	RomSerializeRootFn serializar = d3d12 ? (RomSerializeRootFn) GetProcAddress(d3d12, "D3D12SerializeRootSignature") : NULL;
+	if(compilar == NULL || serializar == NULL) return PrFalla("d3dcompiler_47.dll", E_FAIL);
+
+	D3D12_DESCRIPTOR_RANGE rango; memset(&rango, 0, sizeof(rango));
+	rango.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV; rango.NumDescriptors = 1;
+	D3D12_ROOT_PARAMETER par; memset(&par, 0, sizeof(par));
+	par.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+	par.DescriptorTable.NumDescriptorRanges = 1; par.DescriptorTable.pDescriptorRanges = &rango;
+	par.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+	D3D12_STATIC_SAMPLER_DESC mu; memset(&mu, 0, sizeof(mu));
+	mu.Filter = D3D12_FILTER_MIN_MAG_LINEAR_MIP_POINT;
+	mu.AddressU = mu.AddressV = mu.AddressW = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
+	mu.ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS;
+	mu.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+	D3D12_ROOT_SIGNATURE_DESC rd; memset(&rd, 0, sizeof(rd));
+	rd.NumParameters = 1; rd.pParameters = &par; rd.NumStaticSamplers = 1; rd.pStaticSamplers = &mu;
+	ID3DBlob *blob = NULL, *errores = NULL;
+	hr = serializar(&rd, D3D_ROOT_SIGNATURE_VERSION_1, &blob, &errores);
+	if(SUCCEEDED(hr))
+		hr = s_prDev->CreateRootSignature(0, blob->GetBufferPointer(), blob->GetBufferSize(), IID_PPV_ARGS(&s_prRaiz));
+	ROM_RELEASE(blob);
+	ROM_RELEASE(errores);
+	if(FAILED(hr)) return PrFalla("la firma", hr);
+
+	ID3DBlob *vs = NULL, *ps = NULL;
+	if(!Compile(compilar, SHADER_PR_VS, "vs_5_0", &vs) || !Compile(compilar, SHADER_PR_PS, "ps_5_0", &ps))
+	{
+		ROM_RELEASE(vs);
+		return PrFalla("los sombreadores", E_FAIL);
+	}
+	D3D12_GRAPHICS_PIPELINE_STATE_DESC gd; memset(&gd, 0, sizeof(gd));
+	gd.pRootSignature = s_prRaiz;
+	gd.VS.pShaderBytecode = vs->GetBufferPointer(); gd.VS.BytecodeLength = vs->GetBufferSize();
+	gd.PS.pShaderBytecode = ps->GetBufferPointer(); gd.PS.BytecodeLength = ps->GetBufferSize();
+	gd.BlendState.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+	gd.SampleMask = 0xFFFFFFFF;
+	gd.RasterizerState.FillMode = D3D12_FILL_MODE_SOLID;
+	gd.RasterizerState.CullMode = D3D12_CULL_MODE_NONE;
+	gd.RasterizerState.DepthClipEnable = TRUE;
+	gd.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+	gd.NumRenderTargets = 1;
+	gd.RTVFormats[0] = DXGI_FORMAT_B8G8R8A8_UNORM;
+	gd.SampleDesc.Count = 1;
+	hr = s_prDev->CreateGraphicsPipelineState(&gd, IID_PPV_ARGS(&s_prPso));
+	ROM_RELEASE(vs);
+	ROM_RELEASE(ps);
+	if(FAILED(hr)) return PrFalla("el dibujo", hr);
+
+	if(!PrTomaBuferes()) return PrFalla("los buferes", E_FAIL);
+	s_prW = w; s_prH = h;
+	Log("Cadena propia de DirectX 12 lista: %u x %u, ventana %u x %u, sin espera %s.", w, h, s_prVentW, s_prVentH, s_prRasgado ? "si" : "no");
+	return true;
+}
+
+static void PrTr(ID3D12Resource *r, D3D12_RESOURCE_STATES antes, D3D12_RESOURCE_STATES despues)
+{
+	D3D12_RESOURCE_BARRIER b; memset(&b, 0, sizeof(b));
+	b.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+	b.Transition.pResource = r;
+	b.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+	b.Transition.StateBefore = antes;
+	b.Transition.StateAfter = despues;
+	s_prLista->ResourceBarrier(1, &b);
+}
+
+// dev9: IDirect3DDevice9; superficie: su back buffer; ventana: HWND del juego; espera: 1 = al ritmo del monitor.
+// Responde 1 si el cuadro ya quedo presentado.
+int RomDX12_Presenta(IUnknown *dev9, IUnknown *superficie, void *ventana, int espera)
+{
+	if(s_prFallo || !s_dx12Active || dev9 == NULL || superficie == NULL || ventana == NULL)
+		return 0;
+
+	IDirect3DSurface9 *sup = NULL;
+	if(FAILED(superficie->QueryInterface(__uuidof(IDirect3DSurface9), (void **) &sup)) || sup == NULL)
+		return 0;
+	D3DSURFACE_DESC d;
+	if(FAILED(sup->GetDesc(&d)) || d.Width == 0 || d.Height == 0) { sup->Release(); return 0; }
+
+	if(s_prCadena == NULL && !PrArranca(dev9, (HWND) ventana, d.Width, d.Height)) { sup->Release(); return 0; }
+
+	HRESULT hr;
+	if(s_prW != d.Width || s_prH != d.Height)
+	{
+		PrEspera(s_prValor);
+		PrSueltaBuferes();
+		hr = s_prCadena->ResizeBuffers(ROM_PR_CUADROS, d.Width, d.Height, DXGI_FORMAT_B8G8R8A8_UNORM, s_prRasgado ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0);
+		if(FAILED(hr) || !PrTomaBuferes()) { sup->Release(); PrFalla("el cambio de tamano", hr); return 0; }
+		s_prW = d.Width; s_prH = d.Height;
+		Log("Cadena propia: %u x %u.", s_prW, s_prH);
+	}
+	RECT rc; GetClientRect(s_prPadre, &rc);
+	if(rc.right > 0 && rc.bottom > 0 && ((unsigned int) rc.right != s_prVentW || (unsigned int) rc.bottom != s_prVentH))
+	{
+		s_prVentW = rc.right; s_prVentH = rc.bottom;
+		SetWindowPos(s_prVentana, HWND_TOP, 0, 0, rc.right, rc.bottom, SWP_NOACTIVATE | SWP_NOREDRAW);
+	}
+
+	unsigned int t = s_prTurno; s_prTurno = (s_prTurno + 1) % ROM_PR_CUADROS;
+	PrEspera(s_prAllocValor[t]);
+
+	ID3D12Resource *color = NULL;
+	hr = s_pr9->UnwrapUnderlyingResource(sup, s_prCola, IID_PPV_ARGS(&color));
+	if(FAILED(hr) || color == NULL) { sup->Release(); PrFalla("sacar el cuadro", hr); return 0; }
+	D3D12_RESOURCE_DESC cd = color->GetDesc();
+
+	s_prAlloc[t]->Reset();
+	s_prLista->Reset(s_prAlloc[t], s_prPso);
+
+	ID3D12Resource *fuente = color;
+	if(cd.SampleDesc.Count > 1)
+	{
+		if(s_prSinMsaa == NULL)
+		{
+			D3D12_HEAP_PROPERTIES hp; memset(&hp, 0, sizeof(hp)); hp.Type = D3D12_HEAP_TYPE_DEFAULT;
+			D3D12_RESOURCE_DESC td = cd;
+			td.SampleDesc.Count = 1; td.SampleDesc.Quality = 0; td.Alignment = 0; td.MipLevels = 1;
+			td.Flags = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
+			s_prDev->CreateCommittedResource(&hp, D3D12_HEAP_FLAG_NONE, &td, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, NULL, IID_PPV_ARGS(&s_prSinMsaa));
+		}
+		if(s_prSinMsaa)
+		{
+			PrTr(color, D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_RESOLVE_SOURCE);
+			PrTr(s_prSinMsaa, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RESOLVE_DEST);
+			s_prLista->ResolveSubresource(s_prSinMsaa, 0, color, 0, cd.Format);
+			PrTr(s_prSinMsaa, D3D12_RESOURCE_STATE_RESOLVE_DEST, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+			PrTr(color, D3D12_RESOURCE_STATE_RESOLVE_SOURCE, D3D12_RESOURCE_STATE_COMMON);
+			fuente = s_prSinMsaa;
+		}
+	}
+	else
+		PrTr(color, D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+
+	D3D12_CPU_DESCRIPTOR_HANDLE sc = s_prSrv->GetCPUDescriptorHandleForHeapStart(); sc.ptr += (SIZE_T) t * s_prSrvPaso;
+	D3D12_GPU_DESCRIPTOR_HANDLE sg = s_prSrv->GetGPUDescriptorHandleForHeapStart(); sg.ptr += (UINT64) t * s_prSrvPaso;
+	s_prDev->CreateShaderResourceView(fuente, NULL, sc);
+
+	UINT i = s_prCadena->GetCurrentBackBufferIndex();
+	D3D12_CPU_DESCRIPTOR_HANDLE rtv = s_prRtv->GetCPUDescriptorHandleForHeapStart(); rtv.ptr += (SIZE_T) i * s_prRtvPaso;
+	PrTr(s_prBufer[i], D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
+	D3D12_VIEWPORT vp = { 0.0f, 0.0f, (float) s_prW, (float) s_prH, 0.0f, 1.0f };
+	D3D12_RECT re = { 0, 0, (LONG) s_prW, (LONG) s_prH };
+	ID3D12DescriptorHeap *tablas[1] = { s_prSrv };
+	s_prLista->SetDescriptorHeaps(1, tablas);
+	s_prLista->SetGraphicsRootSignature(s_prRaiz);
+	s_prLista->SetGraphicsRootDescriptorTable(0, sg);
+	s_prLista->RSSetViewports(1, &vp);
+	s_prLista->RSSetScissorRects(1, &re);
+	s_prLista->OMSetRenderTargets(1, &rtv, FALSE, NULL);
+	s_prLista->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	s_prLista->DrawInstanced(3, 1, 0, 0);
+	PrTr(s_prBufer[i], D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
+	if(fuente == color)
+		PrTr(color, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_COMMON);
+	s_prLista->Close();
+
+	ID3D12CommandList *listas[1] = { s_prLista };
+	s_prCola->ExecuteCommandLists(1, listas);
+	s_prCola->Signal(s_prValla, ++s_prValor);
+	UINT64 valor = s_prValor;
+	s_pr9->ReturnUnderlyingResource(sup, 1, &valor, &s_prValla);
+	color->Release();
+	sup->Release();
+
+	hr = s_prCadena->Present(espera ? 1 : 0, (!espera && s_prRasgado) ? DXGI_PRESENT_ALLOW_TEARING : 0);
+	s_prCola->Signal(s_prValla, ++s_prValor);
+	s_prAllocValor[t] = s_prValor;
+	if(FAILED(hr))
+	{
+		Log("Cadena propia: Present respondio 0x%08X, dispositivo 0x%08X.", (unsigned int) hr, (unsigned int) s_prDev->GetDeviceRemovedReason());
+		PrFalla("Present", hr);
+		return 0;
+	}
+	return 1;
+}
+
+void RomDX12_PresentaEspera()
+{
+	PrEspera(s_prValor);
+}
+
+void RomDX12_PresentaSuelta()
+{
+	RomPresenta_Suelta();
 }

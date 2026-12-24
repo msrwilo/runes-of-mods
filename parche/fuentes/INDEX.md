@@ -46,12 +46,59 @@
 - `Libraries\Rune Engine\Rune\Scene\Terrain\RuWorld_EntitySystem.cpp`
 - `Libraries\Rune Engine\Rune\Symphony\RuSymphony_Base.cpp`
 - `Libraries\Rune Engine\Tools\filepackage\cFilePackage.cpp`
+- `Libraries\Tools\tools\createdump\CreateDump.cpp`
+- `Libraries\Tools\tools\lua\myvm\lua_vmclass.cpp`
+- `Libraries\Tools\tools\objectdatafile\ObjectDataBaseFile.h`
 - `Libraries\Union\AllOnlinePlayerInfo\AllOnlinePlayerInfo.h`
+- `Libraries\Union\NetWaker\GSrvNetWake.cpp`
+- `Libraries\Union\RoleData\ObjectDataClass.cpp`
+- `Libraries\Union\RoleData\ObjectDataClass.h`
+- `Libraries\Union\RoleData\RD_Normal.cxx`
+- `Libraries\Union\RoleData\RD_Setting.cxx`
+- `Libraries\Union\RoleData\RD_Utility.cxx`
+- `Libraries\Union\RoleData\RD_ValueCal.cxx`
 - `Libraries\Union\RoleData\RoleBaseDef.h`
+- `Server\MasterServer\NetWalker_Member\Net_Login\NetSrv_Master_Login_Child.cpp`
 - `Server\NetGameServer\MainProc\Global.cpp`
+- `Server\NetGameServer\MainProc\KeyBoardCmd.cpp`
+- `Server\NetGameServer\MainProc\LuaPlot\LuaPlot_Hsiang.cpp`
+- `Server\NetGameServer\MainProc\MagicProc\MagicProcess.cpp`
+- `Server\NetGameServer\NetWalker_Member\Net_BattleGround\NetSrv_BattleGround.cpp`
+- `Server\NetGameServer\NetWalker_Member\Net_BattleGround\NetSrv_BattleGround_Child.cpp`
+- `Server\NetGameServer\NetWalker_Member\Net_CliConnect\NetSrv_CliConnect.cpp`
+- `Server\NetGameServer\NetWalker_Member\Net_CliConnect\NetSrv_CliConnectChild.cpp`
+- `Server\NetGameServer\NetWalker_Member\Net_DCBase\Net_DCBase.cpp`
+- `Server\NetGameServer\NetWalker_Member\Net_GuildHouses\NetSrv_GuildHousesChild.cpp`
+- `Server\NetGameServer\NetWalker_Member\Net_Houses\NetSrv_HousesChild.cpp`
 - `Server\NetGameServer\NetWalker_Member\Net_Magic\NetSrv_MagicChild.cpp`
+- `Server\NetGameServer\NetWalker_Member\Net_Mail\NetSrv_MailChild.cpp`
 - `Server\NetGameServer\NetWalker_Member\Net_Move\NetSrv_MoveChild.cpp`
 - `Server\NetGameServer\NetWalker_Member\Net_PartitionBase\NetSrv_PartBaseChild.cpp`
+- `Server\NetGameServer\NetWalker_Member\net_InstanceReset\NetSrv_InstanceChild.cpp`
+- `Server\NetGameServer\NetWalker_Member\net_other\NetSrv_OtherChild.cpp`
+- `Server\NetGameServer\NetWalker_Member\net_teleport\NetSrv_Teleport.cpp`
+- `Server\NetGameServer\NetWalker_Member\net_teleport\NetSrv_TeleportChild.cpp`
+
+## Fixes on the merged tree (`mezcla/`, see README)
+- `Libraries\Rune Engine\Rune\Scene\Terrain\RomTecho.h` (new, whole)
+- `Client\Ispania_English\Interface\GM\GM_ObjEdit.cpp`
+- `Client\Ispania_English\Interface\SkillBook\UI_SkillBook.cpp`
+- `Client\Ispania_English\mainproc\GameMain.cpp`
+- `Client\Ispania_English\netwaker_member\net_magic\NetCli_MagicChild.cpp`
+- `Libraries\Rune Engine\Rune\Direct3D\Engine\RuEngineD3D.cpp`
+- `Libraries\Rune Engine\Rune\Direct3D\Shader\SM20EZ\RomLuz.h`
+- `Libraries\Rune Engine\Rune\Renderer\RendererNode\RomSombra.h`
+- `Libraries\Rune Engine\Rune\Renderer\RendererNode\RuRendererNode_RenderContext.cpp`
+- `Libraries\Rune Engine\Rune\Scene\Terrain\RomTecho.h`
+- `Libraries\Union\RoleData\ObjectDataClass.cpp`
+- `Libraries\Union\RoleData\RD_Check.cxx`
+- `Libraries\Union\RoleData\RD_Normal.cxx`
+- `Libraries\Union\RoleData\RD_Setting.cxx`
+- `Libraries\Union\RoleData\RD_Utility.cxx`
+- `Libraries\Union\RoleData\RD_ValueCal.cxx`
+- `Server\NetGameServer\MainProc\MagicProc\MagicProcess.cpp`
+- `Server\NetGameServer\NetWalker_Member\Net_Magic\NetSrv_Magic.cpp`
+- `Server\NetGameServer\NetWalker_Member\Net_Magic\NetSrv_MagicChild.cpp`
 
 ## Not published (NVIDIA NGX SDK files: get them from NVIDIA)
 - `SDK\nvngx\LICENSE.txt`

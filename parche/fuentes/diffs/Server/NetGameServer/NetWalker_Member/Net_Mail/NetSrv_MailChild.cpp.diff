@@ -1,0 +1,25 @@
+--- a/Server/NetGameServer/NetWalker_Member/Net_Mail/NetSrv_MailChild.cpp
++++ b/Server/NetGameServer/NetWalker_Member/Net_Mail/NetSrv_MailChild.cpp
+@@ -32,12 +32,13 @@
+     
+ }
+ //-----------------------------------------------------------------
++bool RoM_IsArenaCopy();	// Runes Of Mods (2026-12-23): sin correo dentro de una arena que presta el equipo
+ void NetSrv_MailChild::RC_SendMail	( BaseItemObject* OwnerObj , MailBaseInfoStruct& MailBaseInfo , int ItemPos[10] , char* Content , char* Password )
+ {
+ 
+ 	RoleDataEx* Owner = OwnerObj->Role();
+ 
+-	if( Ini()->IsBattleWorld == true )
++	if( Ini()->IsBattleWorld == true || RoM_IsArenaCopy() )
+ 	{
+ 		SC_CloseMail( Owner->GUID() );
+ 		return;
+@@ -335,6 +336,7 @@
+ 	RoleDataEx* Owner = OwnerObj->Role();
+ 
+ 	if(		Ini()->IsBattleWorld == true
++		||	RoM_IsArenaCopy()
+ 		||	Owner->TempData.Sys.OnChangeWorld == true	
+ 		||	Owner->TempData.Sys.OnChangeZone == true	)
+ 	{

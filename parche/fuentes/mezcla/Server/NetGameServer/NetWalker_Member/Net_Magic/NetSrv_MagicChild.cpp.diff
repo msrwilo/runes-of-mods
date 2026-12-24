@@ -1,0 +1,34 @@
+--- a/Server/NetGameServer/NetWalker_Member/Net_Magic/NetSrv_MagicChild.cpp
++++ b/Server/NetGameServer/NetWalker_Member/Net_Magic/NetSrv_MagicChild.cpp
+@@ -61,13 +61,14 @@
+     // Sentinel -631 must NEVER be used as a legacy array index.
+     if (MagicPos == -631)
+     {
+-        if (Owner->BaseData.Voc != EM_Vocation_GameMaster) return;
++        if (!GMTAB_ACTIVO(Owner)) return;	// ROMGM: clase GM y permiso de GM
+         if (Owner->TempData.Attr.Effect.DisableJobSkill != false) return;
+         if (!RoMGM::GMFullSkillLookup631(MagicID, &MagicLv)) return;
+         int maxedGMLevel = 0;
+         if (RoMGM_GetMaxedExtraSkillLevel(Owner->Base.DBID,
+                 (int)Owner->BaseData.Voc, MagicID, maxedGMLevel))
+             MagicLv = maxedGMLevel;
++        if (MagicLv > Owner->Level()) MagicLv = Owner->Level();	// ROMGM
+     }
+     else if( MagicPos == -1 )
+ 	{
+@@ -185,13 +186,14 @@
+     // Sentinel -631 must NEVER be used as a legacy array index.
+     if (MagicPos == -631)
+     {
+-        if (Owner->BaseData.Voc != EM_Vocation_GameMaster) return;
++        if (!GMTAB_ACTIVO(Owner)) return;	// ROMGM: clase GM y permiso de GM
+         if (Owner->TempData.Attr.Effect.DisableJobSkill != false) return;
+         if (!RoMGM::GMFullSkillLookup631(MagicID, &MagicLv)) return;
+         int maxedGMLevel = 0;
+         if (RoMGM_GetMaxedExtraSkillLevel(Owner->Base.DBID,
+                 (int)Owner->BaseData.Voc, MagicID, maxedGMLevel))
+             MagicLv = maxedGMLevel;
++        if (MagicLv > Owner->Level()) MagicLv = Owner->Level();	// ROMGM
+     }
+     else if( MagicPos == -1 )
+ 	{

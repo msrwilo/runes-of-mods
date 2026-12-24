@@ -1,0 +1,30 @@
+--- a/Client/Ispania_English/netwaker_member/net_magic/NetCli_MagicChild.cpp
++++ b/Client/Ispania_English/netwaker_member/net_magic/NetCli_MagicChild.cpp
+@@ -14,6 +14,11 @@
+ #include "../net_party/NetCli_PartyChild.h"
+ #include "../net_move/NetCli_MoveChild.h"
+ #include "../../Interface/WorldFrames/CombatMeter.h"
++// ROMGM2: enfriamiento propio por habilidad para la clase Game Master (RD_Setting.cxx)
++bool RoMGM_CdPropio( RoleDataEx* R , GameObjDbStructEx* Magic );
++void RoMGM_CdPon( RoleDataEx* R , int MagicID , int Decimas );
++static void RoMGM_CdAnota( RoleDataEx* R , GameObjDbStructEx* Magic , int Decimas ) { if( RoMGM_CdPropio( R , Magic ) ) RoMGM_CdPon( R , Magic->GUID , Decimas ); }
++void RoMGM_CdBorra( RoleDataEx* R );
+ 
+ //#define DEBUG_MAGIC							1
+ 
+@@ -508,6 +513,7 @@
+ 	}
+ 	if ( itemDB )
+ 	{		
++		RoMGM_CdAnota( RoleData() , (GameObjDbStructEx*)itemDB , Coldown_Normal );	// ROMGM2
+ 		if ( RoleData()->SetMagicColdown(itemDB->MagicCol.Coldown.Class, itemDB->MagicCol.Coldown.Type, Coldown_Normal , Coldown_All ) )
+ 		{
+ 			g_pActionFrame->UpdateCooldown(itemDB->MagicCol.Coldown.Class, itemDB->MagicCol.Coldown.Type);
+@@ -1272,6 +1278,7 @@
+ void NetCli_MagicChild::R_ResetColdown		  ( ResetColdownTypeENUM Type )
+ { 
+ 	RoleDataEx* Owner = CNetGlobal::RoleData();
++	if( Type != EM_ResetColdownType_EQ && Type != EM_ResetColdownType_Item ) RoMGM_CdBorra( Owner );	// ROMGM2
+ 	switch( Type )
+ 	{
+ 	case EM_ResetColdownType_All:

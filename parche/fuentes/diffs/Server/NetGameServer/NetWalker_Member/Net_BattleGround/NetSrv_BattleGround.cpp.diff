@@ -1,0 +1,20 @@
+--- a/Server/NetGameServer/NetWalker_Member/Net_BattleGround/NetSrv_BattleGround.cpp
++++ b/Server/NetGameServer/NetWalker_Member/Net_BattleGround/NetSrv_BattleGround.cpp
+@@ -1,5 +1,7 @@
+ #include "./NetSrv_BattleGround.h"
+ #include "../Net_ServerList/Net_ServerList_Child.h"
++// Runes Of Mods (2026-12-23, todas las zonas): contesta por el campo de batalla apagado.
++bool RoM_ReplyOffBG( int ZoneID , int ClientDBID );
+ 
+ 
+ //#define Register_LuaFunc_NetSrv_Script
+@@ -379,7 +381,8 @@
+ 
+ 	Packet.iDBID		= iClientDBID;
+ 
+-	SendToLocal( iZoneID, sizeof(Packet), &Packet );
++	if( RoM_ReplyOffBG( iZoneID , iClientDBID ) == false )
++		SendToLocal( iZoneID, sizeof(Packet), &Packet );
+ }
+ //-------------------------------------------------------------------
+ void CNetSrv_BattleGround::SZ_ChangeZoneToBattleGround( int iWorldID, int iWorldZoneID, int iZoneID, int iClientDBID, int iRoomID, float X, float Y, float Z, float Dir )

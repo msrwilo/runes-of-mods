@@ -1,0 +1,11 @@
+--- a/Libraries/Rune Engine/Rune/Renderer/RendererNode/RuRendererNode_RenderContext.cpp
++++ b/Libraries/Rune Engine/Rune/Renderer/RendererNode/RuRendererNode_RenderContext.cpp
+@@ -2368,7 +2368,7 @@
+ static int s_romCuevaObj = 0;
+ void RomCueva_Zona(int zona)
+ {
+-	static const int cuevas[] = { 101,102,103,104,106,107,108,110,114,115,116,117,118,119,120,122,127,129,130,134,137,139,142,147,149,151,155,158,161,164,167,190,191,194,201,212,250,251,252 };
++	static const int cuevas[] = { 80,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,187,188,189,190,191,192,193,194,196,197,198,199,200,201,202,203,204,205,206,207,209,211,212,250,251,252,359 };	// ROMTECHO2: con las versiones Facil y Dificil, que usan el mismo mapa
+ 	s_romCuevaObj = 0;
+ 	s_romZona = zona;
+ 	for (int i = 0; i < (int) (sizeof(cuevas) / sizeof(cuevas[0])); ++i) if (cuevas[i] == zona) s_romCuevaObj = 1;

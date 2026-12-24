@@ -1,0 +1,21 @@
+--- a/Server/NetGameServer/MainProc/KeyBoardCmd.cpp
++++ b/Server/NetGameServer/MainProc/KeyBoardCmd.cpp
+@@ -4,6 +4,8 @@
+ #include "../NetWalker_Member/NetWakerGSrvInc.h"
+ #include "RemotetableInput/RemotableInput.h"
+ #include "GMCommand.h"
++// Runes Of Mods (2026-12-23, todas las zonas): cola del campo de batalla.
++int RoM_BGWaiting();
+ 
+ 
+ //----------------------------------------------------------------------------------------
+@@ -441,6 +443,9 @@
+ bool KeyBoardCmd::Census()
+ {
+ 	unsigned int	NumPlayer	= BaseItemObject::PlayerCount();
++	// Runes Of Mods (2026-12-23, todas las zonas): con gente en la cola el campo de batalla no esta vacio.
++	if( NumPlayer == 0 && RoM_BGWaiting() > 0 )
++		NumPlayer = 1;
+ 	
+ 	PrintToController(false,  "Zone Census {79CC1671-A46D-478a-9497-4933581B5B03},%d\n", NumPlayer );
+ 	PrintToController(false,  "Add Input Command {79CC1671-A46D-478a-9497-4933581B5B03},SEND_MSG_TO_ZONE,SEND_MSG_TO_ZONE\n" );

@@ -1,0 +1,87 @@
+--- a/Libraries/Union/RoleData/ObjectDataClass.cpp
++++ b/Libraries/Union/RoleData/ObjectDataClass.cpp
+@@ -3638,6 +3638,12 @@
+     static std::vector<JobSkillBaseStruct> catalog;
+     return catalog;
+ }
++// ROMGM: todas las habilidades de clase por ID, con su nivel maximo. El nombre depende del idioma y no sirve para decidir en el servidor.
++static std::map<int, int>& RoMGM_Niveles()
++{
++    static std::map<int, int> niveles;
++    return niveles;
++}
+ const std::vector<JobSkillBaseStruct>& RoMGM::GMFullSkillCatalog631()
+ {
+     return RoMGM_GMFullSkillData631();
+@@ -3646,14 +3652,10 @@
+ bool RoMGM::GMFullSkillLookup631(int magicId, int* recommendedLevel)
+ {
+     if (magicId <= 0) return false;
+-    const std::vector<JobSkillBaseStruct>& catalog = GMFullSkillCatalog631();
+-    for (std::size_t i = 0; i < catalog.size(); ++i) {
+-        if (catalog[i].MagicID == magicId) {
+-            if (recommendedLevel) *recommendedLevel = 1;
+-            return true;
+-        }
+-    }
+-    return false;
++    std::map<int, int>::const_iterator it = RoMGM_Niveles().find(magicId);	// ROMGM
++    if (it == RoMGM_Niveles().end()) return false;
++    if (recommendedLevel) *recommendedLevel = it->second;
++    return true;
+ }
+ 
+ // ROM_GM_FULL_CATALOG631_STAGE4_API_END
+@@ -3722,7 +3724,7 @@
+ 	// This first version keeps the original ABI intact.
+ 	// ----------------------------------------------------------------------
+ 	GameObjDbStructEx* GmLearn = GetObj(Def_ObjectClass_LearnMagic + EM_Vocation_GameMaster);
+-	if (GmLearn != NULL && GmLearn->IsLearnMagic())
++	if (false && GmLearn != NULL && GmLearn->IsLearnMagic())	// ROMGM: la tabla propia del GM no se toca; lo demas va por el catalogo
+ 	{
+ 		JobSkillBaseStruct GigaSkills[_MAX_SPSkill_COUNT_ + _MAX_NormalSkill_COUNT_];
+ 		int GigaCount = 0;
+@@ -3933,6 +3935,8 @@
+     // Build a read-only catalog beyond the 250-slot character array.
+     // Legacy skill arrays and SaveLvPos remain unchanged.
+     RoMGM_GMFullSkillData631().clear();
++    RoMGM_Niveles().clear();	// ROMGM
++    std::map<std::string, std::size_t> vistas;	// nombre -> posicion en el catalogo
+     {
+         std::set<std::string> seenNames;
+         std::set<int> seenIDs;
+@@ -3947,20 +3951,31 @@
+                     if (id <= 0 || seenIDs.find(id) != seenIDs.end()) continue;
+                     GameObjDbStructEx* magic = GetObj(id);
+                     if (!magic || !magic->IsMagicCollect() || magic->MagicCol.EffectType == EM_Magic_Eq || magic->MagicCol.PetSkillType != -1) continue;
++                    RoMGM_Niveles()[id] = magic->MagicCol.MaxSkillLv > 0 ? (int)magic->MagicCol.MaxSkillLv : 1;	// ROMGM
+                     const char* name = magic->GetName();
+                     // Match the historical audit's deduplication by visible name.
+                     std::string key;
+                     if (name && name[0]) key = std::string("name:") + name;
+                     else { char idText[40]; sprintf_s(idText, sizeof(idText), "id:%d", id); key = idText; }
+-                    if (!seenNames.insert(key).second) continue;
++                    if (!seenNames.insert(key).second)
++                    {
++                        // ROMGM: mismo nombre = otro rango de la misma; se queda el que se aprende a mayor nivel
++                        std::map<std::string, std::size_t>::iterator v = vistas.find(key);
++                        if (v == vistas.end() || entries[k].LearnLV <= RoMGM_GMFullSkillData631()[v->second].NeedMagicLv[1]) continue;
++                        JobSkillBaseStruct& w = RoMGM_GMFullSkillData631()[v->second];
++                        const int lv = entries[k].LearnLV;
++                        w = entries[k]; w.LearnLV = 1; w.KeyItemID = 0; w.NeedMagicID[0] = w.NeedMagicID[1] = 0; w.NeedMagicLv[0] = 0; w.NeedMagicLv[1] = lv;
++                        seenIDs.insert(id);
++                        continue;
++                    }
+                     seenIDs.insert(id);
+                     JobSkillBaseStruct skill = entries[k];
+                     skill.LearnLV = 1;
+                     skill.KeyItemID = 0;
+                     skill.NeedMagicID[0] = skill.NeedMagicID[1] = 0;
+-                    skill.NeedMagicLv[0] = skill.NeedMagicLv[1] = 0;
++                    skill.NeedMagicLv[0] = 0; skill.NeedMagicLv[1] = entries[k].LearnLV;	// ROMGM: aqui guarda el nivel de aprendizaje (nadie mas lo lee)
+                     // Do not fabricate a legacy slot index for extension skills.
+-                    if (RoMGM_GMFullSkillData631().size() < 631u) RoMGM_GMFullSkillData631().push_back(skill);
++                    { vistas[key] = RoMGM_GMFullSkillData631().size(); RoMGM_GMFullSkillData631().push_back(skill); }	// ROMGM: sin tope
+                 }
+             }
+         }

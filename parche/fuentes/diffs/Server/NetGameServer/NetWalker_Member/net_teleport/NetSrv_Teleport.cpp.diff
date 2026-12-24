@@ -1,0 +1,19 @@
+--- a/Server/NetGameServer/NetWalker_Member/net_teleport/NetSrv_Teleport.cpp
++++ b/Server/NetGameServer/NetWalker_Member/net_teleport/NetSrv_Teleport.cpp
+@@ -1,5 +1,7 @@
+ #include "../NetWakerGSrvInc.h"
+ #include "NetSrv_Teleport.h"
++// Runes Of Mods (2026-12-23, todas las zonas): pide la zona apagada y manda el mensaje cuando abra.
++bool RoM_SendToLocalWait( int ZoneID , int Size , const void* Data , int GItemID );
+ //-------------------------------------------------------------------
+ NetSrv_Teleport*    NetSrv_Teleport::This         = NULL;
+ 
+@@ -135,6 +137,7 @@
+ 
+ 	Send.Name = Name;
+ 
+-	Global::SendToLocal( ToZone , sizeof(Send) , &Send );
++	// Runes Of Mods (2026-12-23, todas las zonas): el de regreso se crea cuando abra la zona destino.
++	RoM_SendToLocalWait( ToZone , sizeof(Send) , &Send , 0 );
+ 
+ }

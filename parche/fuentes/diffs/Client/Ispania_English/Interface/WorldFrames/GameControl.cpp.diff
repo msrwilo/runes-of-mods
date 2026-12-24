@@ -14,11 +14,11 @@
  int LuaFunc_GetLanguage					(lua_State* L);
  int LuaFunc_GetLocation					(lua_State* L);
 @@ -124,6 +126,7 @@
- int LuaFunc_GetCameraPosition			(lua_State* L);			// ï¿½ï¿½ï¿½Yï¿½ï¿½ï¿½Ê³Ñ©ï¿½É¶ï¿½
- int LuaFunc_GetTargetCamera				(lua_State* L);			// ï¿½ï¿½ï¿½Yï¿½ï¿½ï¿½Ê³Ñ©ï¿½É¶ï¿½
- int LuaFunc_GetCameraUpVector			(lua_State* L);			// ï¿½ï¿½ï¿½Yï¿½ï¿½ï¿½Ê³Ñ©ï¿½É¶ï¿½
+ int LuaFunc_GetCameraPosition			(lua_State* L);			// ÃèÀY²¾°Ê³Ñ©ó®É¶¡
+ int LuaFunc_GetTargetCamera				(lua_State* L);			// ÃèÀY²¾°Ê³Ñ©ó®É¶¡
+ int LuaFunc_GetCameraUpVector			(lua_State* L);			// ÃèÀY²¾°Ê³Ñ©ó®É¶¡
 +int LuaFunc_ROM_CamaraGira(lua_State* L);
- int LuaFunc_RotateCamera				(lua_State* L);			// ï¿½ï¿½ï¿½Yï¿½ï¿½ï¿½Ê³Ñ©ï¿½É¶ï¿½
+ int LuaFunc_RotateCamera				(lua_State* L);			// ÃèÀY²¾°Ê³Ñ©ó®É¶¡
  
  // Reset UI
 @@ -387,6 +390,7 @@

@@ -1,0 +1,15 @@
+--- a/Libraries/Union/RoleData/RD_Utility.cxx
++++ b/Libraries/Union/RoleData/RD_Utility.cxx
+@@ -584,6 +584,12 @@
+ 				return __min( float( Level_Sub() ) , PlayerBaseData->AbilityList[TempData.Attr.Voc_Sub].NormalSkill[i] );
+ 		}
+ 	}
++	// GMTAB-punto: habilidades de la pestana Game Master
++	for ( int i = 0; i < GMTAB_SLOTS; i++ )
++	{
++		if ( magicID != 0 && PlayerTempData->Skill.LuaSkill[i] == magicID )
++			return (float)GetMagicLv( GMTAB_POS + i );
++	}
+ 	if ( BaseData.TitleID != 0 )
+ 	{
+ 		GameObjDbStruct* objDB = St_GetObjDB(BaseData.TitleID);

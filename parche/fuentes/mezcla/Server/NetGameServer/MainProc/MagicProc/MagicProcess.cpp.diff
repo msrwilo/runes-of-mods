@@ -1,0 +1,29 @@
+--- a/Server/NetGameServer/MainProc/MagicProc/MagicProcess.cpp
++++ b/Server/NetGameServer/MainProc/MagicProc/MagicProcess.cpp
+@@ -2,6 +2,10 @@
+ #include "MagicProcess.h"
+ #include "../../NetWalker_Member/NetWakerGSrvInc.h"
+ #include "../Combo/SkillComboClass.h"
++// ROMGM2: enfriamiento propio por habilidad para la clase Game Master (RD_Setting.cxx)
++bool RoMGM_CdPropio( RoleDataEx* R , GameObjDbStructEx* Magic );
++void RoMGM_CdPon( RoleDataEx* R , int MagicID , int Decimas );
++static void RoMGM_CdAnota( RoleDataEx* R , GameObjDbStructEx* Magic , int Decimas ) { if( RoMGM_CdPropio( R , Magic ) ) RoMGM_CdPon( R , Magic->GUID , Decimas ); }
+ // Runes Of Mods (2026-12-23): como GetParallelZoneID, pero si la zona esta apagada y existe da su numero para que ChangeZone la pida.
+ int RoM_GetZoneToGo( RoleDataEx* Who , int ZoneID , int ParallelID );
+ 
+@@ -2192,6 +2196,7 @@
+ 
+ 				Owner->DelUseItem();
+ 				Owner->SetMagicColdown( OrgDB->MagicCol.Coldown.Class , OrgDB->MagicCol.Coldown.Type , ColdownTime , AllColdownTime );
++				RoMGM_CdAnota( Owner , OrgDB , ColdownTime );	// ROMGM2
+ 				NetSrv_MagicChild::S_MagicEnd( Owner->GUID() , OrgDB->GUID , ColdownTime , AllColdownTime );
+ 
+ 				Owner->TempData.Move.AddeDelay += int( OrgDB->MagicCol.MoveDelayTime*10);
+@@ -2255,6 +2260,7 @@
+ 
+ 				Owner->DelUseItem();
+ 				Owner->SetMagicColdown( OrgDB->MagicCol.Coldown.Class , OrgDB->MagicCol.Coldown.Type , ColdownTime , AllColdownTime );
++				RoMGM_CdAnota( Owner , OrgDB , ColdownTime );	// ROMGM2
+ 				NetSrv_MagicChild::S_MagicEnd( Owner->GUID() , OrgDB->GUID , ColdownTime , AllColdownTime );	// COOLDOWN_V2: send what the server uses (weapon speed included)
+ 
+ 				if( OrgDB->MagicCol.IsStopAttack != false )

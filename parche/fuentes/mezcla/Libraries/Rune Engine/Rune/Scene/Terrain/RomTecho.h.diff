@@ -1,0 +1,68 @@
+--- a/Libraries/Rune Engine/Rune/Scene/Terrain/RomTecho.h
++++ b/Libraries/Rune Engine/Rune/Scene/Terrain/RomTecho.h
+@@ -69,6 +69,65 @@
+ 	}
+ 	// Con todo medido se repasan 2 por cuadro: los edificios pueden terminar de cargar despues
+ 	for (int n = 0; n < 2 && quedan > 0; ++n, --quedan) { mide(s_orden[s_turno]); s_turno = (s_turno + 1) % NN; }
++	// ROMTECHO2: la malla gruesa, por tiempo: hasta 1.5 ms por cuadro mientras falte algo por medir y 0.2 ms de repaso
++	{
++		enum { M = ROM_TECHO2_LADO, MM = M * M };
++		static Paso s_orden2[MM];
++		static int s_x2[MM], s_z2[MM], s_turno2 = 0, s_desde = 0, s_cx2 = 0x7FFFFFFF, s_cz2 = 0;
++		static bool s_listo2 = false;
++		static CRuOptimalTerrain *s_terreno2 = NULL;
++		if (!s_listo2)
++		{
++			s_listo2 = true;
++			int n = 0;
++			for (int z = 0; z < M; ++z) for (int x = 0; x < M; ++x) { s_orden2[n].x = x - M / 2; s_orden2[n].z = z - M / 2; ++n; }
++			std::sort(s_orden2, s_orden2 + MM, [](const Paso &a, const Paso &b) { return a.x * a.x + a.z * a.z < b.x * b.x + b.z * b.z; });
++		}
++		const int cx2 = (int) floorf(c.x / ROM_TECHO2_CELDA), cz2 = (int) floorf(c.z / ROM_TECHO2_CELDA);
++		if (terreno != s_terreno2 || s_cx2 == 0x7FFFFFFF || abs(cx2 - s_cx2) >= M || abs(cz2 - s_cz2) >= M)
++		{
++			for (int i = 0; i < MM; ++i) { s_x2[i] = s_z2[i] = 0x7FFFFFFF; g_romTecho.lejos[i] = ROM_TECHO_NADA; }
++			s_terreno2 = terreno;
++			s_turno2 = 0;
++			s_cx2 = 0x7FFFFFFF;
++		}
++		if (cx2 != s_cx2 || cz2 != s_cz2) { s_cx2 = cx2; s_cz2 = cz2; s_desde = 0; }
++		auto mide2 = [&](const Paso &p, bool siempre) -> bool
++		{
++			int x = cx2 + p.x, z = cz2 + p.z;
++			int i = (((x % M) + M) % M) + (((z % M) + M) % M) * M;
++			if (!siempre && s_x2[i] == x && s_z2[i] == z) return false;
++			CRuCollisionQuery_Segment_Nearest q;
++			q.m_worldTransform = &identidad;
++			q.m_invWorldTransform = &identidad;
++			q.m_ignoreBackface = FALSE;
++			q.m_exclusionMask = RuWorld::ruTRIFLAGS_EXTENTMARKER | RuWorld::ruTRIFLAGS_FOLIAGE;
++			float px = (x + 0.5f) * ROM_TECHO2_CELDA, pz = (z + 0.5f) * ROM_TECHO2_CELDA;
++			q.m_colSegment.SetFromPoints(CRuVector3(px, c.y + 1200.0f, pz), CRuVector3(px, c.y - 1600.0f, pz));
++			terreno->QueryCollision(&q);
++			g_romTecho.lejos[i] = q.m_positiveHit ? q.m_collisionPoint.y : ROM_TECHO_NADA;
++			s_x2[i] = x; s_z2[i] = z;
++			++g_romTecho.version;
++			return true;
++		};
++		LARGE_INTEGER fr, t0, t1;
++		QueryPerformanceFrequency(&fr);
++		QueryPerformanceCounter(&t0);
++		const bool falta = s_desde < MM;
++		const double tope = (falta ? 0.0015 : 0.0002) * (double) fr.QuadPart;
++		for (int n = 0; n < 400; ++n)
++		{
++			if (falta)
++			{
++				while (s_desde < MM && !mide2(s_orden2[s_desde], false)) ++s_desde;
++				if (s_desde >= MM) break;
++				++s_desde;
++			}
++			else { mide2(s_orden2[s_turno2], true); s_turno2 = (s_turno2 + 1) % MM; }
++			QueryPerformanceCounter(&t1);
++			if ((double) (t1.QuadPart - t0.QuadPart) > tope) break;
++		}
++	}
+ 	g_romTecho.activo = 1;
+ 
+ 	// Diagnostico: con la variable de ambiente ROM_TECHO_LOG, cada 5 s anota todo lo que cruza la columna de la camara

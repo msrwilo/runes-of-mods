@@ -1,0 +1,76 @@
+--- a/Libraries/Union/RoleData/RD_Check.cxx
++++ b/Libraries/Union/RoleData/RD_Check.cxx
+@@ -974,7 +974,12 @@
+ 	}
+ 
+ 	//檢查Coldown
+-	if( CheckMagicColdown( Magic->MagicCol.Coldown.Class , Magic->MagicCol.Coldown.Type ) == false )
++	// ROMGM2: el Game Master junta todas las clases y sus casillas se repiten: se mira la habilidad, no la casilla
++	extern bool RoMGM_CdPropio( RoleDataEx* , GameObjDbStructEx* );
++	extern int  RoMGM_CdResta( RoleDataEx* , int , int* );
++	const bool CdPropio = RoMGM_CdPropio( this , Magic );
++	if( CdPropio ? ( CheckMagicColdown( EM_MagicColdownClass_None , 0 ) == false || RoMGM_CdResta( this , Magic->GUID , NULL ) > 2 )
++		: ( CheckMagicColdown( Magic->MagicCol.Coldown.Class , Magic->MagicCol.Coldown.Type ) == false ) )
+ 	{
+ 		//Net_GameMsgEvent( EM_GameMessageEvent_MagicError_Coldown );
+ 		//Msg( "法術 冷卻中 " );
+@@ -1314,6 +1319,12 @@
+ 
+ bool	RoleDataEx::CheckSpellMagicCostBase( RoleDataEx* Target , GameObjDbStructEx* Magic , int MagicLv , MagicSpellCostTypeENUM CostType , int CostValue )
+ {
++	// ROMGM: el Game Master dispara sin arco ni flechas
++	if( CostType >= EM_MagicSpellCostType_None && IsPlayer() && GMTAB_ACTIVO( this ) &&
++		( CostType == EM_MagicSpellCostType_Ammo_Gun || CostType == EM_MagicSpellCostType_Ammo_Bow || CostType == EM_MagicSpellCostType_Ammo_CossBow
++		|| CostType == EM_MagicSpellCostType_Ammo_Throw || CostType == EM_MagicSpellCostType_Ammo_All
++		|| CostType == EM_MagicSpellCostType_SoulPoint ) )	// ROMGM2: ni Psi
++		CostType = EM_MagicSpellCostType_None;
+ //	MagicSpellCostTypeENUM CostType	= Magic->MagicCol.Cost.Type ;
+ //	int CostValue	= Magic->MagicCol.Cost.Value;
+ 
+@@ -1702,6 +1713,37 @@
+ 		bool IsFind = false;
+ 		MagicSpellNeedTypeENUM NeedType	= Magic->MagicCol.Need[i].Type ;
+ 		int NeedValue	= Magic->MagicCol.Need[i].Value;
++		// ROMGM: con la clase Game Master (y permiso de GM) no se pide clase ni tipo de arma. Los efectos previos si.
++		if( IsPlayer() && GMTAB_ACTIVO( this ) )
++		{
++			switch( NeedType )
++			{
++			case EM_MagicSpellNeedType_Weapon:
++			case EM_MagicSpellNeedType_WeaponType_Unarmed:
++			case EM_MagicSpellNeedType_WeaponType_Blade:
++			case EM_MagicSpellNeedType_WeaponType_Dagger:
++			case EM_MagicSpellNeedType_WeaponType_Wand:
++			case EM_MagicSpellNeedType_WeaponType_Axe:
++			case EM_MagicSpellNeedType_WeaponType_Bludgeon:
++			case EM_MagicSpellNeedType_WeaponType_Claymore:
++			case EM_MagicSpellNeedType_WeaponType_Staff:
++			case EM_MagicSpellNeedType_WeaponType_2H_Axe:
++			case EM_MagicSpellNeedType_WeaponType_2H_Hammer:
++			case EM_MagicSpellNeedType_WeaponType_Polearm:
++			case EM_MagicSpellNeedType_WeaponType_SwordType:
++			case EM_MagicSpellNeedType_WeaponType_AxeType:
++			case EM_MagicSpellNeedType_WeaponType_Shield:
++			case EM_MagicSpellNeedType_Self_Job:
++			case EM_MagicSpellNeedType_Self_MainJob:
++			case EM_MagicSpellNeedType_WeaponType_LongDistWeapon:
++			case EM_MagicSpellNeedType_WeaponType_Hammer:
++			case EM_MagicSpellNeedType_WeaponType_2H_Weapon:
++			case EM_MagicSpellNeedType_WeaponType_1H_Weapon:
++				continue;
++			default:
++				break;
++			}
++		}
+ 
+ 		switch( NeedType )
+ 		{
+@@ -2243,7 +2285,7 @@
+ 			break;
+ 		case EM_MagicSpellNeedType_Self_SoulPoint:	//需求 靈魂值
+ 			{
+-				if( TempData.SoulPoint < NeedValue )
++				if( TempData.SoulPoint < NeedValue && !( IsPlayer() && GMTAB_ACTIVO( this ) ) )	// ROMGM2
+ 					return false;
+ 				return true;
+ 			}

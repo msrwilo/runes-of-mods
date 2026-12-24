@@ -7,14 +7,30 @@ Modern graphics for the old Runes of Magic client. Unzip **over your game folder
 | File | What it does |
 |---|---|
 | `Resource\Client.exe` | Patched client (x64). Runs on DirectX 12 through a translation layer, per-object dynamic lights (spells, crystals, portals, lamps light up walls and ground), soft shadows, night/atmosphere changes, Xbox controller support, performance counters. |
+| `Resource\RuneVisual.ini` | Options of the new effects. Keep `Backend=runesofmods`; the `dx12` renderer needs AMD files that are not in this package and is not tested. `HD=0`: no HD textures are included. |
+| `Resource\interface\worldmap\*`, `Resource\texture\minimap\*` | Right maps for 27 dungeons that showed the world map instead. |
+| `Resource\interface\worldxml\*` | Skill book and settings windows. They go together with this `Client.exe`. |
 | `Resource\d3d9.dll`, `dxvk.conf` | DXVK (Direct3D 9 → Vulkan). Required. |
 | `Resource\nvngx_dlss.dll` | NVIDIA DLSS/DLAA library. Only used on GeForce RTX cards and only if `dlss=1`. |
 | `Resource\luces.csv` | The light list: which effect/object emits which colour and radius. Plain text, easy to edit. |
 | `Resource\gamepad.ini` | **Native Xbox controller support** (XInput, no Xpadder needed): every button, stick and the camera feel are editable here. |
 | `Resource\client.config.ini` | **Default settings = the author's current ones** (DirectX 12 on, DLAA on, far view 4000). Change them in game (graphics panel) or in the file. |
-| `Resource\RuneDev.ini` | Points the client to `127.0.0.1:21002` (a server on the same PC). **Edit `Ip=`** to join someone else's server. |
+| `Resource\RuneDev.ini` | Your language is kept. Points the client to `127.0.0.1:21002` (a server on the same PC). **Edit `Ip=`** to join someone else's server. |
 | `Resource\interface\addons\Rom*` | In-game graphics panel and controller menu/bar layouts (our addons). |
 | `Resource\interface\addons\GM-Addon_test, GM_Config, GM_ObjEdit` | Game-master tool addons (only useful if your account is GM). |
+
+## What is new in this release (24 Dec 2026)
+- **Fixed:** black screen when starting with DirectX 12.
+- **Fixed:** crash when changing zone with an enemy selected (it looked like an endless loading screen).
+- **Fixed:** snow and rain no longer fall inside houses, temples and dungeons.
+- **Fixed:** 27 dungeons showed the wrong map.
+- **New:** weather with lightning, footprints, better water, wind and 3D grass, faster loading (thanks to Drikkel, see `NOTICE.md`).
+- **New:** `/graphics` opens the graphics panel (`/graficos` still works), in English, Spanish, Russian and Chinese.
+- **New:** Game Master skill book in one tab, with skills of every class.
+- The second password is no longer asked.
+- The installer keeps the language your client already had.
+
+**Use this client with the matching Server Patch.** Weather sounds are not included, so rain and thunder are silent.
 
 ## Native controller support
 Plug in an Xbox-type pad and play: left stick moves, right stick turns a smooth camera that follows you (Zelda-style), triggers/bumpers/face
